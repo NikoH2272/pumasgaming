@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Salas en vivo · PROYECTN</title>
+<link rel="stylesheet" href="diseno.css">
+</head>
+<body>
+<header>
+  <div class="marca"><i aria-hidden="true"></i>PROYECTN</div>
+  <div class="acciones">
+    <select id="bloque" hidden aria-label="Bloque de salas"></select>
+    <button id="abrir">Elegir carpeta Replays</button>
+  </div>
+</header>
+<div class="envoltura">
+<h1>Salas <em>en vivo</em></h1>
+<div id="estado">Elige la carpeta <code>Free Fire_64_Data\Replays</code>. Los archivos solo se leen y no salen de este equipo.</div>
+<main>
+  <section class="ancho"><h2>Acumulado del bloque · bajas</h2><table id="acumulado"></table></section>
+  <section><h2 id="tituloSala">Sala actual</h2><table id="equipos"></table></section>
+  <section><h2>Jugadores del bloque</h2><table id="jugadores"></table></section>
+  <section><h2>Bajas y derribos de la sala actual</h2><table id="feed"></table></section>
+</main>
+</div>
+<script src="lector.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const L = Lector;
+const indice = new Map();     // clave -> { mod, info }  (.json de cada sala)
+const lecturas = new Map();   // clave -> { p, tam, cambio } (.bin ya leído)
+const nombresEquipo = new Map();
+let carpeta, vuelta, ocupado = false;
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const reloj = t => { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+const fecha = clave => clave.slice(-19);                      // AAAA-MM-DD-HH-MM-SS
+const diaHora = clave => { const f = fecha(clave); return f.slice(8, 10) + '-' + f.slice(5, 7) + ' ' + f.slice(11, 13) + ':' + f.slice(14, 16); };
+const leerJson = async f => JSON.parse((await f.text()).replace(/^﻿/, ''));
+const oficial = info => !!(info.Events && info.Events.length);
+
+$('abrir').onclick = async () => {
+  if (!window.showDirectoryPicker) { $('estado').textContent = 'Usa Chrome o Edge: este navegador no permite leer carpetas.'; return; }
+  try { carpeta = await showDirectoryPicker({ mode: 'read' }); } catch { return; }
+  indice.clear(); lecturas.clear(); nombresEquipo.clear(); $('bloque').value = '';
+  ciclo();
+};
+$('bloque').onchange = () => ciclo();
+
+async function ciclo() {
+  clearTimeout(vuelta);
+  if (ocupado) { vuelta = setTimeout(ciclo, 300); return; }
+  ocupado = true;
+  try { await actualizar(); }
+  catch (e) { $('estado').textContent = 'No se pudo leer: ' + e.message + ' (reintentando)'; }
+  ocupado = false;
+  clearTimeout(vuelta);
+  vuelta = setTimeout(ciclo, 2000);
+}
+
+async function actualizar() {
+  const bins = new Map(), jsons = new Map();
+  for await (const [nombre, h] of carpeta.entries()) {
+    if (h.kind !== 'file') continue;
+    if (nombre.endsWith('.bin')) bins.set(nombre.slice(0, -4), h);
+    else if (nombre.endsWith('.json')) jsons.set(nombre.slice(0, -5), h);
+  }
+  if (!bins.size) { $('estado').textContent = 'No hay archivos .bin en esa carpeta.'; return; }
+  const porFecha = (a, b) => fecha(a).localeCompare(fecha(b));
+
+  // índice de salas: la sala aparece en cuanto el juego crea su .json
+  for (const clave of [...jsons.keys()].sort(porFecha)) {
+    try {
+      const f = await jsons.get(clave).getFile();
+      if (indice.get(clave)?.mod === f.lastModified) continue;
+      const info = await leerJson(f);
+      indice.set(clave, { mod: f.lastModified, info });
+      if (oficial(info)) L.equiposDeJson(info, nombresEquipo);
+    } catch { /* a medio escribir: se reintenta */ }
+  }
+
+  const salas = [...bins.keys()].filter(c => indice.has(c)).sort(porFecha);
+  if (!salas.length) { $('estado').textContent = 'Todavía no hay salas con .json en esa carpeta.'; return; }
+  const ultima = salas[salas.length - 1];
+
+  const bloques = new Map();
+  for (const c of salas) {
+    const id = String(indice.get(c).info.RoomId);
+    if (!bloques.has(id)) bloques.set(id, []);
+    bloques.get(id).push(c);
+  }
+  pintarSelector(bloques);
+  const elegido = bloques.has($('bloque').value) ? $('bloque').value : String(indice.get(ultima).info.RoomId);
+
+  const partidas = [];
+  for (const clave of bloques.get(elegido)) {
+    const info = indice.get(clave).info;
+    const { p, vivo, tam } = await leerBin(clave, bins.get(clave), clave === ultima && !oficial(info));
+    partidas.push({ clave, info, vivo, tam, ...resumir(p, info) });
+  }
+  pintar(elegido, partidas);
+}
+
+// Lee solo lo nuevo del .bin. `puedeCrecer`: es la sala más reciente y aún sin resultado oficial.
+async function leerBin(clave, handle, puedeCrecer) {
+  const f = await handle.getFile();
+  let a = lecturas.get(clave);
+  if (!a || f.size < a.tam) { a = { p: L.nuevaPartida(), tam: 0, cambio: f.lastModified }; lecturas.set(clave, a); }
+  if (a.tam && f.size !== a.tam) a.cambio = Date.now();
+  const quieto = !puedeCrecer || Date.now() - a.cambio > 15000;
+  if (f.size !== a.tam || (quieto && a.p.fin < f.size)) {
+    const base = Math.max(a.p.leido - 8, 0);
+    L.leer(a.p, new Uint8Array(await f.slice(base).arrayBuffer()), base, quieto);
+    a.tam = f.size;
+  }
+  return { p: a.p, vivo: !quieto, tam: f.size };
+}
+
+function resumir(p, info) {
+  const nombres = L.jugadores(p);
+  const bajas = oficial(info) ? L.bajasDeJson(info) : p.bajas;
+  const jug = new Map();
+  const ficha = id => {
+    if (!jug.has(id)) jug.set(id, { id, nombre: nombres.get(id) || '¿?', k: 0, m: 0, d: 0 });
+    return jug.get(id);
+  };
+  for (const id of nombres.keys()) ficha(id);
+  for (const b of bajas) {
+    if (b.autor !== b.victima) ficha(b.autor).k++;
+    if (b.victima) ficha(b.victima).m++;
+  }
+  for (const d of p.derribos) if (d.autor !== d.victima) ficha(d.autor).d++;
+
+  const equipos = new Map();
+  for (const j of jug.values()) {
+    const s = L.equipoDe(j.id);
+    if (!equipos.has(s)) equipos.set(s, { s, k: 0, js: [] });
+    const e = equipos.get(s); e.k += j.k; e.js.push(j);
+  }
+  const delJson = new Map((info.Events || []).filter(e => e.Event === 1).map(e => [L.equipoDe(e.PlayerID), e.SParam]));
+  for (const e of equipos.values()) {
+    const votos = {};
+    for (const j of e.js) { const n = nombresEquipo.get(j.nombre); if (n) votos[n] = (votos[n] || 0) + 1; }
+    const mejor = Object.entries(votos).sort((a, b) => b[1] - a[1])[0];
+    e.nombre = delJson.get(e.s) || (mejor && mejor[1] > 1 ? mejor[0] : 'Equipo ' + e.s);
+    for (const j of e.js) j.equipo = e.nombre;
+  }
+  const ultimo = Math.max(0, ...p.bajas.map(b => b.t), ...p.derribos.map(b => b.t));
+  return { nombres, bajas, derribos: p.derribos, jug, equipos, ultimo };
+}
+
+function pintarSelector(bloques) {
+  const s = $('bloque'), antes = s.value;
+  const html = '<option value="">Bloque más reciente (automático)</option>' +
+    [...bloques].reverse().map(([id, cs]) =>
+      `<option value="${esc(id)}">${esc(indice.get(cs[0]).info.RoomName || id)} · ${diaHora(cs[0]).slice(0, 5)} · ${cs.length} sala(s)</option>`).join('');
+  if (s.dataset.html !== html) { s.innerHTML = html; s.dataset.html = html; s.value = antes; }
+  s.hidden = false;
+}
+
+function pintar(roomId, partidas) {
+  const actual = partidas[partidas.length - 1];
+  const equipos = new Map(), jugadores = new Map();
+  partidas.forEach((p, i) => {
+    for (const e of p.equipos.values()) {
+      if (!equipos.has(e.nombre)) equipos.set(e.nombre, { nombre: e.nombre, total: 0, por: [] });
+      const t = equipos.get(e.nombre); t.total += e.k; t.por[i] = (t.por[i] || 0) + e.k;
+    }
+    for (const j of p.jug.values()) {
+      if (j.nombre === '¿?') continue;
+      if (!jugadores.has(j.nombre)) jugadores.set(j.nombre, { nombre: j.nombre, k: 0, d: 0, m: 0, salas: 0 });
+      const t = jugadores.get(j.nombre); t.k += j.k; t.d += j.d; t.m += j.m; t.salas++; t.equipo = j.equipo;
+    }
+  });
+  const total = partidas.reduce((n, p) => n + p.bajas.length, 0);
+  const sinFinal = partidas.filter(p => !oficial(p.info)).length;
+
+  const dato = (valor, texto) => `<div class="dato"><strong>${valor}</strong>${texto}</div>`;
+  $('estado').innerHTML = (actual.vivo ? '<span class="vivo">● EN VIVO</span>' : '<span class="fin">Sin sala en curso</span>') +
+    '<b>' + esc(actual.info.RoomName || roomId) + '</b><div class="datos">' +
+    dato(partidas.length, 'Salas del bloque') + dato(total, 'Bajas acumuladas') +
+    dato(actual.bajas.length, 'Bajas en la sala actual') + dato(reloj(actual.ultimo), 'Último evento') + '</div>' +
+    '<span class="jug">RoomId ' + esc(roomId) + ' · última sala ' + diaHora(actual.clave) + ' · ' + (actual.tam / 1048576).toFixed(1) + ' MB' +
+    (sinFinal ? ' · ' + sinFinal + ' sala(s) con cifras provisionales (sin resultado en el .json)' : '') + '</span>';
+
+  const cab = partidas.map((p, i) => `<th class="n${p.vivo ? ' viva' : ''}" title="${diaHora(p.clave)}">S${i + 1}${p.vivo ? ' ●' : oficial(p.info) ? '' : ' *'}</th>`).join('');
+  $('acumulado').innerHTML = `<tr><th>#</th><th>Equipo</th>${cab}<th class="n">Total</th></tr>` +
+    [...equipos.values()].sort((a, b) => b.total - a.total || a.nombre.localeCompare(b.nombre)).map((e, i) =>
+      `<tr><td>${i + 1}</td><td class="eq">${esc(e.nombre)}</td>` +
+      partidas.map((p, n) => `<td class="n${p.vivo ? ' viva' : ''}">${e.por[n] ?? '–'}</td>`).join('') +
+      `<td class="n total">${e.total}</td></tr>`).join('');
+
+  $('tituloSala').textContent = 'Sala ' + partidas.length + (actual.vivo ? ' · en vivo' : ' · última jugada');
+  $('equipos').innerHTML = '<tr><th>#</th><th>Equipo</th><th class="n">Bajas</th></tr>' +
+    [...actual.equipos.values()].sort((a, b) => b.k - a.k || a.s - b.s).map((e, i) =>
+      `<tr><td>${i + 1}</td><td><span class="eq">${esc(e.nombre)}</span><div class="jug">${e.js.map(j => esc(j.nombre)).join(' · ')}</div></td><td class="n">${e.k}</td></tr>`).join('');
+
+  $('jugadores').innerHTML = '<tr><th>Jugador</th><th class="n">Bajas</th><th class="n">Derribos</th><th class="n">Muertes</th><th class="n">Salas</th></tr>' +
+    [...jugadores.values()].sort((a, b) => b.k - a.k || b.d - a.d).map(j =>
+      `<tr><td>${esc(j.nombre)}<div class="jug">${esc(j.equipo)}</div></td><td class="n">${j.k}</td><td class="n">${j.d}</td><td class="n">${j.m}</td><td class="n">${j.salas}</td></tr>`).join('');
+
+  const n = id => esc(actual.nombres.get(id) || '¿?');
+  $('feed').innerHTML = [...actual.bajas.map(b => ({ ...b, ic: '<span class="tag baja">baja</span>' })),
+      ...actual.derribos.map(b => ({ ...b, ic: '<span class="tag derribo">derribo</span>' }))]
+    .sort((a, b) => b.t - a.t).slice(0, 80).map(b =>
+      `<tr><td class="n">${reloj(b.t)}</td><td>${b.autor === b.victima ? '' : n(b.autor)} ${b.ic} ${n(b.victima)}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>

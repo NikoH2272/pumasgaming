@@ -140,24 +140,95 @@
             logo: 'imagenes/row.png', logo2: 'imagenes/maya.png', tamLogo: 78, logoAgua: 'imagenes/maya.png', opAgua: .06,
             fondoCss: 'linear-gradient(165deg,#2335C9 0%,#141C8E 30%,#0C1056 62%,#080A2E 100%)',
             fondo: '#0C1056', franja: 'rgba(143,216,255,.07)', fila1: '#0B0F4A', fila2: '#151D7A', linea: '#3442A8', gris: '#AEB8EC',
-            acento: '#9EE3FF', sobre: '#080A2E', piel: '#F4F6FF' }
+            acento: '#9EE3FF', sobre: '#080A2E', piel: '#F4F6FF' },
+        // Oculto (no sale en el selector): página relampagos/. Azul noche con destellos rojo y azul a los lados,
+        // líneas de cristal roto y títulos blancos en cursiva. La marca, el lema y el logo los pone la página (meta).
+        relampagos: { nombre: 'Relámpagos', marca: 'ELITE SERIES BRASIL S2', lema: 'RESULTADOS OFICIALES', instagram: '', pie: 'FREE FIRE',
+            encabezado: 'Free Fire · Resultados', logo: 'relampagos/logo-elite.png', logoCarta: 'relampagos/logo-elite.png', logoAgua: '', opAgua: 0, tamLogo: 92, rayos: true, tituloBlanco: true, barras: true,
+            fondoCss: 'radial-gradient(ellipse at 50% 42%,#1A1450 0%,#0B0B2C 48%,#05061A 100%)',
+            fondo: '#07081F', franja: 'transparent', fila1: 'rgba(13,15,52,.94)', fila2: 'rgba(22,22,78,.94)', linea: '#2E2F80', gris: '#AEB4E6',
+            acento: '#FF2E4D', acento2: '#1FB2FF', sobre: '#FFFFFF', piel: '#F5F7FF' }
     };
+    // Destellos y cristales del tema Relámpagos (solo transform y degradados: html2canvas no copia clip-path ni filtros)
+    function rayosHTML() {
+        const linea = (l, t, w, r, c, o) => `<div style="position:absolute;left:${l}px;top:${t}px;width:${w}px;height:2px;background:linear-gradient(90deg,transparent,${c},transparent);transform:rotate(${r}deg);opacity:${o}"></div>`;
+        return `<div style="position:absolute;left:0;top:0;bottom:0;width:150px;background:linear-gradient(90deg,rgba(255,46,77,.55),rgba(255,46,77,.12) 45%,transparent)"></div>
+            <div style="position:absolute;left:34px;top:-40px;width:10px;height:760px;background:linear-gradient(180deg,transparent,rgba(255,70,95,.95),transparent);opacity:.75"></div>
+            <div style="position:absolute;left:70px;top:120px;width:4px;height:640px;background:linear-gradient(180deg,transparent,rgba(255,160,175,.9),transparent);opacity:.6"></div>
+            <div style="position:absolute;right:0;top:0;bottom:0;width:150px;background:linear-gradient(270deg,rgba(31,178,255,.55),rgba(31,178,255,.12) 45%,transparent)"></div>
+            <div style="position:absolute;right:30px;top:-60px;width:10px;height:820px;background:linear-gradient(180deg,transparent,rgba(60,200,255,.95),transparent);opacity:.75"></div>
+            <div style="position:absolute;right:72px;top:160px;width:4px;height:600px;background:linear-gradient(180deg,transparent,rgba(170,230,255,.9),transparent);opacity:.6"></div>
+            ${linea(120, 230, 520, -24, 'rgba(255,90,120,.8)', .35)}${linea(520, 120, 460, 31, 'rgba(90,190,255,.8)', .35)}
+            ${linea(40, 1130, 560, -14, 'rgba(90,190,255,.9)', .3)}${linea(560, 1210, 520, 19, 'rgba(255,90,120,.9)', .3)}
+            ${linea(700, 980, 380, -38, 'rgba(255,255,255,.7)', .18)}${linea(110, 820, 300, 42, 'rgba(255,255,255,.7)', .14)}
+            <div style="position:absolute;left:0;right:0;bottom:0;height:260px;background:linear-gradient(180deg,transparent,rgba(5,6,26,.85))"></div>`;
+    }
     // ¿El usuario de la sesión es superadmin? (solo cambia qué botones de estilo se ven)
     const esSuper = () => { try { const x = window.PumasPortal && PumasPortal.sesion && PumasPortal.sesion(); return !!(x && x.rol === 'superadmin'); } catch (e) { return false; } };
     let estilo = 'pumas';   // arranca en Pumas; el botón cambia solo mientras la página esté abierta
     let T = TEMAS.pumas;   // tema activo mientras se arma el HTML (plantilla() suelta usa el clásico)
-    function horarios(fecha) {
+    // zona 'brasil': la fecha viene en hora de Brasília (UTC−3) y solo se muestra BRA (página relampagos/)
+    function horarios(fecha, zona) {
         if (!fecha) return [];
         let valor = String(fecha).replace(' ', 'T');
-        // El campo de fecha del entreno está expresado en hora Colombia.
-        if (/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d)?$/.test(valor)) valor += '-05:00';
+        // El campo de fecha del entreno está expresado en hora Colombia (o Brasil en los eventos de Brasil).
+        if (/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d)?$/.test(valor)) valor += zona === 'brasil' ? '-03:00' : '-05:00';
         const d = new Date(valor);
         if (isNaN(d.getTime())) return [];
-        return [['MX','America/Mexico_City'],['COL','America/Bogota'],['ARG','America/Argentina/Buenos_Aires']].map(([pais,timeZone])=>({pais,hora:new Intl.DateTimeFormat('es',{timeZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d)}));
+        const zonas = zona === 'brasil' ? [['BRA', 'America/Sao_Paulo']]
+            : [['MX','America/Mexico_City'],['COL','America/Bogota'],['ARG','America/Argentina/Buenos_Aires']];
+        return zonas.map(([pais,timeZone])=>({pais,hora:new Intl.DateTimeFormat('es',{timeZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d)}));
+    }
+    /* Variante "barras" (tema Relámpagos): título gigante en vertical a la izquierda, logo arriba al centro,
+       filas como barras inclinadas y el total en un recuadro blanco inclinado. Solo transform/degradados
+       (html2canvas no copia clip-path). */
+    function lienzoBarras(id, o, cuerpo) {
+        const m = o.meta || {}, base = esc(o.base || '../');
+        const horas = horarios(m.fechaISO || m.fecha, m.zona);
+        const titulo = String(o.titulo || '').toUpperCase();
+        const tamTit = Math.min(158, Math.floor(1120 / Math.max(6, titulo.length * 0.52)));
+        const logo = o.logo || (T.logo ? (o.base || '../') + T.logo : '');
+        const SK = 14;   // inclinación de las barras (grados)
+        return `<div id="${id}" class="pg-poster" style="position:relative;width:1080px;height:1350px;overflow:hidden;box-sizing:border-box;background:${T.fondoCss || T.fondo};color:${T.piel};font-family:${F_TXT};line-height:1.3;text-align:left;letter-spacing:normal">
+            <style>
+            #${id} *{font-family:inherit;box-sizing:border-box}
+            #${id}>header,#${id}>main,#${id}>footer{width:auto;max-width:none;min-width:0;margin:0;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;z-index:auto}
+            #${id} section{width:auto;max-width:none;margin:0;padding:0}
+            #${id} .pg-title{font-family:${F_TIT};font-weight:800;font-style:italic;line-height:.9;margin:0;color:${T.piel};text-transform:uppercase;white-space:nowrap}
+            #${id} .pg-section{font-family:${F_TIT};font-weight:800;font-style:italic;font-size:30px;line-height:1.1;margin:0 0 14px;color:${T.piel};text-transform:uppercase}
+            #${id} .pg-grid{display:grid;align-items:center;gap:0}#${id} .pg-cell{min-width:0;padding:0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+            #${id} .pg-th{height:44px;font-family:${F_TIT};font-size:22px;font-weight:800;font-style:italic;color:${T.piel};text-transform:uppercase}
+            #${id} .pg-row{line-height:1.05;font-family:${F_TIT};font-size:29px;font-weight:700;font-style:italic;text-transform:uppercase;color:${T.piel};margin-bottom:8px;
+                background:linear-gradient(90deg,rgba(6,7,28,.96),rgba(24,22,86,.94));transform:skewX(-${SK}deg)}
+            #${id} .pg-row>.pg-cell{transform:skewX(${SK}deg)}
+            #${id} .pg-row.leader{background:linear-gradient(90deg,${T.acento},#A0102A)}
+            #${id} .pg-row .pg-total{align-self:stretch;display:flex;align-items:center;justify-content:center;background:${T.piel};color:#07081F;font-weight:800;transform:none}
+            #${id} .pg-row.leader .pg-total{background:#07081F;color:${T.piel}}
+            #${id} .pg-sub{display:block;font-family:${F_TXT};font-size:13px;font-weight:500;font-style:normal;text-transform:none;line-height:1.4;margin-top:3px;opacity:.7;letter-spacing:0}
+            #${id} .pg-summary{display:flex;gap:42px;margin-bottom:22px}#${id} .pg-summary strong{font-family:${F_TIT};font-size:44px;font-weight:800;font-style:italic;line-height:1;display:block}
+            #${id} .pg-summary span{font-size:13px;font-weight:600;color:${T.gris};display:block;margin-top:7px}
+            #${id} .pg-small{font-size:15px;line-height:1.5;color:${T.gris}}#${id} .pg-number{font-family:${F_TIT};font-weight:800;font-style:italic}
+            </style>
+            ${T.rayos ? rayosHTML() : ''}
+            <div style="position:absolute;left:0;top:0;bottom:0;width:205px;background:linear-gradient(90deg,rgba(5,6,26,.55),transparent)"></div>
+            <div style="position:absolute;left:${Math.max(18, Math.round((190 - tamTit * 0.9) / 2))}px;top:1250px;transform-origin:0 0;transform:rotate(-90deg)">
+                <h1 class="pg-title" style="font-size:${tamTit}px">${esc(titulo)}</h1></div>
+            <header style="position:absolute;left:205px;right:48px;top:30px;height:110px;display:flex;align-items:center;justify-content:space-between;gap:20px">
+                <div style="font-size:14px;line-height:1.35;color:${T.gris};min-width:180px"><strong style="display:block;font-family:${F_TIT};font-style:italic;font-size:24px;color:${T.piel}">${esc(m.fechaCorta || '')}</strong>${esc(m.lema || T.lema || '')}</div>
+                ${logo ? `<img src="${esc(logo)}" alt="" onerror="this.remove()" style="height:${T.tamLogo}px;width:auto;max-width:360px;object-fit:contain">` : `<div style="font-family:${F_TIT};font-weight:800;font-style:italic;font-size:40px;text-transform:uppercase">${esc(m.marca || T.marca)}</div>`}
+                <div style="min-width:180px;text-align:right">${horas.length ? horas.map(h => `<div style="font-size:12px;color:${T.gris}">${h.pais} <b style="font-family:${F_TIT};font-style:italic;font-size:22px;color:${T.acento}">${h.hora}</b></div>`).join('') : ''}</div>
+            </header>
+            <div style="position:absolute;left:205px;right:48px;top:150px;font-size:16px;font-weight:600;color:${T.gris};border-top:2px solid rgba(255,255,255,.12);padding-top:10px">${esc(o.subtitulo || m.encabezado || T.encabezado || '')}</div>
+            <main style="position:absolute;left:205px;right:48px;top:198px;bottom:96px">${cuerpo}</main>
+            <footer style="position:absolute;left:205px;right:48px;bottom:30px;border-top:2px solid ${T.linea};padding-top:14px;display:flex;align-items:center;justify-content:space-between;font-size:14px;color:${T.gris}">
+                <span style="color:${T.piel};font-weight:600">${m.instagram ? '@' + esc(m.instagram) : esc(m.marca || T.marca)}</span><span>${esc(m.pagina || T.pie || 'FREE FIRE')}</span><span>Dev por <b style="color:${T.piel}">proyectn.com</b></span>
+            </footer>
+        </div>`;
     }
     function lienzo(id, o, cuerpo) {
+        if (T.barras) return lienzoBarras(id, o, cuerpo);
         const m = o.meta || {}, base = esc(o.base || '../');
-        const horas = horarios(m.fechaISO || m.fecha);
+        const horas = horarios(m.fechaISO || m.fecha, m.zona);
         return `<div id="${id}" class="pg-poster" style="position:relative;width:1080px;height:1350px;overflow:hidden;box-sizing:border-box;background:${T.fondoCss || T.fondo};color:${T.piel};font-family:${F_TXT};line-height:1.3;text-align:left;letter-spacing:normal">
             <style>
             #${id} *{font-family:inherit}
@@ -174,17 +245,17 @@
             #${id} .pg-summary span{font-size:13px;font-weight:600;color:${T.gris};display:block;margin-top:7px}
             #${id} .pg-small{font-size:15px;line-height:1.5;color:${T.gris}}#${id} .pg-number{font-family:${F_TIT};font-weight:800}
             </style>
-            <div style="position:absolute;right:-260px;top:55px;width:760px;height:1000px;background:${T.franja};transform:rotate(19deg)"></div>
-            <img src="${base}${T.logoAgua}" alt="" onerror="this.remove()" style="position:absolute;right:-85px;top:200px;height:670px;width:auto;max-width:none;opacity:${T.opAgua}">
-            <div style="position:absolute;top:0;right:0;width:240px;height:12px;background:${T.acento}"></div>
+            ${T.rayos ? rayosHTML() : `<div style="position:absolute;right:-260px;top:55px;width:760px;height:1000px;background:${T.franja};transform:rotate(19deg)"></div>`}
+            ${T.logoAgua ? `<img src="${base}${T.logoAgua}" alt="" onerror="this.remove()" style="position:absolute;right:-85px;top:200px;height:670px;width:auto;max-width:none;opacity:${T.opAgua}">` : ''}
+            <div style="position:absolute;top:0;right:0;width:240px;height:12px;background:${T.acento2 ? `linear-gradient(90deg,${T.acento},${T.acento2})` : T.acento}"></div>
             <header style="position:absolute;left:52px;right:52px;top:42px;height:100px;display:flex;align-items:center;justify-content:space-between;gap:28px">
-                <div style="display:flex;align-items:center;gap:18px"><img src="${esc(o.logo || ((o.base || '../') + T.logo))}" alt="" onerror="this.remove()" style="height:${T.tamLogo}px;width:auto;max-width:none">${T.logo2 ? `<span style="font-family:${F_TIT};font-weight:800;font-size:34px;color:${T.acento}">×</span><img src="${base}${T.logo2}" alt="" onerror="this.remove()" style="height:${T.tamLogo}px;width:auto;max-width:none">` : ''}<div><div style="font-family:${F_TIT};font-weight:800;font-size:39px;line-height:1">${esc(T.marca)}</div><div style="font-size:12px;font-weight:600;letter-spacing:3px;color:${T.acento};margin-top:10px">${esc(T.lema || 'ENTRENAMIENTOS OFICIALES')}</div></div></div>
+                <div style="display:flex;align-items:center;gap:18px">${o.logo || T.logo ? `<img src="${esc(o.logo || ((o.base || '../') + T.logo))}" alt="" onerror="this.remove()" style="height:${T.tamLogo}px;width:auto;max-width:none">` : ''}${T.logo2 ? `<span style="font-family:${F_TIT};font-weight:800;font-size:34px;color:${T.acento}">×</span><img src="${base}${T.logo2}" alt="" onerror="this.remove()" style="height:${T.tamLogo}px;width:auto;max-width:none">` : ''}<div><div style="font-family:${F_TIT};font-weight:800;font-size:39px;line-height:1${T.tituloBlanco ? ';font-style:italic;text-transform:uppercase' : ''}">${esc(m.marca || T.marca)}</div><div style="font-size:12px;font-weight:600;letter-spacing:3px;color:${T.acento};margin-top:10px">${esc(m.lema || T.lema || 'ENTRENAMIENTOS OFICIALES')}</div></div></div>
                 <div style="text-align:right;font-size:15px;line-height:1.3;color:${T.gris};flex-shrink:0"><div style="display:flex;justify-content:flex-end;gap:18px;align-items:baseline"><strong style="font-size:20px;color:${T.piel}">${esc(m.fechaCorta || '')}</strong><span>${esc(m.moderador || 'FREE FIRE')}</span></div>${horas.length?`<div style="display:flex;justify-content:flex-end;gap:22px;margin-top:12px">${horas.map(h=>`<div style="text-align:right"><span style="font-size:12px;font-weight:700;color:${T.gris}">${h.pais}</span> <b style="font-size:21px;color:${T.acento}">${h.hora}</b></div>`).join('')}</div>`:''}</div>
             </header>
-            <div style="position:absolute;left:52px;right:52px;top:171px"><h1 class="pg-title" style="font-size:${o.tamTitulo || 88}px">${esc(o.titulo)}</h1><div style="margin-top:17px;font-size:17px;font-weight:500;color:${T.gris}">${esc(o.subtitulo || m.encabezado || T.encabezado || 'Free Fire · Entrenos Pumas')}</div></div>
+            <div style="position:absolute;left:52px;right:52px;top:171px"><h1 class="pg-title" style="font-size:${o.tamTitulo || 88}px${T.tituloBlanco ? `;color:${T.piel};font-style:italic;text-transform:uppercase;letter-spacing:0` : ''}">${esc(o.titulo)}</h1>${T.tituloBlanco ? `<div style="width:420px;height:7px;margin-top:8px;background:linear-gradient(90deg,${T.piel},${T.piel} 60%,transparent);transform:skewX(-28deg)"></div>` : ''}<div style="margin-top:${T.tituloBlanco ? 10 : 17}px;font-size:17px;font-weight:500;color:${T.gris}">${esc(o.subtitulo || m.encabezado || T.encabezado || 'Free Fire · Entrenos Pumas')}</div></div>
             <main style="position:absolute;left:52px;right:52px;top:320px;bottom:120px">${cuerpo}</main>
             <footer style="position:absolute;left:52px;right:52px;bottom:35px;border-top:2px solid ${T.linea};padding-top:18px;display:flex;align-items:center;justify-content:space-between;font-size:15px;color:${T.gris}">
-                <span style="color:${T.piel};font-weight:600">${T.instagram === '' ? esc(T.marca) : '@' + esc(m.instagram || T.instagram)}</span><span>${esc(m.demo ? 'DATOS DE PRUEBA' : m.pagina || T.pie || 'FREE FIRE / PUMAS')}</span><span style="display:flex;align-items:center;gap:9px">${m.logoDev?`<img src="${base}imagenes/personajes/proyectn.png" alt="" style="height:30px;width:auto;max-width:none">`:''}Dev por <b style="color:${T.piel}">proyectn.com</b></span>
+                <span style="color:${T.piel};font-weight:600">${m.instagram ? '@' + esc(m.instagram) : T.instagram === '' ? esc(m.marca || T.marca) : '@' + esc(T.instagram)}</span><span>${esc(m.demo ? 'DATOS DE PRUEBA' : m.pagina || T.pie || 'FREE FIRE / PUMAS')}</span><span style="display:flex;align-items:center;gap:9px">${m.logoDev?`<img src="${base}imagenes/personajes/proyectn.png" alt="" style="height:30px;width:auto;max-width:none">`:''}Dev por <b style="color:${T.piel}">proyectn.com</b></span>
             </footer>
         </div>`;
     }
@@ -192,7 +263,7 @@
     const etiquetaSec = t => `<h2 class="pg-section">${esc(t)}</h2>`;
     function tabla(cols, filas, opt = {}) {
         const grid = cols.map(c => c.w || '1fr').join(' '), h = opt.fila || 52;
-        const cell = (c,v) => `<div class="pg-cell" style="text-align:${c.al || 'center'};${c.total ? 'font-weight:800;' : ''}">${v}</div>`;
+        const cell = (c,v) => `<div class="pg-cell${c.total ? ' pg-total' : ''}" style="text-align:${c.al || 'center'};${c.total ? 'font-weight:800;' : ''}">${v}</div>`;
         return `<div data-poster-table><div class="pg-grid pg-th" style="grid-template-columns:${grid}">${cols.map(c=>cell(c,esc(c.t))).join('')}</div>${filas.map((f,i)=>`<div class="pg-grid pg-row${opt.destacar && i===0 ? ' leader' : ''}" style="grid-template-columns:${grid};height:${h}px;font-size:${opt.fs || 29}px">${cols.map((c,k)=>cell(c,f[k])).join('')}</div>`).join('')}</div>`;
     }
     const resumen = items => `<div class="pg-summary">${items.map(([v,t])=>`<div><strong>${esc(v)}</strong><span>${esc(t)}</span></div>`).join('')}</div>`;
@@ -222,7 +293,7 @@
         return lienzo('pgImgMvp',{...o,titulo:'MVP DETALLADO',subtitulo:'Top jugadores · Kills, daño y asistencias'},`
             <div style="display:grid;grid-template-columns:1fr 140px 180px;align-items:center;gap:20px;height:105px;margin-bottom:16px"><div style="min-width:0"><div style="font-size:12px;letter-spacing:2px;color:${T.acento};font-weight:700;margin-bottom:6px">MVP DEL ENTRENO</div><div class="pg-number" style="font-size:51px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(primero?primero.jugador:'—')}</div><div class="pg-small" style="margin-top:5px">${esc(primero?primero.equipo:'')}</div></div><div style="text-align:center"><div class="pg-number" style="font-size:72px;line-height:.95;color:${T.acento}">${primero?primero.kills:0}</div><div style="font-size:12px;color:${T.gris};margin-top:5px">KILLS</div></div><div style="background:${T.acento};padding:16px 15px;text-align:center;color:${T.sobre}"><div class="pg-number" style="font-size:43px;line-height:1">${d.conDano&&primero?fmt(primero.dano):d.porSala.length}</div><div style="font-size:12px;font-weight:700;margin-top:5px">${d.conDano?'DAÑO TOTAL':'SALAS'}</div></div></div>
             ${tabla(cols,filas,{fila:52,fs:24,destacar:true})}
-            <p class="pg-small" style="margin-top:10px">ASIST.: asistencias estimadas del replay (daño a la víctima en los 20 s antes de que un compañero la elimine) · 1ª S.: primeras sangres · REM.: equipos rematados.</p>
+            <p class="pg-small" style="margin-top:10px">ASIST.: asistencias estimadas del replay · 1ª S.: primeras sangres · REM.: equipos rematados.</p>
             ${sangre.length?`<section style="margin-top:18px">${etiquetaSec('PRIMERA SANGRE POR SALA')}<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px">${sangre.map(s=>`<div style="background:${T.fila2};padding:9px 12px;min-width:0;line-height:1.15"><div style="font-size:17px;color:${T.acento};font-weight:700;margin-bottom:4px">${esc(s.etiqueta)} · ${mmss(s.primeraSangre.tiempo)}</div><div style="font-family:${F_TIT};font-size:26px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.primeraSangre.jugador)}</div><div class="pg-small" style="font-size:16px;display:flex;align-items:center;gap:10px;min-width:0">${armaFoto(s.primeraSangre.arma)?`<img src="${esc(armaFoto(s.primeraSangre.arma))}" alt="" onerror="this.remove()" style="width:64px;height:20px;object-fit:contain;max-width:none;flex-shrink:0;filter:drop-shadow(0 0 1px rgba(255,255,255,.4))">`:''}<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.primeraSangre.arma||'Primera eliminación')}</span></div></div>`).join('')}</div></section>`:''}`);
     }
     function imgCara(d,s,o) {
@@ -782,15 +853,16 @@
         const d = datos(x.salas, x.r, x.puntosLog);
         const m = Object.assign({}, x.meta || {});
         if (m.fecha && !m.fechaCorta) { const f = new Date(m.fecha.replace(' ', 'T')); m.fechaCorta = isNaN(f) ? m.fecha : f.toLocaleDateString('es', { day: '2-digit', month: 'short' }).toUpperCase(); }
-        const o = { meta: m, base: x.base || '../', personajes: x.personajes };
+        const o = { meta: m, base: x.base || '../', personajes: x.personajes, logo: x.logo };   // logo: URL o data: (reemplaza el del tema)
         const L = [{ id: 'pgImgTabla', nombre: 'Tabla_General.png', titulo: 'Tabla general', html: imgTabla(d, o) },
             { id: 'pgImgTablaPos', nombre: 'Top_posicion.png', titulo: 'Top posición', html: imgTabla(d, o, 'posicion') },
             { id: 'pgImgTablaKills', nombre: 'Top_kills.png', titulo: 'Top kills', html: imgTabla(d, o, 'kills') },
             { id: 'pgImgMvp', nombre: 'MVP_Detallado.png', titulo: 'MVP detallado', html: imgMvp(d, o) },
             { id: 'pgImgDestacados', nombre: 'Destacados_del_entreno.png', titulo: 'Destacados del entreno', html: imgDestacados(x.salas, o, x.r, x.puntosLog) }];
         // Cara a cara: todas las salas en una imagen
-        const caras = imgCaras(d, o);
-        if (caras) L.push({ id: 'pgImgCaras', nombre: 'Cara_a_cara.png', titulo: 'Cara a cara', html: caras });
+        // x.caraPorSala: una imagen por sala (MVP 1 vs MVP 2 con el personaje genérico o x.personajes) en vez de todas juntas
+        if (x.caraPorSala) d.porSala.filter(s => s.mvp1).forEach(s => L.push({ id: 'pgImgCara' + s.sala, nombre: `Cara_a_cara_S${s.sala}.png`, titulo: `Cara a cara S${s.sala}`, html: imgCara(d, s, o) }));
+        else { const caras = imgCaras(d, o); if (caras) L.push({ id: 'pgImgCaras', nombre: 'Cara_a_cara.png', titulo: 'Cara a cara', html: caras }); }
         L.push({ id: 'pgImgEquipos', nombre: 'Duelo_de_escuadras.png', titulo: 'Duelo de escuadras', html: imgEquipos(d, o) },
             { id: 'pgImgArmas', nombre: 'Gloo_granadas_y_armas.png', titulo: 'Gloo, granadas y armas', html: imgArmas(d, o) });
         // Booyah: el campeón de cada sala, todas las salas en una imagen
@@ -805,7 +877,8 @@
         // Zonas de caída: todas las salas en una imagen (opcional)
         const caidas = imgCaidas(d, o);
         if (caidas) L.push({ id: 'pgImgCaidas', nombre: 'Zonas_de_caida.png', titulo: 'Caídas', opcional: true, html: caidas });
-        return L;
+        // x.solo: lista de ids para generar solo esas (p. ej. la página relampagos/)
+        return Array.isArray(x.solo) ? L.filter(im => x.solo.includes(im.id) || (x.caraPorSala && x.solo.includes('pgImgCaras') && /^pgImgCara\d+$/.test(im.id))) : L;
     }
 
     // Captura a 1080×1350 aunque la vista previa esté reducida (se quita la escala en la copia)

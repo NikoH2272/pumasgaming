@@ -9,6 +9,8 @@
      250 → habilidad activa: [PlayerID, habilidad, estado (2 lista · 1 la usa · 4 recarga)…]
            la ficha 101 lleva las 4 habilidades equipadas ([8, h1, h2, h3, h4], terminan en 06)
      117 → zona segura: fase, círculo actual (zz x·1000, zz z·1000, radio), círculo siguiente, estado
+           245 → jugador fuera de la partida [n, PlayerID]: llega para toda la escuadra cuando queda eliminada
+           (en 17 salas: 218 de 226 equipos eliminados, ninguno de más; suele faltar el 2.º puesto)
            (1 anunciada · 2 cerrando · 6/7 la última, que se mueve) y duración (zz fin − zz inicio) / 500
    Comprobado contra los .csv de resultados completos (6 salas, 241 jugadores):
      paredes gloo, veces revivido, veces derribado, impactos a las piernas: exactos; headshots 240/241;
@@ -20,8 +22,8 @@
    ===================================================================== */
 (function (raiz) {
     const T_JUGADOR = 101, T_IMPACTO = 106, T_KILL = 107, T_ZONA = 117, T_DERRIBO = 139, T_GLOO = 221, T_EQUIPOS = 306, T_REANIMA = 393, T_HABILIDAD = 250,
-        T_LANZA = 160;
-    const QUIERO = new Set([T_JUGADOR, T_IMPACTO, T_KILL, T_ZONA, T_DERRIBO, T_GLOO, T_EQUIPOS, T_REANIMA, T_HABILIDAD, T_LANZA]);
+        T_LANZA = 160, T_FUERA = 245;
+    const QUIERO = new Set([T_JUGADOR, T_IMPACTO, T_KILL, T_ZONA, T_DERRIBO, T_GLOO, T_EQUIPOS, T_REANIMA, T_HABILIDAD, T_LANZA, T_FUERA]);
     const zz = n => n % 2 ? -(n + 1) / 2 : n / 2;
 
     // Mensajes 117 → { inicial: {x, z, r}, fases: [{ fase, anuncia, inicio, fin, x, z, r, movil }] } (coordenadas del mundo, metros)
@@ -71,7 +73,10 @@
         const jug = new Map(), cuentas = new Map(), nombres = new Map(), clanes = new Map(), fichas = [];
         const J = pid => { let j = jug.get(pid); if (!j) { j = nuevo(pid); jug.set(pid, j); } return j; };
         const impactos = [], zonaMsgs = [], ultimoGolpe = new Map();   // 'atacante|víctima' → arma
+        const sucesos = [];   // bajas y derribos en orden: { t, tipo, victima, autor, arma } (Salas en vivo)
+        const suceso = (tipo, v) => sucesos.push({ t: ultimo, tipo, victima: v[0], autor: v[1], arma: v[1] !== v[0] ? ultimoGolpe.get(v[1] + '|' + v[0]) : undefined });
         const golpesA = new Map();   // víctima → [[tiempo, atacante]] con daño, hasta su baja (para las asistencias)
+        const eliminados = new Map();   // escuadra → segundo en que quedó eliminada
         let p = 0, paquetes = 0, ultimo = 0;
         while (p + 10 <= u8.length) {
             const tipo = dv.getUint16(p + 6, true), largo = dv.getUint16(p + 8, true);
@@ -130,7 +135,10 @@
                         new Set((golpesA.get(v[0]) || []).filter(([t, a]) => ultimo - t <= 20 && a !== v[1] && escuadra(a) === escuadra(v[1])).map(g => g[1]))
                             .forEach(a => { J(a).asistencias++; });
                     }
-                    if (v.length === 2) golpesA.delete(v[0]);
+                    if (v.length === 2) { suceso('baja', v); golpesA.delete(v[0]); }
+                } else if (tipo === T_FUERA) {
+                    const v = varints(u8, ini, fin, 2);
+                    if (v.length === 2 && v[1] >= 16777216 && !eliminados.has(escuadra(v[1]))) eliminados.set(escuadra(v[1]), ultimo);
                 } else if (tipo === T_LANZA) {
                     // Objeto lanzado: [n, objeto, nº de lanzamiento, …, PlayerID (10º)]. Las esquirlas de la
                     // misma granada repiten el paquete con nº de lanzamiento 0: solo cuenta el que lo trae.
@@ -138,7 +146,7 @@
                     if (v.length === 10 && v[2] > 0 && v[9] >= 16777216) { const l = J(v[9]).lanzadas; l[v[1]] = (l[v[1]] || 0) + 1; }
                 } else if (tipo === T_DERRIBO) {
                     const v = varints(u8, ini, fin, 2);
-                    if (v.length === 2) { J(v[0]).derribado++; if (v[1] !== v[0]) J(v[1]).derribos++; }
+                    if (v.length === 2) { J(v[0]).derribado++; if (v[1] !== v[0]) J(v[1]).derribos++; suceso('derribo', v); }
                 } else if (tipo === T_GLOO) {
                     const v = varints(u8, ini, fin, 16);
                     if (v.length === 16 && v[15] >= 16777216) J(v[15]).gloo++;
@@ -202,7 +210,7 @@
         // La activa que más usó (si cambió de personaje en la partida)
         jug.forEach(j => { const top = Object.entries(j.usosPor).sort((a, b) => b[1] - a[1])[0]; if (top) j.activa = +top[0]; });
         const equipos = new Map([...votos].map(([s, v]) => [s, [...v].sort((a, b) => b[1] - a[1])[0][0]]));
-        return { jugadores: jug, cuentas, equipos, paquetes, duracion: Math.round(ultimo), zonas: zonasDe(zonaMsgs) };
+        return { jugadores: jug, cuentas, equipos, sucesos, eliminados, paquetes, duracion: Math.round(ultimo), zonas: zonasDe(zonaMsgs) };
     }
 
     const api = { leer };

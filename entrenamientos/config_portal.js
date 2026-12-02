@@ -28,7 +28,7 @@
         ['resultadosOficiales', 'VIP · Oficiales', 'fa-shield-halved'], ['registrarVip', 'VIP · Registrar VIP', 'fa-user-plus'],
         ['borrarEntrenos', 'Borrar', 'fa-trash-can'], ['metricas', 'Métricas', 'fa-chart-pie'],
         ['programar', 'Cupos · Programar', 'fa-calendar-plus'], ['cuposVip', 'Cupos · VIP', 'fa-crown'], ['baneados', 'Cupos · Baneados', 'fa-ban'],
-        ['caidas', 'Caídas', 'fa-parachute-box']
+        ['caidas', 'Caídas', 'fa-parachute-box'], ['salasVivo', 'Salas en vivo', 'fa-tower-broadcast']
     ];
 
     const CSS = `

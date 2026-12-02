@@ -4,5 +4,6 @@ Disallow: /admin/
 Disallow: /pruebas/
 Disallow: /respaldo/
 Disallow: /exportar/
+Disallow: /relampagos/
 
 Sitemap: https://pumasgaming.com/sitemap.xml

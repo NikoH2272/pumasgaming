@@ -119,6 +119,7 @@
                 </ul>
             </li>
             <li><a href="#" onclick="cambiarPestanaAdmin('caidas')" id="navCaidas" style="color: var(--secondary);"><i class="fa-solid fa-parachute-box"></i> Caídas</a></li>
+            <li><a href="#" onclick="cambiarPestanaAdmin('salasVivo')" id="navSalasVivo" style="color: var(--secondary);"><i class="fa-solid fa-tower-broadcast"></i> Salas en vivo</a></li>
             <li><a href="#" onclick="cambiarPestanaAdmin('borrarEntrenos')" id="navBorrar" style="color: var(--secondary);"><i class="fa-solid fa-trash-can"></i> Borrar</a></li>
             <li><a href="#" onclick="cambiarPestanaAdmin('metricas')" id="navMetricas" style="color: var(--secondary);"><i class="fa-solid fa-chart-pie"></i> Métricas</a></li>
             <li><a href="./" style="color: #fff;" target="_blank"><i class="fa-solid fa-list"></i> Público</a></li>
@@ -470,6 +471,12 @@
         <div class="tool-container"><div id="caidasPumas"></div></div>
     </section>
 
+    <!-- SALAS EN VIVO (portal-kit/salas-vivo.js · sql/58): elegir el RoomId que se presenta -->
+    <section id="seccionSalasVivo" class="tool-section" style="padding-top: 40px; display: none;">
+        <h2 class="section-title">Salas en vivo</h2>
+        <div class="tool-container"><div id="salasVivoAdmin"></div></div>
+    </section>
+
     <!-- CONFIGURACIÓN DEL PORTAL DE PUMAS (sql/28): secciones públicas y usuarios del staff -->
     <section id="seccionConfig" class="tool-section" style="padding-top: 40px; display: none;">
         <h2 class="section-title">Configuración de Entrenos Pumas</h2>
@@ -555,7 +562,8 @@
             } },
             baneados:            { sec: 'seccionBaneados', nav: 'navBaneados', alAbrir: () => PumasControl.montarBaneos('baneadosAdmin', 'entrenamientos') },
             config:              { sec: 'seccionConfig', nav: 'navConfig', alAbrir: () => PumasConfig.montar('configPumas') },
-            caidas:              { sec: 'seccionCaidas', nav: 'navCaidas', alAbrir: () => PumasCaidas.montar('caidasPumas') }
+            caidas:              { sec: 'seccionCaidas', nav: 'navCaidas', alAbrir: () => PumasCaidas.montar('caidasPumas') },
+            salasVivo:           { sec: 'seccionSalasVivo', nav: 'navSalasVivo', alAbrir: () => PumasVivo.montarAdmin('salasVivoAdmin') }
         };
 
         function cerrarSubmenus(excepto) {
@@ -630,14 +638,15 @@
     </script>
     <script src="../portal-kit/completos.js?v=20261125d"></script>
     <script src="admin_logica.js?v=20261127"></script>
-    <script src="../portal-kit/imagenes-resultados.js?v=20261127"></script>
+    <script src="../portal-kit/imagenes-resultados.js?v=20261128f"></script>
     <script src="../portal-kit/metricas-periodo.js?v=20261111a"></script>
     <script src="admin_metricas.js?v=20261111b"></script>
     <script src="completos_admin.js?v=20261127"></script>
-    <script src="../portal-kit/replay-bin.js?v=20261120i"></script>
+    <script src="../portal-kit/replay-bin.js?v=20261202"></script>
+    <script src="../portal-kit/salas-vivo.js?v=20261202d"></script>
     <script src="../portal-kit/generador-csv.js?v=20261120h"></script>
     <script src="../portal-kit/cupos-control.js?v=20261013e"></script>
-    <script src="config_portal.js?v=20261111a"></script>
+    <script src="config_portal.js?v=20261202"></script>
     <script src="caidas.js?v=20261125"></script>
     <script src="caidas-imagenes.js?v=20261125"></script>
     <script>

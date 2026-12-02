@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Relámpagos · Resultados</title>
+<!--
+  Página oculta (sin enlaces, fuera de buscadores): genera los resultados con el tema "Relámpagos"
+  desde los archivos de la sala (.log + .json + .bin), sin base de datos y sin iniciar sesión.
+  Imágenes: Tabla general · MVP detallado · Cara a cara (por sala) · Booyah.
+  Usa el mismo código que "Cargar con estadísticas" del admin: completos.js, replay-bin.js e imagenes-resultados.js.
+-->
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/8.0.1/normalize.min.css">
+<style>
+  :root { --fondo: #05061A; --panel: #0D0F34; --linea: #2E2F80; --texto: #F5F7FF; --gris: #AEB4E6; --rojo: #FF2E4D; --azul: #1FB2FF; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 0%, #1A1450, var(--fondo) 60%); color: var(--texto); font-family: Inter, Arial, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px 16px 60px; }
+  h1 { margin: 0; font: italic 800 clamp(2rem, 6vw, 3.4rem)/1 'Barlow Condensed', sans-serif; text-transform: uppercase; }
+  .barra { width: 220px; height: 6px; margin: 8px 0 18px; background: linear-gradient(90deg, var(--rojo), var(--azul)); transform: skewX(-28deg); }
+  .ayuda { color: var(--gris); margin: 0 0 18px; line-height: 1.6; }
+  .campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; margin-bottom: 14px; }
+  label { display: block; margin-bottom: 6px; color: var(--azul); font-size: .74rem; font-weight: 700; text-transform: uppercase; }
+  input { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--linea); border-radius: 4px; background: var(--panel); color: var(--texto); font: inherit; }
+  input[type=file] { border-style: dashed; }
+  #estado { min-height: 1.4em; margin: 10px 0 16px; color: var(--gris); }
+  #estado.ok { color: #6ee7a8; } #estado.error { color: #ff8a8d; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .tabs button, .acciones button { padding: 10px 16px; border: 1px solid var(--linea); border-radius: 4px; background: var(--panel); color: var(--texto); font: 700 .85rem Inter, sans-serif; cursor: pointer; }
+  .tabs button[aria-pressed=true] { background: var(--rojo); border-color: var(--rojo); }
+  .acciones { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+  .acciones .principal { background: linear-gradient(90deg, var(--rojo), #c0183a); border: 0; }
+  .vista { width: 540px; max-width: 100%; aspect-ratio: 4 / 5; overflow: hidden; background: #000; }
+  .escala { width: 1080px; height: 1350px; transform-origin: 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Relámpagos · Resultados</h1>
+  <div class="barra"></div>
+  <p class="ayuda">Sube los <b>.log</b>, los <b>.json</b> y los <b>.bin</b> de cada sala (se emparejan por el número de la partida).
+    Genera la tabla general, el MVP, un cara a cara por sala (MVP 1 vs MVP 2) y el booyah. No se guarda nada.</p>
+
+  <div class="campos">
+    <div><label for="fLogs">Match logs (.log)</label><input type="file" id="fLogs" multiple accept=".log,.txt"></div>
+    <div><label for="fJson">Replays (.json)</label><input type="file" id="fJson" multiple accept=".json"></div>
+    <div><label for="fBin">Replays (.bin)</label><input type="file" id="fBin" multiple accept=".bin"></div>
+    <div><label for="fLogo">Logo (opcional)</label><input type="file" id="fLogo" accept="image/png,image/jpeg,image/webp"></div>
+  </div>
+  <div class="campos">
+    <div><label for="tMarca">Torneo</label><input id="tMarca" value="ELITE SERIES BRASIL S2"></div>
+    <div><label for="tLema">Lema</label><input id="tLema" value="RESULTADOS OFICIALES"></div>
+    <div><label for="tFecha">Fecha y hora (Brasil)</label><input id="tFecha" type="datetime-local"></div>
+    <div><label for="tInsta">Instagram (sin @)</label><input id="tInsta" placeholder="opcional"></div>
+  </div>
+
+  <div id="estado" aria-live="polite">Sube los archivos para generar las imágenes.</div>
+  <div id="salida" hidden>
+    <div class="tabs" id="tabs" role="group" aria-label="Imagen"></div>
+    <div class="vista" id="vista"><div class="escala" id="lienzo"></div></div>
+    <div class="acciones">
+      <button type="button" id="bUna" class="principal">Descargar esta imagen</button>
+      <button type="button" id="bTodas">Descargar todas</button>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="../portal-kit/completos.js?v=20261128a"></script>
+<script src="../portal-kit/replay-bin.js?v=20261128a"></script>
+<script src="../portal-kit/imagenes-resultados.js?v=20261128f"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const C = window.PumasCompletos, I = window.PumasImagenes;
+  const SOLO = ['pgImgTabla', 'pgImgMvp', 'pgImgCaras', 'pgImgBooyahs'];
+  const leer = id => Promise.all(Array.from($(id).files || []).map(async f => ({ nombre: f.name, texto: (await f.text()).replace(/^﻿/, '') })));
+  const aviso = (t, tipo) => { $('estado').textContent = t; $('estado').className = tipo || ''; };
+  // Puntos de cada equipo por sala desde el .log (para la tabla general)
+  const equiposDeLog = texto => String(texto || '').split('\n')
+    .map(l => l.match(/TeamName:\s*(.+?)\s+Rank:\s*(\d+)\s+KillScore:\s*(\d+)\s+RankScore:\s*(\d+)\s+TotalScore:\s*(\d+)/i)).filter(Boolean)
+    .map(m => ({ nombre: m[1].trim(), total: +m[5] }));
+  const binLeidos = new Map();   // nombre|tamaño → datos del .bin (se lee una sola vez)
+  let salas = null, res = null, puntos = [], imagenes = [], vista = 0, logo = '', turno = 0;
+
+  async function procesar() {
+    const yo = ++turno;
+    const [logs, reps] = await Promise.all([leer('fLogs'), leer('fJson')]);
+    const bins = Array.from($('fBin').files || []);
+    if (!logs.length) { aviso('Falta subir los .log (una sala por cada uno).'); $('salida').hidden = true; return; }
+    if (bins.length) aviso(`Leyendo ${bins.length} .bin…`);
+    const binPorId = new Map();
+    for (const f of bins) {
+      const k = f.name + '|' + f.size, id = C.idDeArchivo(f.name);
+      try { if (!binLeidos.has(k)) binLeidos.set(k, PumasBin.leer(await f.arrayBuffer())); if (id) binPorId.set(id, binLeidos.get(k)); }
+      catch (e) { console.warn(f.name, e); }
+    }
+    if (yo !== turno) return;
+    logs.sort((a, b) => a.nombre.localeCompare(b.nombre));   // en orden de juego (fecha en el nombre)
+    let r;
+    try { r = C.emparejar(logs.map(l => l.nombre), [], {}, reps, logs.map(l => l.texto)); }
+    catch (e) { aviso('⚠ ' + e.message, 'error'); return; }
+    if (!r.salas.length) { aviso('⚠ Ningún .json coincide con los .log: revisa que sean de las mismas partidas.', 'error'); $('salida').hidden = true; return; }
+    let conBin = 0;
+    r.salas.forEach(s => { const b = binPorId.get(C.idDeArchivo(s.archivo) || String(s.match_id || '')); if (b) { C.aplicarBin(s, b); conBin++; } });
+    // Puntos por sala de cada equipo, con la forma que usa el generador ({ name, salasPuntos: { índice: total } })
+    const m = new Map();
+    logs.forEach((l, i) => equiposDeLog(l.texto).forEach(e => {
+      const k = e.nombre.toUpperCase(), x = m.get(k) || { name: e.nombre, salasPuntos: {} };
+      x.salasPuntos[i] = (x.salasPuntos[i] || 0) + e.total; m.set(k, x);
+    }));
+    puntos = [...m.values()];
+    salas = r.salas; res = C.calcular(salas, puntos);
+    const faltan = logs.length - salas.length, sinBin = salas.length - conBin;
+    aviso(`✔ ${salas.length} de ${logs.length} sala(s)` + (conBin ? ` · ${conBin} con .bin` : '') +
+      (faltan > 0 ? ` · faltan ${faltan} .json` : '') + (sinBin > 0 ? ` · ${sinBin} sin .bin (sin daño)` : '') + (r.sobran.length ? ` · sin usar: ${r.sobran.join(', ')}` : ''),
+      faltan > 0 || sinBin > 0 ? '' : 'ok');
+    pintar();
+  }
+
+  function meta() {
+    const f = $('tFecha').value, marca = $('tMarca').value.trim();
+    return { marca: marca.toUpperCase(), lema: $('tLema').value.trim().toUpperCase(), instagram: $('tInsta').value.trim().replace(/^@/, ''),
+      fecha: f ? f.replace("T", " ") : "", zona: "brasil", moderador: 'FREE FIRE', pagina: 'FREE FIRE', encabezado: (marca || 'Resultados') + ' · Free Fire' };
+  }
+  const ajustar = () => { $('lienzo').style.transform = `scale(${$('vista').clientWidth / 1080})`; };
+  function pintar() {
+    if (!salas) return;
+    imagenes = I.generar({ salas, r: res, puntosLog: puntos, meta: meta(), base: '../', estilo: 'relampagos', solo: SOLO, caraPorSala: true, logo: logo || undefined });
+    vista = Math.max(0, Math.min(vista, imagenes.length - 1));
+    $('tabs').innerHTML = imagenes.map((im, i) => `<button type="button" data-i="${i}" aria-pressed="${i === vista}">${im.titulo}</button>`).join('');
+    $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { vista = +b.dataset.i; pintar(); });
+    $('lienzo').innerHTML = imagenes[vista] ? imagenes[vista].html : '';
+    $('salida').hidden = false;
+    ajustar();
+  }
+  async function bajar(i) {
+    const im = imagenes[i]; if (!im) return;
+    $('lienzo').innerHTML = im.html;   // el exportador necesita la imagen en la página
+    try { await I.descargar(im.id, 'Relampagos_' + im.nombre); } finally { $('lienzo').innerHTML = imagenes[vista].html; }
+  }
+  $('bUna').onclick = () => bajar(vista).catch(e => aviso('⚠ ' + e.message, 'error'));
+  $('bTodas').onclick = async () => { try { for (let i = 0; i < imagenes.length; i++) { await bajar(i); await new Promise(r => setTimeout(r, 400)); } } catch (e) { aviso('⚠ ' + e.message, 'error'); } };
+  ['fLogs', 'fJson', 'fBin'].forEach(id => $(id).addEventListener('change', procesar));
+  ['tMarca', 'tLema', 'tFecha', 'tInsta'].forEach(id => $(id).addEventListener('input', pintar));
+  $('fLogo').addEventListener('change', () => {
+    const f = $('fLogo').files[0]; if (!f) { logo = ''; pintar(); return; }
+    const r = new FileReader(); r.onload = () => { logo = r.result; pintar(); }; r.readAsDataURL(f);
+  });
+  window.addEventListener('resize', ajustar);
+  window.relampagos = { procesar, get imagenes() { return imagenes; } };
+})();
+</script>
+</body>
+</html>
