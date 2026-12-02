@@ -9,8 +9,8 @@
      250 → habilidad activa: [PlayerID, habilidad, estado (2 lista · 1 la usa · 4 recarga)…]
            la ficha 101 lleva las 4 habilidades equipadas ([8, h1, h2, h3, h4], terminan en 06)
      117 → zona segura: fase, círculo actual (zz x·1000, zz z·1000, radio), círculo siguiente, estado
-           245 → jugador fuera de la partida [n, PlayerID]: llega para toda la escuadra cuando queda eliminada
-           (en 17 salas: 218 de 226 equipos eliminados, ninguno de más; suele faltar el 2.º puesto)
+     121 → [PlayerID, …] estado de un jugador en juego: si llega después de su baja, volvió a la partida
+           (en 19 salas terminadas: equipos eliminados 100 % y ninguno de más, contra el evento 1 del .json)
            (1 anunciada · 2 cerrando · 6/7 la última, que se mueve) y duración (zz fin − zz inicio) / 500
    Comprobado contra los .csv de resultados completos (6 salas, 241 jugadores):
      paredes gloo, veces revivido, veces derribado, impactos a las piernas: exactos; headshots 240/241;
@@ -22,8 +22,8 @@
    ===================================================================== */
 (function (raiz) {
     const T_JUGADOR = 101, T_IMPACTO = 106, T_KILL = 107, T_ZONA = 117, T_DERRIBO = 139, T_GLOO = 221, T_EQUIPOS = 306, T_REANIMA = 393, T_HABILIDAD = 250,
-        T_LANZA = 160, T_FUERA = 245;
-    const QUIERO = new Set([T_JUGADOR, T_IMPACTO, T_KILL, T_ZONA, T_DERRIBO, T_GLOO, T_EQUIPOS, T_REANIMA, T_HABILIDAD, T_LANZA, T_FUERA]);
+        T_LANZA = 160, T_VIVO = 121, T_TROZO = 99;
+    const QUIERO = new Set([T_JUGADOR, T_IMPACTO, T_KILL, T_ZONA, T_DERRIBO, T_GLOO, T_EQUIPOS, T_REANIMA, T_HABILIDAD, T_LANZA, T_VIVO]);
     const zz = n => n % 2 ? -(n + 1) / 2 : n / 2;
 
     // Mensajes 117 → { inicial: {x, z, r}, fases: [{ fase, anuncia, inicio, fin, x, z, r, movil }] } (coordenadas del mundo, metros)
@@ -38,11 +38,6 @@
         const ini = msgs.find(m => m.act.r);
         return fases.length ? { inicial: ini ? ini.act : null, fases } : null;
     }
-    const bytesVarint = n => { const o = []; do { let b = n % 128; n = Math.floor(n / 128); if (n) b |= 0x80; o.push(b); } while (n); return o; };
-    const contiene = (u8, pat) => {
-        outer: for (let i = 0; i + pat.length <= u8.length; i++) { for (let k = 0; k < pat.length; k++) if (u8[i + k] !== pat[k]) continue outer; return true; }
-        return false;
-    };
 
     // Varints de hasta 53 bits sin operaciones de bits (los account_id pasan de 32 bits)
     function varints(u8, ini, fin, max) {
@@ -70,35 +65,57 @@
     function leer(buffer) {
         const u8 = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
         const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
-        const jug = new Map(), cuentas = new Map(), nombres = new Map(), clanes = new Map(), fichas = [];
+        const jug = new Map(), cuentas = new Map(), nombres = new Map(), clanes = [], fichas = [];
         const J = pid => { let j = jug.get(pid); if (!j) { j = nuevo(pid); jug.set(pid, j); } return j; };
         const impactos = [], zonaMsgs = [], ultimoGolpe = new Map();   // 'atacante|víctima' → arma
         const sucesos = [];   // bajas y derribos en orden: { t, tipo, victima, autor, arma } (Salas en vivo)
-        const suceso = (tipo, v) => sucesos.push({ t: ultimo, tipo, victima: v[0], autor: v[1], arma: v[1] !== v[0] ? ultimoGolpe.get(v[1] + '|' + v[0]) : undefined });
+        const suceso = (tipo, v) => {
+            if (tipo === 'baja') caidos.set(v[0], ultimo); else caidos.delete(v[0]);   // si lo derriban es que volvió
+            sucesos.push({ t: ultimo, tipo, victima: v[0], autor: v[1], arma: v[1] !== v[0] ? ultimoGolpe.get(v[1] + '|' + v[0]) : undefined });
+        };
         const golpesA = new Map();   // víctima → [[tiempo, atacante]] con daño, hasta su baja (para las asistencias)
-        const eliminados = new Map();   // escuadra → segundo en que quedó eliminada
+        const caidos = new Map();   // PlayerID → segundo de su baja, mientras no vuelva a la partida
         let p = 0, paquetes = 0, ultimo = 0;
+        // Ficha del jugador: account_id, 0, PlayerID, largo del nick ×2, nick (utf-8)
+        const ficha = (b, ini, fin) => {
+            const v = varints(b, ini, fin, 3);
+            let q = ini, k = 0;
+            while (k < 3 && q < fin) { if (b[q++] < 0x80) k++; }
+            const l = Math.floor((varints(b, q, fin, 1)[0] || 0) / 2);
+            while (q < fin && b[q] >= 0x80) q++;
+            q++;
+            if (v.length !== 3 || v[2] < 16777216) return;
+            cuentas.set(String(v[0]), v[2]);
+            nombres.set(v[2], texto(b, q, Math.min(fin, q + l)));
+            const j = J(v[2]); j.account_id = String(v[0]); j.nick = nombres.get(v[2]);
+            fichas.push([v[2], b.subarray(ini, fin)]);
+        };
+        // Un mensaje de más de ~1200 bytes llega partido en paquetes 99:
+        // [n, tipo, partes, parte, ?, bytes, bytes×2, datos]. Sin unirlos faltaban los jugadores con ficha larga.
+        const partidos = new Map();   // 'n|tipo' → partes recibidas
+        const unirTrozo = (ini, fin) => {
+            const v = varints(u8, ini, fin, 7);
+            if (v.length < 7 || v[6] !== v[5] * 2 || v[5] > fin - ini) return;
+            const [n, tipo, total, parte] = v;
+            if (tipo !== T_JUGADOR) return;
+            const clave = n + '|' + tipo, l = partidos.get(clave) || [];
+            l[parte] = u8.subarray(fin - v[5], fin); partidos.set(clave, l);
+            if (l.filter(Boolean).length < total) return;
+            partidos.delete(clave);
+            const entero = new Uint8Array(l.reduce((a, x) => a + x.length, 0));
+            l.reduce((a, x) => { entero.set(x, a); return a + x.length; }, 0);
+            ficha(entero, 0, entero.length);
+        };
         while (p + 10 <= u8.length) {
             const tipo = dv.getUint16(p + 6, true), largo = dv.getUint16(p + 8, true);
             const ini = p + 10, fin = ini + largo;
             if (fin > u8.length) break;
             paquetes++; ultimo = dv.getFloat32(p + 1, true);
-            if (QUIERO.has(tipo) && largo) {
+            if (tipo === T_TROZO) unirTrozo(ini, fin);
+            else if (QUIERO.has(tipo) && largo) {
                 if (tipo === T_JUGADOR) {
-                    // account_id, 0, PlayerID, largo del nick ×2, nick (utf-8)
-                    const v = varints(u8, ini, fin, 3);
-                    let q = ini, k = 0;
-                    while (k < 3 && q < fin) { if (u8[q++] < 0x80) k++; }
-                    const l = Math.floor((varints(u8, q, fin, 1)[0] || 0) / 2);
-                    while (q < fin && u8[q] >= 0x80) q++;
-                    q++;
-                    if (v.length === 3 && v[2] >= 16777216) {
-                        cuentas.set(String(v[0]), v[2]);
-                        nombres.set(v[2], texto(u8, q, Math.min(fin, q + l)));
-                        const j = J(v[2]); j.account_id = String(v[0]); j.nick = nombres.get(v[2]);
-                        fichas.push([v[2], u8.subarray(ini, fin)]);
-                    }
-                } else if (tipo === T_EQUIPOS && !clanes.size) {
+                    ficha(u8, ini, fin);
+                } else if (tipo === T_EQUIPOS && !clanes.length) {
                     // Equipos de la sala: n×2, y por equipo [orden, puntos, ?, nombre, tag, id del clan]
                     let q = ini;
                     const uno = () => { const r = varints(u8, q, fin, 1); while (q < fin && u8[q] >= 0x80) q++; q++; return r[0] || 0; };
@@ -107,7 +124,7 @@
                     for (let i = 0; i < n && q < fin; i++) {
                         uno(); uno(); uno();
                         const nombre = cad(), tag = cad(), id = uno();
-                        if (id) clanes.set(id, { nombre: nombre.trim(), tag: tag.trim(), bytes: bytesVarint(id) });
+                        if (nombre.trim()) clanes.push({ nombre: nombre.trim(), tag: tag.trim(), id });   // el id no es único
                     }
                 } else if (tipo === T_ZONA) {
                     const f = varints(u8, ini, fin, 10), t = dv.getFloat32(p + 1, true);
@@ -136,9 +153,9 @@
                             .forEach(a => { J(a).asistencias++; });
                     }
                     if (v.length === 2) { suceso('baja', v); golpesA.delete(v[0]); }
-                } else if (tipo === T_FUERA) {
-                    const v = varints(u8, ini, fin, 2);
-                    if (v.length === 2 && v[1] >= 16777216 && !eliminados.has(escuadra(v[1]))) eliminados.set(escuadra(v[1]), ultimo);
+                } else if (tipo === T_VIVO) {
+                    const pid = varints(u8, ini, fin, 1)[0];
+                    if (ultimo - caidos.get(pid) > 0.5) caidos.delete(pid);
                 } else if (tipo === T_LANZA) {
                     // Objeto lanzado: [n, objeto, nº de lanzamiento, …, PlayerID (10º)]. Las esquirlas de la
                     // misma granada repiten el paquete con nº de lanzamiento 0: solo cuenta el que lo trae.
@@ -186,17 +203,35 @@
             if (jugadores.has(vi) && escuadra(vi) !== escuadra(a)) desglose.danoJug += dano;
             j.danoPorArma[arma] = desglose;
         });
-        // Escuadra → nombre del equipo: la ficha de cada jugador (101) lleva el id de su clan (306). Se vota por escuadra.
-        const votos = new Map();
+        // Escuadra → equipo: se puntúa cada clan de la sala (306) contra cada escuadra: su id como campo de
+        // las fichas y su tag al inicio de los nicks. Cada clan va a una sola escuadra, la de más puntos.
+        // En 59 salas: 752 de 825 escuadras bien nombradas y 16 mal (antes 689 y 74).
+        const plano = t => String(t || '').normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const escuadras = new Map();
         fichas.forEach(([pid, datos]) => {
-            for (const c of clanes.values()) {
-                if (!contiene(datos, c.bytes)) continue;
-                const s = escuadra(pid), v = votos.get(s) || new Map();
-                v.set(c.nombre, (v.get(c.nombre) || 0) + 1); votos.set(s, v);
-                jug.get(pid).equipo = c.nombre; jug.get(pid).tag = c.tag;
-                break;
-            }
+            const l = escuadras.get(escuadra(pid)) || [];
+            l.push({ pid, campos: new Set(varints(datos, 0, datos.length, 2000)) }); escuadras.set(escuadra(pid), l);
         });
+        const pares = [];
+        escuadras.forEach((l, q) => clanes.forEach((c, i) => {
+            let puntos = 0;
+            l.forEach(x => {
+                if (c.id && x.campos.has(c.id)) puntos += 2;
+                const tag = plano(c.tag);
+                if (tag.length >= 2 && plano(jug.get(x.pid).nick).startsWith(tag)) puntos += 3;
+            });
+            if (puntos >= 2) pares.push([puntos, q, i]);
+        }));
+        const equipos = new Map(), usados = new Set();
+        const asignar = (q, i) => {
+            const c = clanes[i];
+            equipos.set(q, c.nombre); usados.add(i);
+            escuadras.get(q).forEach(x => { const j = jug.get(x.pid); j.equipo = c.nombre; j.tag = c.tag; });
+        };
+        pares.sort((a, b) => b[0] - a[0]).forEach(([, q, i]) => { if (!equipos.has(q) && !usados.has(i)) asignar(q, i); });
+        // Si solo queda una escuadra y un clan sin pareja, van juntos
+        const sueltas = [...escuadras.keys()].filter(q => !equipos.has(q)), libres = clanes.map((c, i) => i).filter(i => !usados.has(i));
+        if (sueltas.length === 1 && libres.length === 1) asignar(sueltas[0], libres[0]);
         // Habilidades equipadas: en la ficha va [8 (=4×2), h1, h2, h3, h4]; todas terminan en 06 (7406 Oscar, 506…)
         fichas.forEach(([pid, datos]) => {
             const j = jug.get(pid);
@@ -209,8 +244,7 @@
         });
         // La activa que más usó (si cambió de personaje en la partida)
         jug.forEach(j => { const top = Object.entries(j.usosPor).sort((a, b) => b[1] - a[1])[0]; if (top) j.activa = +top[0]; });
-        const equipos = new Map([...votos].map(([s, v]) => [s, [...v].sort((a, b) => b[1] - a[1])[0][0]]));
-        return { jugadores: jug, cuentas, equipos, sucesos, eliminados, paquetes, duracion: Math.round(ultimo), zonas: zonasDe(zonaMsgs) };
+        return { jugadores: jug, cuentas, equipos, sucesos, caidos, paquetes, duracion: Math.round(ultimo), zonas: zonasDe(zonaMsgs) };
     }
 
     const api = { leer };

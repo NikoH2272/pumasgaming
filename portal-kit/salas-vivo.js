@@ -9,7 +9,7 @@
    ===================================================================== */
 (function (raiz) {
     const CLAVE = 'salas_vivo_entrenamientos';
-    const CADA_PUBLICO = 10000, LATIDO = 30000, SIN_SENAL = 120000, QUIETO = 20000, MIN_ENVIO = 5000, POSTUMO = 15, DESFASE = 3;
+    const CADA_PUBLICO = 10000, LATIDO = 30000, SIN_SENAL = 120000, QUIETO = 20000, MIN_ENVIO = 5000, DESFASE = 3;
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const escuadra = pid => Math.floor(pid / 16777216);
     const mmss = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -18,27 +18,16 @@
     const masVotado = v => { const o = Object.entries(v).sort((a, b) => b[1] - a[1])[0]; return o ? o[0] : ''; };
 
     /* ---------------- Quién sigue vivo ---------------- */
-    // PlayerID → segundo en que lo eliminaron. Quien vuelve a la partida (lo derriban otra vez, o derriba
-    // o elimina pasado un margen: antes puede ser su granada) deja de estar fuera.
-    // Solo sirve para contar vivos: que un equipo esté eliminado lo dice fueraDeSala.
-    function caidos(sucesos) {
-        const fuera = new Map();
-        sucesos.forEach(x => {
-            if (x.autor !== x.victima && x.t - fuera.get(x.autor) > POSTUMO) fuera.delete(x.autor);
-            if (x.tipo === 'baja') fuera.set(x.victima, x.t);
-            else fuera.delete(x.victima);
-        });
-        return fuera;
-    }
-
-    // Escuadra → segundo en que quedó eliminada. En vivo lo dice el .bin; al terminar, el .json
-    // (evento 1 = equipo eliminado, con el reloj 3 s por detrás del .bin; evento 5 = booyah).
+    // Escuadra → segundo en que quedó eliminada. En vivo: nadie de la escuadra sigue en la partida
+    // (bin.caidos). Al terminar manda el .json (evento 1 = equipo eliminado, con el reloj 3 s por
+    // detrás del .bin; evento 5 = booyah).
     function fueraDeSala(s) {
-        const fuera = new Map(s.bin.eliminados), ev = s.info.Events || [];
+        const pids = new Map(), fuera = new Map(), ev = s.info.Events || [];
+        s.bin.jugadores.forEach(j => { if (j.nick) pids.set(escuadra(j.pid), [...(pids.get(escuadra(j.pid)) || []), j.pid]); });
+        pids.forEach((l, q) => { if (l.every(p => s.bin.caidos.has(p))) fuera.set(q, Math.max(...l.map(p => s.bin.caidos.get(p)))); });
         ev.forEach(e => { if (e.Event === 1) fuera.set(escuadra(e.PlayerID), e.Time + DESFASE); });
         const booyah = ev.find(e => e.Event === 5);
-        if (booyah) s.bin.jugadores.forEach(j => {
-            const q = escuadra(j.pid);
+        if (booyah) pids.forEach((l, q) => {
             if (q === escuadra(booyah.PlayerID)) fuera.delete(q); else if (!fuera.has(q)) fuera.set(q, s.bin.duracion);
         });
         return fuera;
@@ -65,10 +54,17 @@
         return { salas, killers };
     }
 
+    // textos de MatchResult del más viejo al más nuevo → ID de cuenta → último equipo con el que jugó
+    function historialDe(textos) {
+        const m = new Map();
+        textos.forEach(t => leerLog(t).forEach(e => e.jugadores.forEach(j => m.set(j.cuenta, e.nombre))));
+        return m;
+    }
+
     /* ---------------- Resumen del bloque ---------------- */
     // salas: [{ clave, info (.json), bin (PumasBin.leer), log (texto, si ya terminó), vivo }] en orden
-    // armaDe(id) → nombre · total: cuántas salas se van a tomar
-    function resumen(roomId, salas, armaDe, total) {
+    // armaDe(id) → nombre · total: cuántas salas se van a tomar · historial: ver historialDe
+    function resumen(roomId, salas, armaDe, total, historial) {
         // Escuadra → equipo según el resultado de la sala: el .json y, por encima, el .log (por ID de cuenta)
         const oficialesDe = s => {
             const m = new Map((s.info.Events || []).filter(e => e.Event === 1).map(e => [escuadra(e.PlayerID), e.SParam]));
@@ -88,10 +84,17 @@
                 const n = porNick.get(j.nick); if (!n) return;
                 const v = votos.get(escuadra(j.pid)) || {}; v[n] = (v[n] || 0) + 1; votos.set(escuadra(j.pid), v);
             });
-            // Un nombre por escuadra: primero el del .json, luego lo aprendido y al final el clan, sin repetir
+            // Equipo con el que jugaron antes: hacen falta al menos 2 de la escuadra
+            const antes = new Map();
+            s.bin.jugadores.forEach(j => {
+                const n = historial && historial.get(j.account_id); if (!n) return;
+                const v = antes.get(escuadra(j.pid)) || {}; v[n] = (v[n] || 0) + 1; antes.set(escuadra(j.pid), v);
+            });
+            const delHistorial = q => { const v = antes.get(q) || {}, n = masVotado(v); return v[n] >= 2 ? n : ''; };
+            // Un nombre por escuadra: resultado de la sala, bloque, salas anteriores y clan, sin repetir
             const escuadrasSala = [...new Set([...s.bin.jugadores.keys()].map(escuadra))].sort((a, b) => a - b);
             const nombres = new Map(oficiales), usados = new Set(oficiales.values());
-            [q => masVotado(votos.get(q) || {}), q => s.bin.equipos.get(q)].forEach(fuente => escuadrasSala.forEach(q => {
+            [q => masVotado(votos.get(q) || {}), delHistorial, q => s.bin.equipos.get(q)].forEach(fuente => escuadrasSala.forEach(q => {
                 const n = !nombres.has(q) && fuente(q);
                 if (n && !usados.has(n)) { nombres.set(q, n); usados.add(n); }
             }));
@@ -124,12 +127,11 @@
                 e.por[i] = k; e.total += k; equipos.set(n, e);
             });
             if (i === salas.length - 1) {
-                const sinVida = caidos(s.bin.sucesos), fuera = fueraDeSala(s), estado = new Map();   // equipo → { vivos, de, cayo }
+                const fuera = fueraDeSala(s), estado = new Map();   // equipo → { vivos, de, cayo }
                 const escuadras = new Map();
                 s.bin.jugadores.forEach(j => { if (j.nick) escuadras.set(escuadra(j.pid), [...(escuadras.get(escuadra(j.pid)) || []), j.pid]); });
                 escuadras.forEach((pids, q) => {
-                    // Sin aviso de eliminación queda al menos uno en pie (quien revivió y aún no ha disparado)
-                    const vivos = fuera.has(q) ? 0 : Math.max(1, pids.filter(p => !sinVida.has(p)).length);
+                    const vivos = fuera.has(q) ? 0 : Math.max(1, pids.filter(p => !s.bin.caidos.has(p)).length);
                     estado.set(equipoDe(pids[0]), { vivos, de: pids.length, cayo: fuera.get(q) || 0 });
                 });
                 actual = { s, nick, bajas, estado };
@@ -221,7 +223,7 @@
         const scroll = [...cont.querySelectorAll('.sv-rollo')].map(e => e.scrollTop);
         cont.innerHTML = `<div class="sv">
 <div class="sv-cab"><span class="sv-chip${vivo ? '' : ' no'}">${d.terminado ? 'Bloque terminado' : vivo ? '● En vivo' : sinSenal ? 'Sin señal' : 'Entre salas'}</span><h2>${esc(d.nombre)}</h2><small>RoomId ${esc(d.roomId)}</small></div>
-<div class="sv-cifras">${cifra(d.total ? n + ' / ' + d.total : n, 'Salas del bloque')}${cifra(d.bajas, 'Kills del bloque')}${cifra(d.equiposVivos + ' / ' + d.equiposSala, 'Equipos vivos · sala ' + n)}${cifra(d.bajasSala, 'Bajas · sala ' + n)}${cifra(mmss(d.reloj), 'Reloj de la sala')}</div>
+<div class="sv-cifras">${cifra(d.total ? n + ' / ' + d.total : n, 'Salas del bloque')}${cifra(d.bajas, 'Kills del bloque')}${cifra(d.equiposVivos + ' / ' + d.equiposSala, 'Equipos vivos · sala ' + n)}${cifra(d.bajasSala, 'Bajas · sala ' + n)}${cifra(mmss(d.reloj), 'Tiempo grabado')}</div>
 <div class="sv-grid">
 <section class="sv-caja ancha"><h3>Equipos · kills y estado</h3><div class="sv-rollo"><table><thead><tr><th>#</th><th>Equipo</th><th>Sala ${n}</th>${d.salas.map((s, i) => `<th class="n por${clase(i)}" title="${esc(s.hora)}">S${i + 1}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>${
     d.equipos.map((e, i) => `<tr class="${e.vivos === 0 ? 'fuera' : ''}"><td>${i + 1}</td><td><span class="sv-nombre">${esc(e.nombre)}</span></td><td>${estadoHTML(e)}</td>${e.por.map((k, s) => `<td class="n por${clase(s)}">${k ?? '–'}</td>`).join('')}<td class="n tot">${e.total}</td></tr>`).join('')}</tbody></table></div></section>
@@ -425,7 +427,8 @@
             if (!claveSalas.length) { $('vista').innerHTML = ''; decir('Todavía no hay salas de ese RoomId desde esa hora.' + (emision ? ' Esperando la primera…' : ''), '#FFD54A'); return; }
             const salas = [];
             for (const c of claveSalas) salas.push(await leerSala(c, binarios.get(c), c === lista[lista.length - 1]));
-            const d = resumen(cfg.room, salas, raiz.PumasCompletos.nombreArma, cfg.total);
+            const historial = historialDe([...logs.values()].sort((a, b) => fechaDe(a.nombre.replace(/\.log$/i, '')).localeCompare(fechaDe(b.nombre.replace(/\.log$/i, '')))).map(l => l.texto));
+            const d = resumen(cfg.room, salas, raiz.PumasCompletos.nombreArma, cfg.total, historial);
             pintar($('vista'), d);
             completo = d.terminado;
             const avance = `${salas.filter(s => s.log).length} de ${cfg.total} salas con resultado`;
@@ -454,8 +457,16 @@
         reloj.onmessage = ciclo;
 
         $('carpeta').onclick = async () => {
-            if (!raiz.showDirectoryPicker) { decir('Usa Chrome o Edge: este navegador no permite leer carpetas.', '#ff8a8d'); return; }
-            try { carpeta = await raiz.showDirectoryPicker({ mode: 'read' }); } catch (e) { return; }
+            const enOtro = 'Abre esta página en Google Chrome o Edge: este navegador no deja leer carpetas.';
+            if (!raiz.showDirectoryPicker) { decir(enOtro, '#ff8a8d'); return; }
+            const desde = Date.now();
+            try { carpeta = await raiz.showDirectoryPicker({ mode: 'read' }); }
+            catch (e) {
+                // Cancelar a mano tarda; si "cancela" al instante, el navegador bloqueó la ventana
+                if (e.name !== 'AbortError') decir(`No se pudo abrir la carpeta (${e.name}: ${e.message}). ${enOtro}`, '#ff8a8d');
+                else if (Date.now() - desde < 400) decir(enOtro, '#ff8a8d');
+                return;
+            }
             jsons.clear(); bins.clear(); logs.clear(); $('room').dataset.html = ''; escribir('guardado', '');
             decir('Leyendo la carpeta…'); ciclo();
         };
@@ -479,7 +490,7 @@
         };
     }
 
-    const api = { resumen, leerLog, filasDeLogs, salasDelBloque, caidos, fueraDeSala, pintar, montarPublico, montarAdmin };
+    const api = { resumen, leerLog, historialDe, filasDeLogs, salasDelBloque, fueraDeSala, pintar, montarPublico, montarAdmin };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else raiz.PumasVivo = api;
 })(typeof window !== 'undefined' ? window : globalThis);
