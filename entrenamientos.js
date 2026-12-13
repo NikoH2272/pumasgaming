@@ -19,6 +19,7 @@ const esc0=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"
   let mes=new Date().getMonth(), anio=new Date().getFullYear(), porFecha={}, todas=[], sel=null;
 
   function pintar(){
+    if(!$("trainMain")) return; // el inicio puede llevar solo las cifras, sin calendario
     const first=new Date(anio,mes,1).getDay(), dias=new Date(anio,mes+1,0).getDate();
     let g="<div class='calendar-day empty'></div>".repeat(first);
     for(let d=1;d<=dias;d++){
@@ -37,7 +38,7 @@ const esc0=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"
       <div class="ses-head"><h4>${titulo}</h4>${sel?'<button class="btn-ver" data-all="1">Ver todos</button>':""}</div>
       <div class="ses-list">${lista.length?lista.map(s=>{const D=window.PumasDescargas;return `<div class="ses-row"><div><b>${esc(s.titulo)}</b> ${D?D.fechaHTML(s.fecha):''}<small>${D?'':fmt(diaLocal(s.fecha))}${s.jornada?(D?'':' · ')+esc(s.jornada):""}</small></div><div class="pg-ses-acc"><a class="btn-ver" href="entrenamientos/">Ver</a></div></div>`;}).join(""):"<p>Aún no hay entrenamientos registrados.</p>"}</div>`;
   }
-  $("trainMain").addEventListener("click",e=>{
+  $("trainMain")?.addEventListener("click",e=>{
     const n=e.target.closest("[data-nav]"), d=e.target.closest("[data-d]"), a=e.target.closest("[data-all]");
     if(n){mes+=+n.dataset.nav; if(mes>11){mes=0;anio++;} if(mes<0){mes=11;anio--;} pintar();}
     else if(d){sel=porFecha[d.dataset.d]?d.dataset.d:null; pintar();}
@@ -125,7 +126,7 @@ function semanaObjetivo(parsed){
   }
 
   async function iniciarEntrenamientos(){
-    if(!$("trainMain")) return;
+    if(!$("trainMain")&&!$("stEntrenos")) return;
     try{
       const {data,error}=await sb.from("entrenamientos_sesiones").select("*").order("fecha",{ascending:false});
       if(error) throw error;
@@ -135,7 +136,7 @@ function semanaObjetivo(parsed){
         const f=diaLocal(todas[0].fecha); anio=+f.slice(0,4); mes=+f.slice(5,7)-1;
       }
       pintar(); estadisticas(todas);
-    }catch(e){console.error(e); $("trainMain").innerHTML="<p>No se pudieron cargar los entrenamientos.</p>";}
+    }catch(e){console.error(e); if($("trainMain")) $("trainMain").innerHTML="<p>No se pudieron cargar los entrenamientos.</p>";}
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',iniciarEntrenamientos,{once:true});
   else iniciarEntrenamientos();

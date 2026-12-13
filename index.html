@@ -41,9 +41,9 @@
     <link rel="preload" href="fonts/barlow-normal-400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/barlow-condensed-italic-800.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/barlow-condensed-normal-700.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="imagenes/jersey-poster.webp" as="image" fetchpriority="high">
-    <link rel="stylesheet" href="inicio.min.css?v=20261119b">
-    <script defer src="inicio.js?v=20261119e"></script>
+    <link rel="preload" href="imagenes/roster/equipo.webp" as="image" fetchpriority="high">
+    <link rel="stylesheet" href="inicio.min.css?v=20261213c">
+    <script defer src="inicio.js?v=20261213a"></script>
     <link rel="icon" type="image/webp" href="imagenes/logo-pumas-80.webp">
 </head>
 <body class="c-home">
@@ -80,9 +80,9 @@
     <nav class="main-nav" id="mainNav" aria-label="Principal">
         <ul>
             <li><a href="/" aria-current="page" onclick="closeMenu()">Inicio</a></li>
+            <li><a href="#roster" onclick="closeMenu()">Roster</a></li>
             <li><a href="/entrenamientos/" onclick="closeMenu()">Entrenos</a></li>
             <li><a href="/entrenamientos/estadisticas.html" onclick="closeMenu()">Estadísticas</a></li>
-            <li><a href="#rankings" onclick="closeMenu()">Rankings</a></li>
             <li><a href="#jersey" onclick="closeMenu()">Jerseys</a></li>
             <li><a href="#comunidad" onclick="closeMenu()">Comunidad</a></li>
             <li><a href="#resultados" onclick="closeMenu()">Herramienta</a></li>
@@ -92,12 +92,10 @@
 </header>
 
 <main>
-<!-- Portada: titular, video del jersey con los cortes dorados y las cifras (las llena entrenamientos.js) -->
+<!-- Portada: campeones de la FFLA Caribe con el póster del roster y las cifras (las llena entrenamientos.js) -->
 <section class="portal-hero" aria-labelledby="hero-title">
-    <div class="c-rayo" aria-hidden="true"></div><div class="c-rayo fino" aria-hidden="true"></div>
     <div class="c-hero-media">
-        <img src="imagenes/jersey-poster.webp" alt="Jersey oficial de Pumas Gaming con el escudo del equipo" width="960" height="540" fetchpriority="high">
-        <video class="c-hero-video" data-src="videos/jersey.mp4" width="960" height="540" muted loop playsinline preload="none" aria-hidden="true"></video>
+        <img src="imagenes/roster/equipo.webp" alt="Los seis jugadores del roster de Pumas E7 Gaming con el jersey del equipo, detrás del trofeo de la FFLA" width="767" height="959" fetchpriority="high">
     </div>
     <div class="c-redes" aria-label="Redes de Pumas Gaming">
         <a href="https://www.instagram.com/pumas.gaming.oficial" target="_blank" rel="noopener" aria-label="Instagram"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#instagram"></use></svg></a>
@@ -106,11 +104,11 @@
         <a href="https://chat.whatsapp.com/DW7DWlsOKKDENaW3S8aZCd" target="_blank" rel="noopener" aria-label="WhatsApp de entrenamientos"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#whatsapp"></use></svg></a>
     </div>
     <div class="hero-copy">
-        <h1 id="hero-title" class="c-disp">Nacidos para<br><em>competir.</em></h1>
-        <p>Pumas Gaming reúne a equipos que juegan con carácter. Entrena, sigue la competencia y crea tus resultados desde un solo lugar.</p>
+        <h1 id="hero-title" class="c-disp">Campeones<br><em>del Caribe.</em></h1>
+        <p>Pumas E7 Gaming ganó la FFLA Caribe 2026. Nacidos para competir: entrena con nosotros y sigue la competencia.</p>
         <div class="hero-actions">
-            <a href="entrenamientos/cupos.html" class="c-btn oro">Apartar cupo <svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#arrow-right"></use></svg></a>
-            <a href="#comunidad" class="c-btn borde">Entrar a la comunidad</a>
+            <a href="#roster" class="c-btn oro">Ver a los campeones <svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#arrow-right"></use></svg></a>
+            <a href="entrenamientos/cupos.html" class="c-btn borde">Apartar cupo</a>
         </div>
     </div>
     <div class="hero-stats" aria-label="Cifras de los entrenamientos">
@@ -119,6 +117,89 @@
         <div><b id="stSalas">…</b><small>Salas</small></div>
         <div><b id="stEquipos">…</b><small>Equipos</small></div>
     </div>
+</section>
+
+<!-- Roster campeón de la FFLA Caribe: titulares con sus cifras del torneo y suplentes -->
+<section id="roster" class="c-sec c-roster" aria-labelledby="tit-roster">
+    <div class="c-tit">
+        <h2 id="tit-roster" class="c-disp">Roster <em>campeón</em><br>FFLA Caribe</h2>
+        <p class="c-roster-nota">Pumas E7 Gaming · Free Fire 2026</p>
+    </div>
+    <div class="c-logros-eq">
+        <img src="imagenes/roster/ffla.webp" width="320" height="316" loading="lazy" decoding="async" alt="Logo de la FFLA de Free Fire">
+        <div class="c-logros-tit">
+            <h3 class="c-disp">Campeones FFLA Caribe 2026</h3>
+            <p>Liga Prosur · 135 equipos en competencia</p>
+        </div>
+        <dl>
+            <div><dt>Puntos, 1.º del torneo</dt><dd>263</dd></div>
+            <div><dt>Kills del equipo</dt><dd>193</dd></div>
+            <div><dt>Booyah</dt><dd>2</dd></div>
+            <div><dt>Salas jugadas</dt><dd>10</dd></div>
+        </dl>
+    </div>
+    <ul class="c-roster-grid" aria-label="Jugadores titulares">
+        <li><figure class="c-jug">
+            <img src="imagenes/roster/pinocho.webp" width="720" height="900" loading="lazy" decoding="async" alt="Pinocho, jugador de Pumas E7 Gaming, pide silencio con el jersey del equipo">
+            <figcaption><b class="c-disp">Pinocho</b><ul>
+                <li>Kills del torneo <span>1.º · 60</span></li>
+                <li>Kills de la final <span>1.º · 26</span></li>
+                <li>Promedio por sala <span>1.º · 6</span></li>
+                <li>Récord en una sala <span>13 kills</span></li>
+            </ul></figcaption>
+        </figure></li>
+        <li><figure class="c-jug">
+            <img src="imagenes/roster/alemano.webp" width="720" height="900" loading="lazy" decoding="async" alt="Alemaño, jugador de Pumas E7 Gaming, con el jersey del equipo">
+            <figcaption><b class="c-disp">Alemaño</b><ul>
+                <li>Kills del torneo <span>3.º · 50</span></li>
+                <li>Kills de la final <span>2.º · 17</span></li>
+                <li>Promedio por sala <span>4.º · 5</span></li>
+            </ul></figcaption>
+        </figure></li>
+        <li><figure class="c-jug">
+            <img src="imagenes/roster/nein.webp" width="720" height="900" loading="lazy" decoding="async" alt="Nein, jugador de Pumas E7 Gaming, con el jersey del equipo">
+            <figcaption><b class="c-disp">Nein</b><ul>
+                <li>Kills del torneo <span>4.º · 42</span></li>
+                <li>Kills de la final <span>7.º · 15</span></li>
+                <li>Promedio por sala <span>6.º · 4,2</span></li>
+            </ul></figcaption>
+        </figure></li>
+        <li><figure class="c-jug">
+            <img src="imagenes/roster/chepezin.webp" width="720" height="900" loading="lazy" decoding="async" alt="Chepezin, jugador de Pumas E7 Gaming, con el jersey del equipo">
+            <figcaption><b class="c-disp">Chepezin</b><ul>
+                <li>Kills del torneo <span>6.º · 41</span></li>
+                <li>Kills de la final <span>6.º · 15</span></li>
+                <li>Promedio por sala <span>10.º · 4,1</span></li>
+            </ul></figcaption>
+        </figure></li>
+    </ul>
+
+    <div class="c-tabla c-roster-tabla">
+        <h3>Estadísticas del roster principal <span class="wk-range">Cifras del torneo. En negrita, el mejor de cada columna.</span></h3>
+        <div class="c-tabla-scroll" tabindex="0" role="region" aria-label="Estadísticas del roster principal">
+            <table>
+                <thead><tr><th scope="col">Jugador</th><th scope="col">Kills</th><th scope="col">Asist.</th><th scope="col">Daño</th><th scope="col">Daño/partida</th><th scope="col">Daño por kill</th><th scope="col">Res.</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">E7.PINOCHO</th><td><b>60</b></td><td>43</td><td>25.632</td><td>2.563</td><td>427</td><td><b>11</b></td></tr>
+                    <tr><th scope="row">E7.ALEMAÑO</th><td>50</td><td><b>57</b></td><td>23.807</td><td>2.381</td><td>476</td><td>5</td></tr>
+                    <tr><th scope="row">E7.NEIN</th><td>42</td><td>34</td><td>28.975</td><td>2.898</td><td>690</td><td>10</td></tr>
+                    <tr><th scope="row">chepezinzk10</th><td>41</td><td>27</td><td><b>33.240</b></td><td><b>3.324</b></td><td>811</td><td>8</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <h3 class="c-roster-sub c-disp">Suplentes</h3>
+    <ul class="c-roster-grid c-roster-sup" aria-label="Jugadores suplentes">
+        <li><figure class="c-jug">
+            <img src="imagenes/roster/capa.webp" width="720" height="900" loading="lazy" decoding="async" alt="Capa, suplente de Pumas E7 Gaming, se toca la cara con el jersey del equipo">
+            <figcaption><b class="c-disp">Capa</b><span>Suplente</span></figcaption>
+        </figure></li>
+        <li><figure class="c-jug">
+            <img src="imagenes/roster/javier.webp" width="720" height="900" loading="lazy" decoding="async" alt="Javier, suplente de Pumas E7 Gaming, con el jersey del equipo">
+            <figcaption><b class="c-disp">Javier</b><span>Suplente</span></figcaption>
+        </figure></li>
+    </ul>
 </section>
 
 <!-- Entrenamientos: cómo apartar cupo + accesos, y el calendario con los últimos entrenos -->
@@ -145,25 +226,6 @@
             <a class="c-item" href="entrenamientos/juegos.html"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#gamepad"></use></svg><div><h3 class="c-disp">Juegos</h3><p>Retos para la comunidad.</p></div></a>
             <a class="c-item" href="entrenamientos/dinamicas.html"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#bolt"></use></svg><div><h3 class="c-disp">Dinámicas</h3><p>Eventos, encuestas y premios.</p></div></a>
             <a class="c-item" href="entrenoslatam/"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#earth-americas"></use></svg><div><h3 class="c-disp">Entrenos LATAM</h3><p>Resultados de las ligas aliadas en un solo lugar.</p></div></a>
-        </div>
-    </div>
-    <div class="c-sec">
-        <article id="trainMain" aria-live="polite"><p>Cargando entrenos...</p></article>
-        <p class="c-mas"><a href="entrenamientos/" class="c-btn borde">Ver historial completo <svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#arrow-right"></use></svg></a></p>
-    </div>
-</section>
-
-<!-- Rankings de la semana (los llena entrenamientos.js) -->
-<section id="rankings" class="c-sec c-rank" aria-labelledby="tit-rank">
-    <div class="c-tit"><h2 id="tit-rank" class="c-disp">Rankings de la <em>semana</em></h2><a href="entrenamientos/">Top 50 completo <svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#arrow-right"></use></svg></a></div>
-    <div class="c-rank-grid">
-        <div class="c-tabla">
-            <h3 id="tituloTopEq">Top 10 Equipos · Semana</h3>
-            <div id="contenedorTopEquiposPublicos" class="rank-list"><p>Cargando equipos...</p></div>
-        </div>
-        <div class="c-tabla">
-            <h3 id="tituloTopKill">Top 10 Killers · Semana</h3>
-            <div id="contenedorTopKillersPublicos" class="rank-list"><p>Cargando killers...</p></div>
         </div>
     </div>
 </section>
@@ -203,9 +265,6 @@
 
 <!-- Sorteo del inicio: sale aquí solo cuando está activo (Admin → Inicio o Sorteos) -->
 <div id="pgSorteo" hidden></div>
-
-<!-- Juego activo: sale aquí cuando está activo en Admin → Dinámicas → Juego -->
-<div id="pgJuego"></div>
 
 <!-- Creador de resultados (script.js) -->
 <section id="resultados" class="tool-section" aria-labelledby="tit-herramienta">

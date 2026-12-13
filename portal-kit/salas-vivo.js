@@ -382,34 +382,79 @@
                 vivo: esUltima && !terminada && Date.now() - a.cambio < QUIETO };
         }
 
-        /* Guardado automático: lo mismo que "Cargar con estadísticas", sin elegir archivos */
+        /* Guardado automático: lo mismo que "Cargar con estadísticas", sin elegir archivos.
+           Son dos pasos (entreno y estadísticas). Si falla el segundo, el bloque queda anotado como
+           pendiente y solo se repiten las estadísticas, sobre el mismo entreno.
+           Devuelve true cuando en esta transmisión ya no hay que volver a intentarlo. */
         async function guardar(salas, cfg) {
-            const guardados = lsLeer(LS_GUARDADOS), ids = salas.map(s => partidaDe(s.clave));
-            if (ids.some(id => guardados[id])) { escribir('guardado', '✔ Este bloque ya está guardado en Entrenos.', '#6ee7a8'); return; }
-            if (Date.now() < reintentarEn) return;
-            const marcar = valor => { ids.forEach(id => { guardados[id] = valor; }); lsPoner(LS_GUARDADOS, guardados); };
-            const fecha = new Date(cfg.hora), moderador = (document.getElementById('inputModerador') || {}).value || (P.sesion() || {}).nombre || '';
-            let id;
-            try {
-                escribir('guardado', 'Guardando el entreno…');
-                const filas = filasDeLogs(salas.map(s => s.log));
-                id = (await P.entrenos.guardarPumas({ titulo: TITULO, jornada: cfg.tipo, fecha, moderador, salas: filas.salas, killers: filas.killers })).id;
-            } catch (e) {
-                if (/ya está guardado/i.test(e.message)) { marcar(true); escribir('guardado', '✔ Ese entreno (misma fecha y hora) ya estaba guardado.', '#6ee7a8'); return; }
-                reintentarEn = Date.now() + REINTENTO;
-                escribir('guardado', 'No se pudo guardar: ' + e.message + ' (reintenta en 1 minuto)', '#ff8a8d');
-                return;
+            const guardados = lsLeer(LS_GUARDADOS), ids = salas.map(s => partidaDe(s.clave)), bloque = ids.join();
+            let previo = ids.map(i => guardados[i]).find(Boolean);
+            if (previo && !((previo.pendiente || previo.intento) && previo.bloque === bloque)) { escribir('guardado', '✔ Este bloque ya está guardado en Entrenos.', '#6ee7a8'); return true; }
+            if (Date.now() < reintentarEn) return false;
+            const marcar = valor => { ids.forEach(i => { guardados[i] = valor; }); lsPoner(LS_GUARDADOS, guardados); };
+            if (!previo || previo.intento) {
+                // intento: se envió y no llegó respuesta. Se repite con la misma hora. Si la base dice que ya está,
+                // solo se da por el nuestro cuando tiene exactamente los mismos resultados (la fecha sola no basta).
+                const intento = previo || { intento: true, bloque, hora: cfg.hora, tipo: cfg.tipo }, fechaEnvio = new Date(intento.hora);
+                const moderador = (document.getElementById('inputModerador') || {}).value || (P.sesion() || {}).nombre || '';
+                const quitar = () => { ids.forEach(i => { delete guardados[i]; }); lsPoner(LS_GUARDADOS, guardados); };
+                try {
+                    escribir('guardado', 'Guardando el entreno…');
+                    const filas = filasDeLogs(salas.map(s => s.log));
+                    marcar(intento);
+                    let sesion;
+                    try {
+                        sesion = (await P.entrenos.guardarPumas({ titulo: TITULO, jornada: intento.tipo, fecha: fechaEnvio, moderador, salas: filas.salas, killers: filas.killers })).id;
+                    } catch (e) {
+                        if (!/ya está guardado/i.test(e.message)) {
+                            if (!/fetch|network|load failed|timeout|abort/i.test(e.message)) quitar();   // la base lo rechazó: no entró
+                            throw e;
+                        }
+                        if (!previo) { marcar(true); escribir('guardado', '✔ Ese entreno (misma fecha y hora) ya estaba guardado.', '#6ee7a8'); return true; }
+                        const mio = (await P.entrenos.listar('entrenamientos')).find(x => x.titulo === TITULO && new Date(x.fecha).getTime() === fechaEnvio.getTime());
+                        if (!mio) throw new Error('el entreno ya está en la base pero no se encontró su número');
+                        const { data, error } = await P.db().from('salas_resultados').select('numero_sala,equipo_nombre,rank,total_score').eq('sesion_id', mio.id);
+                        if (error) throw new Error(error.message);
+                        const huella = l => l.map(r => [r.numero_sala, String(r.equipo_nombre).trim().slice(0, 60), r.rank, r.total_score].join('|')).sort().join(';');
+                        if (huella(data || []) !== huella(filas.salas)) {
+                            marcar(true);
+                            escribir('guardado', 'Ya hay otro entreno con esa fecha y hora y resultados distintos: no se toca. Revísalo en el panel.', '#FFD54A');
+                            return true;
+                        }
+                        sesion = mio.id;
+                    }
+                    previo = { pendiente: true, bloque, sesion, hora: intento.hora, tipo: intento.tipo };
+                    marcar(sesion ? previo : true);
+                    if (!sesion) { escribir('guardado', 'Entreno guardado, pero sin número: revisa las estadísticas a mano.', '#FFD54A'); return true; }
+                } catch (e) {
+                    reintentarEn = Date.now() + REINTENTO;
+                    escribir('guardado', 'No se pudo guardar: ' + e.message + ' (reintenta en 1 minuto)', '#ff8a8d');
+                    return false;
+                }
             }
-            marcar(id || true);
-            const hecho = `✔ Entreno guardado: ${salas.length} salas, ${fecha.toLocaleString()}.`;
+            const fecha = new Date(previo.hora), hecho = `✔ Entreno guardado: ${salas.length} salas, ${fecha.toLocaleString()}.`;
             try {
                 const C = raiz.PumasCompletos;
-                if (!(await C.habilitado('entrenamientos'))) { escribir('guardado', hecho, '#6ee7a8'); return; }
+                if (C.olvidarConfig) C.olvidarConfig();   // si la consulta falló antes, no se queda con esa respuesta
+                if (!(await C.habilitado('entrenamientos'))) {
+                    escribir('guardado', hecho + ' Sin estadísticas avanzadas (no están habilitadas o no se pudo comprobar): quedan pendientes y se intentan al volver a transmitir.', '#FFD54A');
+                    return true;
+                }
                 const res = C.emparejar(salas.map(s => s.logNombre), [], {}, salas.map(s => ({ nombre: s.clave + '.json', texto: s.texto })), salas.map(s => s.log));
                 res.salas.forEach(x => { const s = salas.find(y => partidaDe(y.clave) === C.idDeArchivo(x.archivo)); if (s) C.aplicarBin(x, s.bin); });
-                const r = await C.guardar('entrenamientos', id, C.filasBD(res.salas, { fecha: fecha.toISOString(), titulo: 'ENTRENO PUMAS · ' + cfg.tipo }));
-                escribir('guardado', `${hecho} Estadísticas: ${r.filas} jugadores.`, '#6ee7a8');
-            } catch (e) { escribir('guardado', hecho + ' Las estadísticas avanzadas NO se guardaron: ' + e.message, '#FFD54A'); }
+                // Nunca reemplaza: la base comprueba y escribe en la misma transacción (sql/59). Sin esa función
+                // no se escribe nada y las estadísticas quedan pendientes.
+                const { data: r, error } = await P.db().rpc('pumas_stats_completar', { p_token: (P.sesion() || {}).token, p_sesion: String(previo.sesion),
+                    p_filas: C.filasBD(res.salas, { fecha: fecha.toISOString(), titulo: 'ENTRENO PUMAS · ' + previo.tipo }) });
+                if (error) throw new Error(P.faltaSql(error) ? 'falta correr sql/59_salas_vivo_estadisticas.sql en Supabase' : error.message);
+                marcar(previo.sesion);
+                escribir('guardado', hecho + (r.previas ? ' Ese entreno ya tenía estadísticas: no se tocan.' : ` Estadísticas: ${r.filas} jugadores.`), '#6ee7a8');
+                return true;
+            } catch (e) {
+                reintentarEn = Date.now() + REINTENTO;
+                escribir('guardado', hecho + ' Faltan las estadísticas avanzadas: ' + e.message + ' (reintenta en 1 minuto)', '#FFD54A');
+                return false;
+            }
         }
 
         let ultimoGuardado = '';   // el aviso de guardado no se pisa en cada vuelta
@@ -438,7 +483,7 @@
             if (!emision) { decir(`Vista previa (${avance}). Todavía no se está transmitiendo.`); return; }
             if (d.terminado) {
                 const firma = claveSalas.join();
-                if (ultimoGuardado !== firma) { await guardar(salas, emision); if (salas.every(s => lsLeer(LS_GUARDADOS)[partidaDe(s.clave)])) ultimoGuardado = firma; }
+                if (ultimoGuardado !== firma && await guardar(salas, emision)) ultimoGuardado = firma;
             } else if (!sinLog) escribir('guardado', `Se guardará solo al terminar: ${avance}.`);
             const texto = JSON.stringify(d), hace = Date.now() - enviadoEn;
             if ((texto !== enviado && hace >= MIN_ENVIO) || hace >= LATIDO) {

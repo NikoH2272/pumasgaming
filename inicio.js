@@ -43,8 +43,7 @@
             ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'],
             ['portal-kit/portal.js?v=20261117c', {portal:'principal', modo:'publico', sinAnimaciones:''}],
             ['portal-kit/descargas.js?v=20261103b'],
-            ['entrenamientos.js?v=20261117c'],
-            ['portal-kit/juegos.js?v=20261119a']
+            ['entrenamientos.js?v=20261213a']
         ];
         scripts.forEach(([src, data]) => {
             const script = document.createElement('script');

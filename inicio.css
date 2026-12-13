@@ -68,14 +68,10 @@
 .c-home .menu-toggle { border-radius: 0; border-color: var(--linea); }
 
 /* ---------- Portada ---------- */
-.c-home .portal-hero { position: relative; display: block; min-height: 600px; overflow: hidden; border-bottom: 1px solid #222; background: var(--tinta); }
-.c-hero-media { position: absolute; right: 0; top: 0; width: 52%; height: 100%; filter: grayscale(1) contrast(1.05);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 32%); mask-image: linear-gradient(90deg, transparent, #000 32%); }
-.c-hero-media > img, .c-hero-media > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.c-hero-media > video { opacity: 0; }
-.c-hero-media > video[data-playing] { opacity: 1; }
-.c-rayo { position: absolute; z-index: 1; right: 44%; top: -40px; width: 70px; height: 760px; background: var(--oro); transform: skewX(-24deg); pointer-events: none; }
-.c-rayo.fino { right: 39.5%; width: 14px; opacity: .7; }
+.c-home .portal-hero { position: relative; display: block; min-height: 680px; overflow: hidden; border-bottom: 1px solid #222; background: var(--tinta); }
+.c-hero-media { position: absolute; right: 0; top: 0; width: 54%; height: 100%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%); mask-image: linear-gradient(90deg, transparent, #000 24%); }
+.c-hero-media > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 55%; }
 .c-redes { position: absolute; left: 26px; top: 76px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 16px; }
 .c-redes a { display: grid; place-items: center; width: 36px; height: 36px; color: var(--gris-claro); font-size: 17px; text-decoration: none; }
 .c-redes a:hover { color: var(--oro); }
@@ -201,6 +197,44 @@
 .c-subir { margin-top: 6px; padding: 18px; border: 1px solid var(--linea); background: var(--tinta); }
 .c-subir label { color: var(--oro) !important; }
 
+/* ---------- Roster campeón ---------- */
+.c-roster { background: linear-gradient(180deg, var(--tinta), #171717); }
+.c-roster-nota { margin: 0; color: var(--gris-claro); font-size: 14px; letter-spacing: .12em; text-transform: uppercase; }
+.c-roster-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 0 0 28px; padding: 0; list-style: none; }
+.c-jug { position: relative; margin: 0; overflow: hidden; background: var(--s1); border: 1px solid var(--linea); }
+.c-jug::after { content: ""; position: absolute; right: 0; top: 0; width: 24px; height: 24px; background: var(--oro); clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.c-jug img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
+.c-jug:hover img { transform: scale(1.03); }
+.c-jug figcaption { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 14px 16px 16px; border-top: 2px solid var(--oro); }
+.c-jug figcaption b { font-size: 26px; line-height: 1; }
+.c-jug figcaption span { color: var(--oro); font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.c-jug figcaption ul { margin: 0; padding: 0; list-style: none; }
+.c-jug figcaption li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; padding: 6px 0; border-top: 1px solid var(--linea); color: var(--gris-claro); font-size: 13px; }
+.c-logros-eq { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 28px; margin-bottom: 20px; padding: 20px 24px; border: 1px solid var(--linea); background: var(--s1); }
+.c-logros-eq > img { width: 88px; height: auto; }
+.c-logros-tit { flex: 1 1 240px; }
+.c-logros-tit h3 { margin: 0; font-size: 30px; line-height: 1; }
+.c-logros-tit p { margin: 6px 0 0; color: var(--gris-claro); font-size: 14px; }
+.c-logros-eq dl { display: flex; flex-wrap: wrap; gap: 16px 32px; margin: 0; }
+.c-logros-eq dl div { display: flex; flex-direction: column-reverse; }
+.c-logros-eq dt { color: var(--gris-claro); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.c-logros-eq dd { margin: 0; color: var(--oro); font: italic 800 36px/1 var(--f-disp); font-variant-numeric: tabular-nums; }
+.c-roster-tabla { margin-bottom: 40px; }
+.c-tabla-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.c-tabla-scroll:focus-visible { outline: 2px solid var(--oro); outline-offset: -2px; }
+.c-roster-tabla table { width: 100%; min-width: 640px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.c-roster-tabla th, .c-roster-tabla td { padding: 14px 18px; border-bottom: 1px solid var(--linea); text-align: right; white-space: nowrap; }
+.c-roster-tabla thead th { color: var(--gris-claro); font: 700 12px var(--f-txt); letter-spacing: .1em; text-transform: uppercase; }
+.c-roster-tabla th:first-child { text-align: left; }
+.c-roster-tabla tbody th { color: var(--piel); font: italic 800 20px var(--f-disp); text-transform: uppercase; }
+.c-roster-tabla tbody td { color: var(--gris-claro); font-size: 16px; }
+.c-roster-tabla tbody td b { color: var(--oro); font-weight: 800; }
+.c-roster-tabla tbody tr:last-child > * { border-bottom: 0; }
+.c-roster-tabla tbody tr:hover { background: var(--s2); }
+.c-roster-sub { margin: 0 0 16px; font-size: 28px; line-height: 1; color: var(--gris-claro); }
+.c-roster-sup { grid-template-columns: repeat(4, 1fr); margin-bottom: 0; }
+.c-roster-sup .c-jug figcaption b { font-size: 22px; }
+
 /* ---------- Pie ---------- */
 .c-home footer.c-pie { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 30px; padding: 44px var(--pad) calc(44px + env(safe-area-inset-bottom)); border-top: 1px solid var(--linea); background: var(--tinta); color: var(--gris); font-size: 14px; text-align: left; letter-spacing: 0; }
 .c-pie h2 { margin: 0 0 10px; color: var(--piel); font: 700 13px var(--f-txt); letter-spacing: .12em; text-transform: uppercase; }
@@ -217,6 +251,8 @@
   .c-cards > .c-card, .c-cards > .c-card:nth-child(n+4) { grid-column: auto; }
   .c-cards > .c-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .c-home .main-nav ul { gap: 16px; }
+  .c-roster-grid { grid-template-columns: 1fr 1fr; }
+  .c-roster-sup { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 1024px) {
   /* style.css solo hace el menú desplegable a 700px; la portada lo necesita desde aquí
@@ -235,12 +271,11 @@
   .c-home .logo { font-size: 20px; }
   .c-home .logo-img { width: 34px; height: 34px; }
   .c-home .portal-hero { display: flex; flex-direction: column; align-items: stretch; min-height: 0; }
-  .c-hero-media { position: relative; order: 2; width: 100%; height: 280px; margin-top: -30px;
-    -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%); mask-image: linear-gradient(180deg, transparent, #000 30%); }
-  .c-rayo { right: auto; left: 62%; top: auto; bottom: 60px; height: 380px; width: 44px; }
-  .c-rayo.fino { left: 76%; width: 10px; }
+  .c-hero-media { position: relative; order: 0; width: 100%; height: auto; aspect-ratio: 1 / 1;
+    -webkit-mask-image: linear-gradient(180deg, #000 80%, transparent); mask-image: linear-gradient(180deg, #000 80%, transparent); }
+  .c-hero-media > img { object-position: 50% 25%; }
   .c-redes { display: none; }
-  .c-home .hero-copy { max-width: none; padding: 40px var(--pad) 10px; }
+  .c-home .hero-copy { max-width: none; padding: 8px var(--pad) 24px; }
   .c-home .portal-hero h1 { font-size: 64px; }
   .c-home .hero-copy > p { margin: 18px 0 22px; font-size: 16px; }
   .c-home .hero-actions .c-btn { flex: 1 1 100%; }
@@ -258,6 +293,14 @@
   .c-tabla h3 { font-size: 24px; padding: 16px; }
   .c-home .rank-row { padding: 12px 16px; }
   .c-jerseys { clip-path: polygon(0 24px, 100% 0, 100% calc(100% - 24px), 0 100%); padding-top: 80px !important; padding-bottom: 80px !important; }
+  .c-roster-grid { gap: 10px; }
+  .c-jug figcaption { gap: 8px; padding: 12px 12px 14px; }
+  .c-jug figcaption li { flex-direction: column; }
+  .c-logros-eq { padding: 16px; }
+  .c-logros-eq dl { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .c-jug figcaption b, .c-roster-sup .c-jug figcaption b { font-size: 22px; }
+  .c-jug figcaption span { font-size: 12px; }
+  .c-roster-tabla th, .c-roster-tabla td { padding: 12px 14px; }
   .c-cards { gap: 10px; }
   .c-card { padding: 18px 14px; }
   .c-card h3 { margin-top: 10px; font-size: 21px; }
@@ -273,6 +316,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .c-home * { transition: none !important; }
+  .c-jug:hover img { transform: none; }
 }
 
 /* Créditos (portal.js agrega .pg-creditos dentro del pie): ocupan toda la fila de abajo */
