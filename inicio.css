@@ -69,9 +69,10 @@
 
 /* ---------- Portada ---------- */
 .c-home .portal-hero { position: relative; display: block; min-height: 680px; overflow: hidden; border-bottom: 1px solid #222; background: var(--tinta); }
-.c-hero-media { position: absolute; right: 0; top: 0; width: 54%; height: 100%;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%); mask-image: linear-gradient(90deg, transparent, #000 24%); }
-.c-hero-media > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 55%; }
+/* El marco sigue la proporción del póster: en pantallas anchas no se estira ni corta cabezas ni trofeo. */
+.c-hero-media { position: absolute; right: 0; top: 0; height: 100%; aspect-ratio: 27 / 25; max-width: 54%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%); mask-image: linear-gradient(90deg, transparent, #000 12%); }
+.c-hero-media > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 36%; }
 .c-redes { position: absolute; left: 26px; top: 76px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 16px; }
 .c-redes a { display: grid; place-items: center; width: 36px; height: 36px; color: var(--gris-claro); font-size: 17px; text-decoration: none; }
 .c-redes a:hover { color: var(--oro); }
@@ -271,7 +272,7 @@
   .c-home .logo { font-size: 20px; }
   .c-home .logo-img { width: 34px; height: 34px; }
   .c-home .portal-hero { display: flex; flex-direction: column; align-items: stretch; min-height: 0; }
-  .c-hero-media { position: relative; order: 0; width: 100%; height: auto; aspect-ratio: 1 / 1;
+  .c-hero-media { position: relative; order: 0; width: 100%; max-width: none; height: auto; aspect-ratio: 1 / 1;
     -webkit-mask-image: linear-gradient(180deg, #000 80%, transparent); mask-image: linear-gradient(180deg, #000 80%, transparent); }
   .c-hero-media > img { object-position: 50% 25%; }
   .c-redes { display: none; }
