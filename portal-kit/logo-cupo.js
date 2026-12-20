@@ -135,6 +135,27 @@
     const activos = portal => cache || (cache = leerActivos(portal).catch(() => []));
 
     /* Panel: botón por cupo para activar o quitar el pedido */
+    /* Staff: aparta las letras de un equipo asegurado (cupo de staff / VIP) antes de enviar el enlace público */
+    async function letrasStaff(portal, programado, equipo) {
+        const T = P().sesion()?.token;
+        let actual = { letras: '', extra: '' };
+        try { actual = (await rpc('admin_cupo_letras_equipo', { p_token: T, p_portal: portal, p_programado: programado, p_equipo: equipo })) || actual; } catch (_) { /* sin sql/264 */ }
+        const ocupadas = await ocupadasDe({ p_portal: portal, p_programado: programado, p_equipo: equipo });
+        const d = dialogo(`<h3 style="margin:0 0 6px">Letras de ${esc(equipo)}</h3>
+            <p style="margin:0 0 14px;opacity:.8">Quedan apartadas: otros equipos ya no podrán elegirlas.</p>
+            <p style="margin:0 0 6px">Letras del equipo</p>${letrasHtml({ marcadas: actual.letras, ocupadas, nombre: 'lcLetra' })}
+            <p style="margin:0 0 6px">Letra adicional</p>${letrasHtml({ marcadas: actual.extra, ocupadas, unica: true, nombre: 'lcExtra', etiqueta: 'Letra adicional del equipo' })}
+            ${avisoHtml}${botones('Cerrar', 'Guardar')}`);
+        if (!d) return;
+        alGuardar(d, async () => {
+            const letras = [...d.querySelectorAll('input[name=lcLetra]:checked')].map(i => i.value).join('');
+            const extra = d.querySelector('input[name=lcExtra]:checked')?.value || '';
+            await rpc('admin_cupo_letras_staff', { p_token: T, p_portal: portal, p_programado: programado, p_equipo: equipo, p_letras: letras, p_extra: extra });
+            d.querySelector('[data-aviso]').textContent = '✔ Letras apartadas.';
+            setTimeout(() => d.close(), 700);
+        });
+    }
+
     async function admin(portal, caja) {
         let encendidos;
         try { encendidos = await leerActivos(portal); } catch (_) { return; } // sin sql/218 no hay botón
@@ -146,11 +167,29 @@
             const pintar = () => { b.textContent = activo ? 'Logo: sí' : 'Logo: no'; b.setAttribute('aria-pressed', String(activo)); };
             b.type = 'button'; b.className = 'btn-mini'; b.dataset.pideLogo = id;
             b.title = 'Pedir logo y letras en este cupo'; pintar();
+            // equipos de staff / VIP asegurados: botón para apartarles las letras
+            const tarjeta = w.closest('article');
+            const pintarStaff = () => {
+                if (!tarjeta) return;
+                tarjeta.querySelectorAll('[data-letras-staff]').forEach(x => x.remove());
+                tarjeta.querySelectorAll('.cupo-eq[data-lt]').forEach(x => delete x.dataset.lt);
+                if (!activo) return;
+                tarjeta.querySelectorAll('.cupo-eq.staff').forEach(sp => {
+                    sp.dataset.lt = '1';
+                    const nombre = (sp.firstChild?.textContent || '').trim();
+                    const l = document.createElement('button');
+                    l.type = 'button'; l.className = 'cupo-x'; l.dataset.letrasStaff = id; l.title = 'Apartar letras de ' + nombre;
+                    l.setAttribute('aria-label', l.title); l.textContent = 'Aa'; l.style.cssText = 'color:var(--primary,#B6FF00);font-size:.75rem;font-weight:700;padding:0 4px;margin-left:4px';
+                    l.addEventListener('click', () => letrasStaff(portal, Number(id), nombre));
+                    sp.appendChild(l);
+                });
+            };
+            pintarStaff();
             b.addEventListener('click', async () => {
                 b.disabled = true;
                 try {
                     await rpc('admin_cupo_logo_activar', { p_token: P().sesion().token, p_portal: portal, p_programado: Number(id), p_activo: !activo });
-                    activo = !activo; pintar();
+                    activo = !activo; pintar(); pintarStaff();
                 } catch (x) { alert(x.message); }
                 b.disabled = false;
             });
