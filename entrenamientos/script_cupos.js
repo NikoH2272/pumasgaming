@@ -132,12 +132,30 @@ function abrirModalInscripcion(id, titulo, link, tipo) {
     document.getElementById('linkGrupoSecreto').value = link;
     document.getElementById('modalTitulo').textContent = `Inscripción: ${titulo}`;
     document.getElementById('modalRegistro').style.display = 'flex';
+    prepararLogoCupo(id);
+}
+
+// Cupo transmitido («Logo: sí» en el admin): logo y letra adicional obligatorios, con los íconos de Free Fire
+let logoCupo = null;
+async function prepararLogoCupo(id) {
+    const zona = document.getElementById('zonaLogoCupo');
+    logoCupo = null;
+    if (!zona) return;
+    zona.innerHTML = '';
+    if (!window.PumasLogoCupo) return;
+    try {
+        const campo = await window.PumasLogoCupo.campo('entrenamientos', Number(id));
+        if (!campo || document.getElementById('entrenamientoId').value !== String(id)) return;
+        zona.innerHTML = campo.html; campo.escuchar(); logoCupo = campo;
+    } catch (_) { /* sin sql/262 el cupo se inscribe como siempre */ }
 }
 
 function cerrarModal() {
     document.getElementById('modalRegistro').style.display = 'none';
     document.getElementById('regNombre').value = '';
     document.getElementById('regTelefono').value = '';
+    const zona = document.getElementById('zonaLogoCupo'); if (zona) zona.innerHTML = '';
+    logoCupo = null;
 }
 
 async function procesarInscripcion() {
@@ -146,6 +164,8 @@ async function procesarInscripcion() {
     let nombre = document.getElementById('regNombre').value.trim();
     let pais = document.getElementById('regPais').value;
     let telefonoNum = document.getElementById('regTelefono').value.trim();
+    const logo = logoCupo; // si este cupo pide logo, sin logo y letra adicional no se inscribe
+    if (logo && logo.falta()) { alert(logo.falta()); return; }
 
     if (!nombre || !telefonoNum) {
         alert("Por favor completa tu nombre y número de teléfono.");
@@ -192,10 +212,16 @@ async function procesarInscripcion() {
                 .eq('id', idEntreno);
         }
 
+        const archivoLogo = logo ? logo.archivo() : null, letraExtra = logo ? logo.extra() : '';
         cerrarModal();
         cargarEntrenamientosActivos();
+        let notaLogo = '';
+        if (logo) {
+            try { notaLogo = await window.PumasLogoCupo.despues({ portal: 'entrenamientos', programado: Number(idEntreno), equipo: nombre, telefono: telefonoCompleto, archivo: archivoLogo, extra: letraExtra }); }
+            catch (_) { /* el cupo ya quedó */ }
+        }
         // Antes de unirse al grupo: recordar que escriban el nombre del equipo
-        mostrarIngresoGrupo(nombre, linkGrupo);
+        mostrarIngresoGrupo(nombre, linkGrupo, notaLogo);
 
     } catch (err) {
         console.error("Error al registrar:", err);
@@ -207,7 +233,7 @@ async function procesarInscripcion() {
 }
 
 // Ventana después de inscribirse: aviso del nombre del equipo y botón "ABRIR" para unirse al grupo
-function mostrarIngresoGrupo(equipo, link) {
+function mostrarIngresoGrupo(equipo, link, notaLogo = '') {
     const esc = t => String(t || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const valido = /^https:\/\//.test(String(link || ''));
     const fondo = document.createElement('div');
@@ -218,6 +244,7 @@ function mostrarIngresoGrupo(equipo, link) {
             <i class="fa-solid fa-circle-check c-exito-icono" aria-hidden="true"></i>
             <h3 id="tituloExito" class="c-disp">Inscripción confirmada</h3>
             <p><b>${esc(equipo)}</b> quedó inscrito.</p>
+            ${notaLogo ? `<div style="font-size:.9rem;margin:0 0 14px">${notaLogo}</div>` : ''}
             ${valido ? `
             <div class="c-nota-vip"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> <b>Antes de unirte:</b> al entrar al grupo escribe el <b>nombre de tu equipo</b> (<b>${esc(equipo)}</b>) para que el staff te identifique y te pase la sala.</div>
             <a href="${esc(link)}" target="_blank" rel="noopener" data-abrir class="btn-access c-btn-cupo"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Abrir el grupo</a>` : ''}

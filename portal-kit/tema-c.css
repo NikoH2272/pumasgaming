@@ -251,6 +251,8 @@
 /* Formulario de inscripción y ventana de confirmación */
 .c-tema .c-modal { position: fixed; inset: 0; z-index: 2100; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, .82); backdrop-filter: blur(5px); }
 .c-tema .c-modal-caja { position: relative; width: 100%; max-width: 500px; padding: 28px; border: 1px solid var(--linea); border-top: 4px solid var(--oro); background: var(--s1); box-shadow: 0 24px 60px rgba(0, 0, 0, .5); }
+/* con logo y letras el formulario crece: que se pueda desplazar */
+.c-tema .c-modal-caja { max-height: calc(100vh - 40px); overflow-y: auto; }
 .c-tema .c-modal-x { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border: 1px solid var(--linea); background: transparent; color: var(--piel); cursor: pointer; }
 .c-tema .c-modal-x:hover { border-color: var(--oro); color: var(--oro); }
 .c-tema #modalTitulo, .c-tema .c-exito h3 { margin: 0 44px 18px 0; padding-bottom: 12px; border-bottom: 1px solid var(--linea); color: var(--piel); font-size: 28px; line-height: 1; }
