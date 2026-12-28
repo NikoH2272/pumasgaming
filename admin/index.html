@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es" class="pg-verificando">
-<head><script src="/mantenimiento.js"></script>
+<head>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-C79JND219Y"></script>
 <script>
@@ -13,37 +13,82 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Admin | Pumas Gaming</title>
-    <link href="https://fonts.googleapis.com/css2?family=Michroma&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="../portal-kit/portal.css?v=20261013e">
     <link rel="icon" type="image/x-icon" href="../imagenes/LOGO PUMAS WEB.png">
+    <style>
+        :root{--bg:#0c0d0f;--side:#111215;--panel:#15171b;--line:#25272d;--txt:#f1efe9;--dim:#9a9ba2;--oro:#d8c395}
+        *{box-sizing:border-box;margin:0;padding:0}
+        [hidden]{display:none!important}
+        .pg-verificando body{visibility:hidden}
+        body{background:var(--bg);color:var(--txt);font:14px/1.5 Manrope,system-ui,sans-serif;display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh;min-height:100dvh}
+        a{color:inherit;text-decoration:none}
+        :focus-visible{outline:2px solid var(--oro);outline-offset:2px}
+        aside{background:var(--side);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:22px}
+        .marca{display:flex;align-items:center;gap:10px;font-weight:800;padding:0 8px}
+        .marca img{width:34px;height:34px;object-fit:contain}
+        nav h2{font-size:12px;color:var(--dim);font-weight:500;padding:0 10px 6px}
+        nav a{display:flex;gap:11px;align-items:center;padding:8px 10px;border-radius:8px;color:var(--dim)}
+        nav a:hover{color:var(--txt);background:#1b1d22}
+        nav a i{width:16px;text-align:center}
+        nav a[aria-current]{background:#22201a;color:var(--oro);font-weight:700}
+        .yo{margin-top:auto;display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:16px 8px 8px}
+        .yo small{color:var(--dim);display:block}
+        .yo button{margin-left:auto;background:none;border:0;color:var(--dim);cursor:pointer;font-size:16px;padding:6px}
+        .yo button:hover{color:var(--oro)}
+        main{padding:32px clamp(18px,4vw,44px);max-width:1040px;width:100%}
+        h1{font-size:28px;font-weight:800;letter-spacing:-.02em}
+        .sub{color:var(--dim);margin-bottom:26px}
+        .destacado{display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between;background:var(--oro);color:#17140c;border-radius:12px;padding:24px 26px;margin-bottom:30px}
+        .destacado h2{font-size:20px;font-weight:800}
+        .destacado p{max-width:52ch}
+        .btn{background:#14120c;color:var(--txt);padding:11px 18px;border-radius:8px;font-weight:700}
+        .btn i{margin-left:8px}
+        .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:22px;align-items:start}
+        .cols h2{font-size:15px;margin-bottom:10px}
+        .lista{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+        .fila{display:flex;gap:14px;align-items:center;padding:14px 16px;border-top:1px solid var(--line)}
+        .fila:first-child{border-top:0}
+        .fila:hover{background:#1b1d22}
+        .fila>i:first-child{width:36px;height:36px;border-radius:8px;background:#22201a;color:var(--oro);display:grid;place-items:center;flex:none}
+        .fila b{display:block}
+        .fila span{color:var(--dim);font-size:13px}
+        .fila .ir{margin-left:auto;color:var(--dim);font-size:12px}
+        @media(max-width:760px){
+            body{grid-template-columns:1fr;align-content:start}
+            aside{flex-direction:row;overflow-x:auto;padding:12px;gap:8px;border-right:0;border-bottom:1px solid var(--line)}
+            nav{display:flex;gap:4px}
+            nav h2,.marca span,.yo div{display:none}
+            nav a{white-space:nowrap}
+            .yo{margin:0 0 0 auto;border:0;padding:0}
+        }
+    </style>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../portal-kit/portal.js?v=20261111c" data-modo="login"></script>
 </head>
 <body>
-    <header class="site-header">
-        <a class="logo-container" href="../">
-            <img src="../imagenes/LOGO PUMAS WEB.png" alt="Pumas Gaming" class="logo-img">
-            <div class="logo"><span class="t-a">PUMAS</span> ADMIN</div>
-        </a>
-        <nav class="main-nav" style="display:block;position:static;width:auto;padding:0;border:0;background:none;box-shadow:none">
-            <ul style="flex-direction:row;gap:18px">
-                <li data-pg-permiso="gestionar" hidden><a href="usuarios.html" style="border:0"><i class="fa-solid fa-users-gear"></i> Usuarios</a></li>
-                <li data-pg-permiso="gestionar" hidden><a href="entrenos.html" style="border:0"><i class="fa-solid fa-pen-to-square"></i> Entrenos</a></li>
-                <li data-pg-permiso="personalizar" hidden><a href="config.html" style="border:0"><i class="fa-solid fa-wand-magic-sparkles"></i> Personalizar</a></li>
-                <li><span class="pg-user"><i class="fa-solid fa-user-shield"></i> <span data-pg-usuario></span> <small class="muted" id="rolNombre"></small></span></li>
-                <li><a href="#" class="pg-salir" id="btnSalir" style="border:0"><i class="fa-solid fa-right-from-bracket"></i> Salir</a></li>
-            </ul>
-        </nav>
-    </header>
-
-    <section>
-        <h2 class="section-title">Tus portales</h2>
-        <p class="tool-desc" id="avisoRol" hidden></p>
-        <div class="hub-grid" id="hub"></div>
-    </section>
-
-    <footer><p>&copy; 2026 <b>PUMAS GAMING</b> · Panel de administración</p></footer>
+    <aside>
+        <a class="marca" href="../"><img src="../imagenes/LOGO PUMAS WEB.png" alt="Pumas Gaming"><span>Pumas Gaming</span></a>
+        <nav id="navTop" aria-label="Principal"></nav>
+        <nav id="navComunidad" aria-label="Comunidad"></nav>
+        <nav id="navSitio" aria-label="Sitio"></nav>
+        <div class="yo">
+            <div><span data-pg-usuario></span><small id="rolNombre"></small></div>
+            <button id="btnSalir" type="button" aria-label="Salir"><i class="fa-solid fa-right-from-bracket"></i></button>
+        </div>
+    </aside>
+    <main>
+        <h1>Panel de Pumas</h1>
+        <p class="sub">Lo propio de Pumas Gaming, en un solo lugar.</p>
+        <section class="destacado" id="entrenos" hidden>
+            <div><h2>Entrenamientos</h2><p>Resultados, cupos, baneos y VIP se administran en Crazy Pumas, y se ven también en pumasgaming.com.</p></div>
+            <a class="btn" href="https://proyectn.com/portales/crazypumas/admin.html">Administrar en Crazy Pumas<i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+        </section>
+        <div class="cols">
+            <div><h2>Comunidad</h2><div class="lista" id="listaComunidad"></div></div>
+            <div><h2>Equipo y sitio</h2><div class="lista" id="listaSitio"></div></div>
+        </div>
+    </main>
 
     <script>
     (async function () {
@@ -53,135 +98,34 @@
         if (P.inicioDe(s) !== '/admin/' && !P.tiene(s, 'gestionar')) { location.replace(P.inicioDe(s)); return; }
         document.documentElement.classList.remove('pg-verificando');
         document.querySelector('[data-pg-usuario]').textContent = s.nombre || s.usuario;
-        document.getElementById('rolNombre').textContent = s.rol_nombre ? '· ' + s.rol_nombre : '';
-        document.querySelectorAll('[data-pg-permiso]').forEach(n => { n.hidden = !P.tiene(s, n.dataset.pgPermiso); });
-        // Ayuda para detectar roles mal asignados (ver sql/04_corregir_usuarios.sql)
-        const aviso = document.getElementById('avisoRol');
-        if (!('rol' in s)) {
-            aviso.hidden = false;
-            aviso.textContent = 'La base de datos tiene la versión vieja de las funciones de login (sin roles). Corre sql/05_reparar_funciones.sql en Supabase y vuelve a entrar.';
-        } else if (!s.rol) {
-            aviso.hidden = false;
-            aviso.textContent = 'Tu usuario no tiene rol asignado. Corre sql/04_corregir_usuarios.sql en Supabase o pide a un superadmin que te asigne uno.';
-        } else if (s.usuario === 'coachniko' && !P.tiene(s, 'gestionar')) {
-            aviso.hidden = false;
-            aviso.textContent = 'coachniko tiene el rol "' + (s.rol_nombre || s.rol) + '" y no puede gestionar usuarios. Corre sql/04_corregir_usuarios.sql para dejarlo como superadmin.';
-        }
-        document.getElementById('btnSalir').addEventListener('click', e => { e.preventDefault(); P.logout('login.html'); });
-        const filasPortales = await P.cargarModulos();   // + módulos creados desde el panel
-        const datoDe = id => filasPortales.find(r => r.id === id) || {};
+        document.getElementById('rolNombre').textContent = s.rol_nombre || '';
+        document.getElementById('entrenos').hidden = !P.puede(s, 'entrenamientos');
+        document.getElementById('btnSalir').addEventListener('click', () => P.logout('login.html'));
 
-        const colores = { principal: '#D8C395', entrenamientos: '#D8C395', ascensosqfd: '#4FC3F7', row: '#E53935', rusheo: '#FF8A00', zmf: '#E10600', dragonfest: '#2E6BFF', dragonfestfem: '#FF4FA3', zmffem: '#F0306E', ascensosaza: '#00E0C6', pruebas: '#9BE15D' };
-        const textos = {
-            principal: 'Página de inicio de Pumas Gaming.',
-            entrenamientos: 'Carga de resultados, cupos, VIP y métricas de entrenos.',
-            ascensosqfd: 'Procesador de salas y tabla de ascensos QFD.',
-            row: 'Resultados de ROW x Maya, imagen 4:5.',
-            rusheo: 'Resultados de Rusheo, imagen 4:5.',
-            zmf: 'ZMF mixto. Herramienta compartida con femenino.',
-            zmffem: 'ZMF femenino. Herramienta compartida con mixto.',
-            dragonfest: 'Dragon Fest mixto. Herramienta compartida con femenino.',
-            dragonfestfem: 'Dragon Fest femenino. Herramienta compartida con mixto.',
-            ascensosaza: 'Ascensos AZA: anotación por salas, imagen 2000×2000, baneados y cupos.',
-            pruebas: 'Módulo de pruebas (igual a Ascensos) para probar sin tocar lo real.'
-        };
-        const tarjetas = Object.entries(P.PORTALES).filter(([k]) => P.puede(s, k)).map(([k, p]) => {
-            const principal = k === 'principal', entrenos = k === 'entrenamientos';
-            const abrir = principal
-                ? `<a class="btn-access" href="${p.url}"><i class="fa-solid fa-house"></i> Ver</a>`
-                : `<a class="btn-access" href="${p.admin}"><i class="fa-solid fa-screwdriver-wrench"></i> ${entrenos ? 'Panel' : 'Herramienta'}</a>` +
-                  `<a class="btn-access btn-outline" href="${p.url}"><i class="fa-solid fa-trophy"></i> Portal</a>`;
-            const d = datoDe(k);
-            const color = d.color_tema || colores[k] || d.color || '#D8C395';
-            const texto = textos[k] || d.subtitulo || 'Módulo creado desde el panel: entrenos, cupos y sorteo.';
-            return `<article class="card-box hub-card" style="--c:${color}">
-                <h3>${P.escaparHtml(d.nombre || p.nombre)}</h3><p>${P.escaparHtml(texto)}</p>
-                <div class="acciones">${abrir}</div></article>`;
-        });
-        tarjetas.unshift(`<article class="card-box hub-card" style="--c:#4dff91">
-                <h3><i class="fa-solid fa-bolt"></i> Dinámicas</h3>
-                <p>Registro de equipos, encuestas con temporizador, juego retro con tabla de líderes y sorteos. Activa cada dinámica de forma independiente.</p>
-                <div class="acciones"><a class="btn-access" href="dinamicas.html"><i class="fa-solid fa-bolt"></i> Dinámicas</a></div></article>`);
-        tarjetas.unshift(`<article class="card-box hub-card" style="--c:#F0A800">
-                <h3><i class="fa-solid fa-bolt"></i> Pumas Corp</h3>
-                <p>Gestiona las actividades, canales de comunicación y configuración del hub Pumas Corp.</p>
-                <div class="acciones">
-                  <a class="btn-access" href="corp.html"><i class="fa-solid fa-bolt"></i> Corp Admin</a>
-                  <a class="btn-access btn-outline" href="/torneos/" target="_blank"><i class="fa-solid fa-arrow-up-right-from-square"></i> Ver</a>
-                </div></article>`);
-        tarjetas.unshift(`<article class="card-box hub-card" style="--c:#ffc659">
-                <h3><i class="fa-solid fa-trophy"></i> Torneos</h3>
-                <p>Crea y personaliza torneos aliados, gestiona equipos, fases y resultados. Los cambios se reflejan en tiempo real en la página pública.</p>
-                <div class="acciones"><a class="btn-access" href="torneos.html"><i class="fa-solid fa-trophy"></i> Torneos</a></div></article>`);
-        tarjetas.unshift(`<article class="card-box hub-card" style="--c:#FFD54A">
-                <h3><i class="fa-solid fa-dice"></i> Sorteos</h3>
-                <p>Equipos anotados y sorteo en vivo de tus portales.${P.tiene(s, 'gestionar') ? ' Activa o desactiva el sorteo de cualquier portal.' : ''}</p>
-                <div class="acciones"><a class="btn-access" href="sorteo.html"><i class="fa-solid fa-dice"></i> Sorteos</a></div></article>`);
-        if (P.tiene(s, 'gestionar')) tarjetas.unshift(`<article class="card-box hub-card" style="--c:#FF8A65;display:none" id="card-pumas-corp">
-                <h3><i class="fa-solid fa-building"></i> Pumas Corp · Eventos</h3>
-                <p>Gestión de eventos pagos y gratuitos — torneos, clínicas y activaciones. <span style="font:700 .7rem Michroma,sans-serif;color:#ffb84d;background:rgba(255,184,77,.15);padding:2px 8px;border-radius:12px;letter-spacing:.08em">BETA</span></p>
-                <div class="acciones"><a class="btn-access" href="eventos.html"><i class="fa-solid fa-calendar-days"></i> Abrir</a></div></article>`);
-        if (P.tiene(s, 'personalizar')) tarjetas.unshift(`<article class="card-box hub-card" style="--c:#7FD1FF">
-                <h3><i class="fa-solid fa-house"></i> Inicio</h3>
-                <p>Torneos aliados y sorteo del inicio: se activan aquí y solo salen cuando están activos.</p>
-                <div class="acciones"><a class="btn-access" href="inicio.html"><i class="fa-solid fa-sliders"></i> Editar inicio</a></div></article>`);
-        if (P.tiene(s, 'gestionar')) tarjetas.unshift(`<article class="card-box hub-card" style="--c:#FF8A00">
-                <h3><i class="fa-solid fa-chart-simple"></i> Resultados completos</h3>
-                <p>Elige qué eventos suben el .csv completo de la sala (daño, headshots, gloo, revividas). Por defecto: Entrenos Pumas.</p>
-                <div class="acciones"><a class="btn-access" href="exportar.html"><i class="fa-solid fa-file-csv"></i> Configurar</a></div></article>`);
-        if (P.tiene(s, 'gestionar')) tarjetas.unshift(`<article class="card-box hub-card" style="--c:#4285F4">
-                <h3><i class="fa-solid fa-wand-magic-sparkles"></i> Motores de IA</h3>
-                <p>Activa Gemini, el motor privado o Claude para la lectura de capturas de Ascensos AZA.</p>
-                <div class="acciones"><a class="btn-access" href="ia.html"><i class="fa-solid fa-microchip"></i> Motores</a></div></article>`);
-        if (P.tiene(s, 'gestionar')) tarjetas.unshift(`<article class="card-box hub-card" style="--c:#B04DD6">
-                <h3><i class="fa-solid fa-cubes"></i> Módulos</h3>
-                <p>Crea módulos nuevos con su color y logo, o cambia color, logo y título de cualquier portal.</p>
-                <div class="acciones"><a class="btn-access" href="modulos.html"><i class="fa-solid fa-palette"></i> Módulos</a></div></article>`);
-        if (P.tiene(s, 'personalizar')) tarjetas.unshift(`<article class="card-box hub-card" style="--c:#D8C395">
-                <h3><i class="fa-solid fa-wand-magic-sparkles"></i> Personalización</h3>
-                <p>Efecto para todas las páginas: calabazas, fantasmas, nieve o iconos.</p>
-                <div class="acciones"><a class="btn-access" href="config.html"><i class="fa-solid fa-sliders"></i> Personalizar</a></div></article>`);
-        if (P.tiene(s, 'gestionar')) tarjetas.unshift(`<article class="card-box hub-card" style="--c:#6ee7a8">
-                <h3><i class="fa-solid fa-shield-halved"></i> Respaldo</h3>
-                <p>Descarga una copia de toda la base (portales, usuarios sin contraseñas, roles y todos los entrenos) en un archivo.</p>
-                <div class="acciones"><button class="btn-access" id="btnRespaldo"><i class="fa-solid fa-download"></i> Generar respaldo</button></div>
-                <p class="muted" id="respaldoMsg" role="status"></p></article>`);
-        if (P.tiene(s, 'gestionar')) tarjetas.unshift(`<article class="card-box hub-card" style="--c:#e5484d">
-                <h3><i class="fa-solid fa-pen-to-square"></i> Corregir entrenos</h3>
-                <p>Borra un entreno de cualquier portal o corrige el nombre de un equipo.</p>
-                <div class="acciones"><a class="btn-access" href="entrenos.html"><i class="fa-solid fa-screwdriver-wrench"></i> Corregir</a></div></article>`);
-        if (P.tiene(s, 'gestionar')) tarjetas.unshift(`<article class="card-box hub-card" style="--c:#F4EEDC">
-                <h3><i class="fa-solid fa-users-gear"></i> Usuarios y roles</h3>
-                <p>Crea usuarios y roles, asigna permisos y cambia contraseñas.</p>
-                <div class="acciones"><a class="btn-access" href="usuarios.html"><i class="fa-solid fa-user-shield"></i> Gestionar</a></div></article>`);
-        document.getElementById('hub').innerHTML = tarjetas.join('') || '<p class="tool-desc">Tu usuario no tiene portales asignados.</p>';
-
-        // Respaldo: confirma, pide la copia a la base y la descarga como archivo .json
-        const btnR = document.getElementById('btnRespaldo');
-        if (btnR) btnR.addEventListener('click', async () => {
-            const msg = document.getElementById('respaldoMsg');
-            const ok = await P.confirmar({
-                titulo: '¿Generar respaldo?',
-                html: '<p>Se descargará un archivo <b>.json</b> con todos los datos de la base: portales, roles, usuarios (<b>sin contraseñas</b>), configuración y todos los entrenos con sus resultados y killers.</p><p>Guárdalo en un lugar seguro (Drive, PC). Los archivos de logs del storage no se incluyen.</p>',
-                si: 'Sí, generar', no: 'Cancelar'
-            });
-            if (!ok) return;
-            btnR.disabled = true; msg.textContent = 'Generando respaldo...';
-            try {
-                const datos = await P.respaldo();
-                const fecha = new Date();
-                const nombre = 'pumasgaming-respaldo-' + fecha.toISOString().slice(0, 16).replace('T', '_').replace(':', '-') + '.json';
-                const blob = new Blob([JSON.stringify(datos)], { type: 'application/json' });
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(blob); a.download = nombre;
-                document.body.appendChild(a); a.click(); a.remove();
-                setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-                const total = Object.values(datos.filas_por_tabla || {}).reduce((x, y) => x + y, 0);
-                msg.textContent = '✔ Respaldo descargado: ' + nombre + ' (' + total.toLocaleString('es') + ' filas, ' + Math.max(1, Math.round(blob.size / 1024)).toLocaleString('es') + ' KB).';
-            } catch (err) {
-                msg.textContent = 'No se pudo generar: ' + err.message;
-            } finally { btnR.disabled = false; }
-        });
+        // Solo herramientas propias de Pumas. "permiso" limita quién la ve.
+        const devlab = { href: 'https://devlab.pumasgaming.com/', icono: 'chart-line', nombre: 'DevLab Pumas', texto: 'Rosters, partidas y estrategia', externo: true };
+        const comunidad = [
+            { href: 'dinamicas.html', icono: 'bolt', nombre: 'Dinámicas', texto: 'Registros, encuestas y juegos' },
+            { href: 'sorteo.html', icono: 'dice', nombre: 'Sorteos', texto: 'Anotados y sorteo en vivo' },
+            { href: 'torneos.html', icono: 'trophy', nombre: 'Torneos', texto: 'Equipos, fases y resultados' },
+            { href: 'corp.html', icono: 'building', nombre: 'Pumas Corp', texto: 'Hub y canales' },
+            { href: 'eventos.html', icono: 'calendar-days', nombre: 'Eventos', texto: 'Pagos y gratuitos', permiso: 'gestionar' }
+        ];
+        const sitio = [
+            { href: 'inicio.html', icono: 'window-maximize', nombre: 'Portada', texto: 'Torneos aliados y sorteo del inicio', permiso: 'personalizar' },
+            { href: 'config.html', icono: 'palette', nombre: 'Apariencia', texto: 'Efectos de temporada', permiso: 'personalizar' },
+            { href: 'usuarios.html', icono: 'user-shield', nombre: 'Usuarios y roles', texto: 'Cuentas y permisos', permiso: 'gestionar' }
+        ];
+        const visibles = lista => lista.filter(m => !m.permiso || P.tiene(s, m.permiso));
+        const ext = m => m.externo ? ' target="_blank" rel="noopener"' : '';
+        const enlace = m => `<a href="${m.href}"${ext(m)}><i class="fa-solid fa-${m.icono}"></i>${m.nombre}</a>`;
+        const fila = m => `<a class="fila" href="${m.href}"${ext(m)}><i class="fa-solid fa-${m.icono}"></i><div><b>${m.nombre}</b><span>${m.texto}</span></div><i class="fa-solid fa-chevron-right ir"></i></a>`;
+        const propios = visibles(sitio);
+        document.getElementById('navTop').innerHTML = '<a href="./" aria-current="page"><i class="fa-solid fa-house"></i>Resumen</a>' + enlace(devlab);
+        document.getElementById('navComunidad').innerHTML = '<h2>Comunidad</h2>' + visibles(comunidad).map(enlace).join('');
+        document.getElementById('navSitio').innerHTML = propios.length ? '<h2>Sitio</h2>' + propios.map(enlace).join('') : '';
+        document.getElementById('listaComunidad').innerHTML = visibles(comunidad).map(fila).join('');
+        document.getElementById('listaSitio').innerHTML = [devlab, ...propios].map(fila).join('');
     })();
     </script>
 </body>
