@@ -1,0 +1,21 @@
+/* Equipos VIP: pestañas en vez de una columna larga de cajas */
+.vipx [hidden] { display: none !important; }
+.vipx-tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 20px; border-bottom: 1px solid rgba(216,195,149,.25); }
+.vipx-tabs button { flex: 1 0 auto; padding: 12px 14px; border: 0; border-bottom: 3px solid transparent; background: none; color: #aaa; font: 700 .9rem 'Trebuchet MS', sans-serif; cursor: pointer; }
+.vipx-tabs button[aria-selected="true"] { color: var(--primary); border-bottom-color: var(--primary); }
+.vipx-tabs b { margin-left: 4px; }
+.vipx button:focus-visible, .vipx input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.vipx-barra { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+.vipx-barra input { flex: 1 1 220px; min-width: 0; padding: 11px 12px; border: 1px solid rgba(216,195,149,.3); border-radius: 6px; background: #0a0b10; color: #fff; font-size: 16px; }
+.vipx-alta { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.vipx-caja { min-width: 0; padding: 16px; border: 1px solid rgba(216,195,149,.2); border-radius: 8px; background: rgba(0,0,0,.3); }
+.vipx-caja h3 { margin: 0 0 12px; color: var(--primary); font-size: 1rem; }
+.vipx-caja textarea { width: 100%; height: 110px; padding: 10px; border: 1px solid rgba(216,195,149,.2); border-radius: 6px; background: #0a0b10; color: #fff; font-size: 16px; resize: vertical; }
+.vipx-caja .btn-generar { margin-top: 0; }
+.vipx-tabla { max-height: 60vh; overflow: auto; margin-bottom: 18px; border: 1px solid rgba(216,195,149,.2); border-radius: 8px; }
+.vipx-tabla table { width: 100%; border-collapse: collapse; color: #fff; }
+.vipx-tabla th { position: sticky; top: 0; padding: 10px; background: #15161c; color: var(--primary); font-size: .75rem; text-align: center; }
+.vipx-tabla th:nth-child(2) { text-align: left; }
+.vipx-tabla td { text-align: center; padding: 10px; }
+.vipx-vacio { color: #aaa; text-align: center; }
+@media (max-width: 560px) { .vipx-tabs { flex-wrap: wrap; } .vipx-tabs button { flex: 1 1 45%; } .tool-container.vipx { padding: 16px 12px; } }

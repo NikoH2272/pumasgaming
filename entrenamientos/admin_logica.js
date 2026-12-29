@@ -1,4 +1,5 @@
-﻿const TITULO_ENTRENO = 'ENTRENOS PUMAS GG';
+﻿/*! © PROYECTN. Código propietario, no se permite copiarlo ni reproducirlo. */
+const TITULO_ENTRENO = 'ENTRENOS PUMAS GG';
 const SUPABASE_URL = "https://ejgxcuveubgjbvdlnimr.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVqZ3hjdXZldWJnamJ2ZGxuaW1yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0OTI3NDYsImV4cCI6MjEwOTA2ODc0Nn0.aAYCjQxetfnJpoKMvg9IYtU6dpwIU-CkXCA5mc8Zhgo";
 let supabaseClient = null;
@@ -693,24 +694,25 @@ async function cargarListaEquiposVipAdmin() {
         }
 
         tbody.innerHTML = '';
+        const seguro = t => window.PumasPortal.escaparHtml(t);
         data.forEach(eq => {
             let logoHtml = eq.logo_url 
-                ? `<img src="${eq.logo_url}" style="width: 32px; height: 32px; object-fit: contain; border-radius: 4px; background: #000;">` 
+                ? `<img src="${seguro(eq.logo_url)}" style="width: 32px; height: 32px; object-fit: contain; border-radius: 4px; background: #000;">` 
                 : `<span style="color: var(--gray); font-size: 0.75rem;">Sin logo</span>`;
 
             tbody.innerHTML += `
                 <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
                     <td style="text-align: center; padding: 10px;">${logoHtml}</td>
-                    <td style="padding: 10px; font-weight: bold; color: #fff;">${eq.nombre}</td>
+                    <td style="padding: 10px; font-weight: bold; color: #fff;">${seguro(eq.nombre)}</td>
                     <td style="text-align: center; padding: 10px; display: flex; gap: 8px; justify-content: center;">
-                        <button onclick="editarEquipoVipPrompt('${eq.id}', '${eq.nombre.replace(/'/g, "\\'")}')" style="background: var(--primary); color: #000; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-weight: bold;" title="Editar Nombre">
+                        <button onclick="editarEquipoVipPrompt('${eq.id}', '${seguro(String(eq.nombre).replace(/\\/g, '\\\\').replace(/'/g, "\\'"))}')" style="background: var(--primary); color: #000; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-weight: bold;" title="Editar Nombre">
                             <i class="fa-solid fa-pen"></i>
                         </button>
                         <label style="background: #D8C395; color: #000; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.85rem;" title="Subir / Cambiar Logo">
                             <i class="fa-solid fa-image"></i>
                             <input type="file" id="fileLogo_${eq.id}" accept="image/*" style="display: none;" onchange="subirLogoEquipoVip('${eq.id}')">
                         </label>
-                        <button onclick="eliminarEquipoVip('${eq.id}', '${eq.nombre.replace(/'/g, "\\'")}')" style="background: #ff3333; color: #fff; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer;" title="Eliminar">
+                        <button onclick="eliminarEquipoVip('${eq.id}', '${seguro(String(eq.nombre).replace(/\\/g, '\\\\').replace(/'/g, "\\'"))}')" style="background: #ff3333; color: #fff; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer;" title="Eliminar">
                             <i class="fa-solid fa-trash"></i>
                         </button>
                     </td>
