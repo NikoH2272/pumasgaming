@@ -33,7 +33,7 @@
     <meta name="twitter:image:alt" content="Pumas Gaming, campeones de la FFLA Caribe 2026">
     <script type="application/ld+json">
     {"@context":"https://schema.org","@graph":[
-      {"@type":"Organization","@id":"https://pumasgaming.com/#organization","name":"Pumas Gaming","url":"https://pumasgaming.com/","logo":"https://pumasgaming.com/imagenes/LOGO%20PUMAS%20WEB.png","sameAs":["https://www.instagram.com/pumas.gaming.oficial","https://www.tiktok.com/@pumasgg.ofc"]},
+      {"@type":"Organization","@id":"https://pumasgaming.com/#organization","name":"Pumas Gaming","url":"https://pumasgaming.com/","logo":"https://pumasgaming.com/imagenes/LOGO%20PUMAS%20WEB.png","sameAs":["https://www.instagram.com/pumas.gaming.oficial","https://www.tiktok.com/@pumasgg.ofc","https://www.youtube.com/@PUMASGG-x1m"]},
       {"@type":"WebSite","@id":"https://pumasgaming.com/#website","name":"Pumas Gaming","url":"https://pumasgaming.com/","inLanguage":"es","publisher":{"@id":"https://pumasgaming.com/#organization"}}
     ]}
     </script>
@@ -43,7 +43,9 @@
     <link rel="preload" href="fonts/barlow-condensed-normal-700.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="imagenes/roster/equipo.webp" as="image" fetchpriority="high">
     <link rel="stylesheet" href="inicio.min.css?v=20261213d">
-    <script defer src="inicio.js?v=20261213a"></script>
+    <link rel="stylesheet" href="inicio-caribe.css?v=20261229a">
+    <script defer src="inicio.js?v=20261229a"></script>
+    <script defer src="inicio-caribe.js?v=20261229a"></script>
     <link rel="icon" type="image/webp" href="imagenes/logo-pumas-80.webp">
 </head>
 <body class="c-home">
@@ -100,8 +102,9 @@
     <div class="c-redes" aria-label="Redes de Pumas Gaming">
         <a href="https://www.instagram.com/pumas.gaming.oficial" target="_blank" rel="noopener" aria-label="Instagram"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#instagram"></use></svg></a>
         <a href="https://www.tiktok.com/@pumasgg.ofc" target="_blank" rel="noopener" aria-label="TikTok"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#tiktok"></use></svg></a>
+        <a href="https://www.youtube.com/@PUMASGG-x1m" target="_blank" rel="noopener" aria-label="YouTube"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#youtube"></use></svg></a>
         <a href="https://discord.gg/pqyf7fnQF" target="_blank" rel="noopener" aria-label="Discord"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#discord"></use></svg></a>
-        <a href="https://chat.whatsapp.com/DW7DWlsOKKDENaW3S8aZCd" target="_blank" rel="noopener" aria-label="WhatsApp de entrenamientos"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#whatsapp"></use></svg></a>
+        <a href="https://chat.whatsapp.com/EBhS1R66wiQ2jKjU1meOj0" target="_blank" rel="noopener" aria-label="WhatsApp de entrenamientos"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#whatsapp"></use></svg></a>
     </div>
     <div class="hero-copy">
         <h1 id="hero-title" class="c-disp">Campeones<br><em>del Caribe.</em></h1>
@@ -118,6 +121,9 @@
         <div><b id="stEquipos">…</b><small>Equipos</small></div>
     </div>
 </section>
+
+<!-- Encuestas del portal Entrenamientos: sale solo cuando hay alguna activa (Admin → Dinámicas) -->
+<div id="indexEncuestas" hidden></div>
 
 <!-- Roster campeón de la FFLA Caribe: titulares con sus cifras del torneo y suplentes -->
 <section id="roster" class="c-sec c-roster" aria-labelledby="tit-roster">
@@ -138,55 +144,29 @@
             <div><dt>Salas jugadas</dt><dd>10</dd></div>
         </dl>
     </div>
-    <ul class="c-roster-grid" aria-label="Jugadores titulares">
-        <li><figure class="c-jug">
-            <img src="imagenes/roster/pinocho.webp" width="720" height="900" loading="lazy" decoding="async" alt="Pinocho, jugador de Pumas E7 Gaming, pide silencio con el jersey del equipo">
-            <figcaption><b class="c-disp">Pinocho</b><ul>
-                <li>Kills del torneo <span>1.º · 60</span></li>
-                <li>Kills de la final <span>1.º · 26</span></li>
-                <li>Promedio por sala <span>1.º · 6</span></li>
-                <li>Récord en una sala <span>13 kills</span></li>
-            </ul></figcaption>
-        </figure></li>
-        <li><figure class="c-jug">
-            <img src="imagenes/roster/alemano.webp" width="720" height="900" loading="lazy" decoding="async" alt="Alemaño, jugador de Pumas E7 Gaming, con el jersey del equipo">
-            <figcaption><b class="c-disp">Alemaño</b><ul>
-                <li>Kills del torneo <span>3.º · 50</span></li>
-                <li>Kills de la final <span>2.º · 17</span></li>
-                <li>Promedio por sala <span>4.º · 5</span></li>
-            </ul></figcaption>
-        </figure></li>
-        <li><figure class="c-jug">
-            <img src="imagenes/roster/nein.webp" width="720" height="900" loading="lazy" decoding="async" alt="Nein, jugador de Pumas E7 Gaming, con el jersey del equipo">
-            <figcaption><b class="c-disp">Nein</b><ul>
-                <li>Kills del torneo <span>4.º · 42</span></li>
-                <li>Kills de la final <span>7.º · 15</span></li>
-                <li>Promedio por sala <span>6.º · 4,2</span></li>
-            </ul></figcaption>
-        </figure></li>
-        <li><figure class="c-jug">
-            <img src="imagenes/roster/chepezin.webp" width="720" height="900" loading="lazy" decoding="async" alt="Chepezin, jugador de Pumas E7 Gaming, con el jersey del equipo">
-            <figcaption><b class="c-disp">Chepezin</b><ul>
-                <li>Kills del torneo <span>6.º · 41</span></li>
-                <li>Kills de la final <span>6.º · 15</span></li>
-                <li>Promedio por sala <span>10.º · 4,1</span></li>
-            </ul></figcaption>
-        </figure></li>
-    </ul>
-
-    <div class="c-tabla c-roster-tabla">
-        <h3>Estadísticas del roster principal <span class="wk-range">Cifras del torneo. En negrita, el mejor de cada columna.</span></h3>
-        <div class="c-tabla-scroll" tabindex="0" role="region" aria-label="Estadísticas del roster principal">
-            <table>
-                <thead><tr><th scope="col">Jugador</th><th scope="col">Kills</th><th scope="col">Asist.</th><th scope="col">Daño</th><th scope="col">Daño/partida</th><th scope="col">Daño por kill</th><th scope="col">Res.</th></tr></thead>
-                <tbody>
-                    <tr><th scope="row">E7.PINOCHO</th><td><b>60</b></td><td>43</td><td>25.632</td><td>2.563</td><td>427</td><td><b>11</b></td></tr>
-                    <tr><th scope="row">E7.ALEMAÑO</th><td>50</td><td><b>57</b></td><td>23.807</td><td>2.381</td><td>476</td><td>5</td></tr>
-                    <tr><th scope="row">E7.NEIN</th><td>42</td><td>34</td><td>28.975</td><td>2.898</td><td>690</td><td>10</td></tr>
-                    <tr><th scope="row">chepezinzk10</th><td>41</td><td>27</td><td><b>33.240</b></td><td><b>3.324</b></td><td>811</td><td>8</td></tr>
-                </tbody>
-            </table>
+    <div class="ca-final" role="group" aria-labelledby="tit-final">
+        <div class="ca-cab">
+            <h3 id="tit-final" class="c-disp">Estadísticas <em>de la final</em></h3>
+            <p>Toca un póster para verlo completo y descargarlo.</p>
         </div>
+        <ul class="ca-grid">
+            <li><a class="ca-poster" href="imagenes/finales/pinocho.webp" data-nombre="Pinocho" data-descarga="imagenes/finales/pinocho.jpg">
+                <span class="ca-marco"><img src="imagenes/finales/pinocho-540.webp" srcset="imagenes/finales/pinocho-540.webp 540w, imagenes/finales/pinocho.webp 1080w" sizes="(max-width: 900px) min(45vw, 315px), (min-width: 1500px) 323px, 22vw" width="1080" height="1350" loading="lazy" decoding="async" alt="Estadísticas de Pinocho, campeón FFLA Caribe 2026: 26 kills en la final, MVP, 10 salas jugadas, 60 kills totales, 43 asistencias y 2.563 de daño por partida"></span>
+                <span class="ca-pie"><b class="c-disp">Pinocho</b><span>26 kills en la final · MVP</span></span>
+            </a></li>
+            <li><a class="ca-poster" href="imagenes/finales/alemano.webp" data-nombre="Alemaño" data-descarga="imagenes/finales/alemano.jpg">
+                <span class="ca-marco"><img src="imagenes/finales/alemano-540.webp" srcset="imagenes/finales/alemano-540.webp 540w, imagenes/finales/alemano.webp 1080w" sizes="(max-width: 900px) min(45vw, 315px), (min-width: 1500px) 323px, 22vw" width="1080" height="1350" loading="lazy" decoding="async" alt="Estadísticas de Alemaño, campeón FFLA Caribe 2026: 17 kills en la final, 10 salas jugadas, 50 kills totales, 57 asistencias y 2.381 de daño por partida"></span>
+                <span class="ca-pie"><b class="c-disp">Alemaño</b><span>17 kills en la final</span></span>
+            </a></li>
+            <li><a class="ca-poster" href="imagenes/finales/nein.webp" data-nombre="Nein" data-descarga="imagenes/finales/nein.jpg">
+                <span class="ca-marco"><img src="imagenes/finales/nein-540.webp" srcset="imagenes/finales/nein-540.webp 540w, imagenes/finales/nein.webp 1080w" sizes="(max-width: 900px) min(45vw, 315px), (min-width: 1500px) 323px, 22vw" width="1080" height="1350" loading="lazy" decoding="async" alt="Estadísticas de Nein, campeón FFLA Caribe 2026: 15 kills en la final, 10 salas jugadas, 42 kills totales, 34 asistencias y 2.898 de daño por partida"></span>
+                <span class="ca-pie"><b class="c-disp">Nein</b><span>15 kills en la final</span></span>
+            </a></li>
+            <li><a class="ca-poster" href="imagenes/finales/chepezin.webp" data-nombre="Chepezin" data-descarga="imagenes/finales/chepezin.jpg">
+                <span class="ca-marco"><img src="imagenes/finales/chepezin-540.webp" srcset="imagenes/finales/chepezin-540.webp 540w, imagenes/finales/chepezin.webp 1080w" sizes="(max-width: 900px) min(45vw, 315px), (min-width: 1500px) 323px, 22vw" width="1080" height="1350" loading="lazy" decoding="async" alt="Estadísticas de Chepezin, campeón FFLA Caribe 2026: 15 kills en la final, 10 salas jugadas, 41 kills totales, 27 asistencias y 3.324 de daño por partida"></span>
+                <span class="ca-pie"><b class="c-disp">Chepezin</b><span>15 kills en la final</span></span>
+            </a></li>
+        </ul>
     </div>
 
     <h3 class="c-roster-sub c-disp">Suplentes</h3>
@@ -235,11 +215,11 @@
     <div class="c-tit"><h2 id="tit-jersey" class="c-disp">Jerseys <em>oficiales 2026</em></h2></div>
     <div class="c-jgrid">
         <article class="c-jer">
-            <video data-src="videos/jersey.mp4" poster="imagenes/jersey-poster.webp" width="960" height="960" muted loop playsinline preload="none" controls aria-label="Video del jersey Edición Pumas Elite"></video>
+            <video data-src="videos/jersey.mp4" data-poster="imagenes/jersey-poster.webp" width="960" height="960" muted loop playsinline preload="none" controls aria-label="Video del jersey Edición Pumas Elite"></video>
             <div><h3 class="c-disp">Edición Pumas Elite</h3><p>Microfibra de alto rendimiento: frescura y comodidad bajo máxima presión en torneos.</p></div>
         </article>
         <article class="c-jer">
-            <video data-src="videos/jerseyUSA.mp4" poster="imagenes/jerseyUSA-poster.webp" width="960" height="960" muted loop playsinline preload="none" controls aria-label="Video del jersey Edición Especial USA Pro"></video>
+            <video data-src="videos/jerseyUSA.mp4" data-poster="imagenes/jerseyUSA-poster.webp" width="960" height="960" muted loop playsinline preload="none" controls aria-label="Video del jersey Edición Especial USA Pro"></video>
             <div><h3 class="c-disp">Edición Especial USA Pro</h3><p>Diseño exclusivo para la competición de alto nivel en el circuito internacional Free Fire USA.</p></div>
         </article>
     </div>
@@ -249,9 +229,9 @@
 <section id="comunidad" class="c-sec" aria-labelledby="tit-comunidad">
     <div class="c-tit"><h2 id="tit-comunidad" class="c-disp">La <em>comunidad</em></h2></div>
     <div class="c-cards">
-        <article class="c-card"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#whatsapp"></use></svg><h3 class="c-disp">Entrenos oficiales</h3><p>Horario: 10 AM México en adelante.</p><a href="https://chat.whatsapp.com/DW7DWlsOKKDENaW3S8aZCd" target="_blank" rel="noopener">Unirse al WhatsApp</a></article>
-        <article class="c-card"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#whatsapp"></use></svg><h3 class="c-disp">Entrenos liga</h3><p>Horario: 10 AM México en adelante.</p><a href="https://chat.whatsapp.com/KSlbKXeU0RZKz4ihnnpJaO" target="_blank" rel="noopener">Unirse al WhatsApp</a></article>
-        <article class="c-card"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#whatsapp"></use></svg><h3 class="c-disp">Ascensos</h3><p>Entrena para subir de nivel con el equipo.</p><a href="https://chat.whatsapp.com/Fs2RBVWxTRi3jM2k9qBVP7" target="_blank" rel="noopener">Unirse al WhatsApp</a></article>
+        <article class="c-card"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#whatsapp"></use></svg><h3 class="c-disp">Entrenos oficiales</h3><p>Horario: 10 AM México en adelante.</p><a href="https://chat.whatsapp.com/EBhS1R66wiQ2jKjU1meOj0" target="_blank" rel="noopener">Unirse al WhatsApp</a></article>
+        <article class="c-card"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#whatsapp"></use></svg><h3 class="c-disp">Entrenos liga</h3><p>Horario: 10 AM México en adelante.</p><a href="https://chat.whatsapp.com/EBhS1R66wiQ2jKjU1meOj0" target="_blank" rel="noopener">Unirse al WhatsApp</a></article>
+        <article class="c-card"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#whatsapp"></use></svg><h3 class="c-disp">Ascensos</h3><p>Entrena para subir de nivel con el equipo.</p><a href="https://chat.whatsapp.com/JyhMkJEFbl2G3zsWipvIk1" target="_blank" rel="noopener">Unirse al WhatsApp</a></article>
         <article class="c-card"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#discord"></use></svg><h3 class="c-disp">Discord</h3><p>Charla, busca equipo y entérate de todo.</p><a href="https://discord.gg/pqyf7fnQF" target="_blank" rel="noopener">Unirse al Discord</a></article>
         <article class="c-card"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#whatsapp"></use></svg><h3 class="c-disp">Comunidad y dinámicas</h3><p>Eventos, dinámicas y más actividades.</p><a href="https://chat.whatsapp.com/KSrrkWyeMpX1a1nG8ojrhj" target="_blank" rel="noopener">Unirse al WhatsApp</a></article>
     </div>
@@ -259,6 +239,7 @@
         <a href="https://www.instagram.com/pumas.gaming.oficial" target="_blank" rel="noopener"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#instagram"></use></svg>Oficial</a>
         <a href="https://www.instagram.com/pumas_e7_gaming" target="_blank" rel="noopener"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#square-instagram"></use></svg>USA Pro</a>
         <a href="https://www.tiktok.com/@pumasgg.ofc" target="_blank" rel="noopener"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#tiktok"></use></svg>TikTok</a>
+        <a href="https://www.youtube.com/@PUMASGG-x1m" target="_blank" rel="noopener"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#youtube"></use></svg>YouTube</a>
         <a href="https://www.instagram.com/entrenos.pumas.gg/" target="_blank" rel="noopener"><svg class="c-icon" aria-hidden="true" focusable="false"><use href="portal-kit/iconos-inicio.svg#instagram"></use></svg>Entrenos</a>
     </div>
 </section>
@@ -354,6 +335,7 @@
     <div>
         <a class="logo-container" href="/"><img src="imagenes/logo-pumas-80.webp" alt="Pumas Gaming" width="40" height="40" loading="lazy" class="logo-img"><span class="logo" aria-hidden="true">Pumas Gaming</span></a>
         <p>&copy; 2026 Pumas Gaming. Todos los derechos reservados.</p>
+        <p>Impulsado por <a href="https://www.instagram.com/proyectn.gg" target="_blank" rel="noopener">@proyectn.gg</a></p>
         <button type="button" class="c-cartel-abrir" data-abrir-cartel aria-haspopup="dialog" aria-controls="cartelDiaHombre">Ver y descargar cartel del Día del Hombre</button>
     </div>
     <div>
@@ -367,6 +349,7 @@
         <h2>Síguenos</h2>
         <a href="https://www.instagram.com/pumas.gaming.oficial" target="_blank" rel="noopener">Instagram</a>
         <a href="https://www.tiktok.com/@pumasgg.ofc" target="_blank" rel="noopener">TikTok</a>
+        <a href="https://www.youtube.com/@PUMASGG-x1m" target="_blank" rel="noopener">YouTube</a>
         <a href="https://discord.gg/pqyf7fnQF" target="_blank" rel="noopener">Discord</a>
         <a href="/admin/login.html">Admin</a>
     </div>

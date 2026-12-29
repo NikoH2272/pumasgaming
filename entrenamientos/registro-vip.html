@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Registro VIP · Crazy Pumas</title>
+    <!-- Se entra con un código del staff: no aparece en buscadores -->
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#141414">
+    <link rel="icon" href="../imagenes/logo-pumas-80.webp">
+    <link rel="stylesheet" href="registro-vip.css?v=20261229a">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../portal-kit/portal.js?v=20261111c" data-portal="entrenamientos" data-modo="publico" data-sin-sorteo></script>
+    <script defer src="roster-vip.js?v=20261229a"></script>
+    <script defer src="registro-vip.js?v=20261229a"></script>
+</head>
+<body>
+<header class="rv-top">
+    <a href="../" class="rv-marca"><img src="../imagenes/logo-pumas-80.webp" alt="" width="40" height="40"> Pumas Gaming</a>
+    <a href="./">Crazy Pumas</a>
+</header>
+
+<main class="rv">
+    <h1>Registro VIP <em>Crazy Pumas</em></h1>
+    <p class="rv-intro">Canjea tu código, registra tu escuadra y queda con un usuario propio para cambiar fotos, roster y datos cuando quieras.</p>
+    <p class="rv-obs"><b>Estos datos salen en la transmisión.</b> El nombre, el logo, las fotos, los nicks y los ID de tu equipo se usan en el OBS de Pumas. El representante y el WhatsApp solo los ve el staff.</p>
+
+    <div class="rv-tabs" role="tablist" aria-label="Acceso">
+        <button type="button" role="tab" id="tabCanjear" aria-selected="true" aria-controls="panelCanjear">Canjear código</button>
+        <button type="button" role="tab" id="tabEntrar" aria-selected="false" aria-controls="panelEntrar">Ya tengo usuario</button>
+    </div>
+
+    <form id="panelCanjear" class="rv-caja" role="tabpanel" aria-labelledby="tabCanjear" novalidate>
+        <label>Código de acceso
+            <input name="codigo" required maxlength="20" placeholder="VIP-XXXXXX" autocapitalize="characters" spellcheck="false" autocomplete="off">
+        </label>
+        <button class="rv-btn">Continuar</button>
+        <p class="rv-msg" role="alert"></p>
+        <p class="rv-nota">El código te lo da el staff de Pumas Gaming.</p>
+    </form>
+
+    <form id="panelEntrar" class="rv-caja" role="tabpanel" aria-labelledby="tabEntrar" novalidate hidden>
+        <label>Usuario <input name="usuario" required maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+        <label>Contraseña <input name="clave" type="password" required autocomplete="current-password"></label>
+        <button class="rv-btn">Entrar</button>
+        <p class="rv-msg" role="alert"></p>
+        <p class="rv-nota">¿Olvidaste la contraseña? El staff te pone una nueva.</p>
+    </form>
+
+    <form id="ficha" novalidate hidden>
+        <div class="rv-barra" id="barraVip" hidden>
+            <span>Usuario VIP <b id="quien"></b> · <span id="estado"></span></span>
+            <span>
+                <button type="button" class="rv-sec" id="btnDescargar">Descargar roster VIP</button>
+                <button type="button" class="rv-sec" id="btnSalir">Salir</button>
+            </span>
+        </div>
+
+        <fieldset class="rv-caja" id="cuenta">
+            <legend>Tu usuario VIP</legend>
+            <div class="rv-fila">
+                <label>Usuario <input name="usuario" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="ej: dcn.acd"></label>
+                <label>Contraseña <input name="clave" type="password" minlength="8" autocomplete="new-password" placeholder="8 caracteres o más"></label>
+            </div>
+        </fieldset>
+
+        <fieldset class="rv-caja">
+            <legend>Equipo</legend>
+            <div class="rv-fila">
+                <label>Nombre del equipo <input name="nombre" required maxlength="40" autocapitalize="characters"></label>
+                <label>Tag <input name="tag" required maxlength="8" autocapitalize="characters"></label>
+            </div>
+            <div class="rv-fila">
+                <label>Representante <input name="representante" required maxlength="60" autocomplete="name"></label>
+                <label>WhatsApp con código de país <input name="telefono" required maxlength="30" inputmode="tel" placeholder="+57 300 000 0000"></label>
+            </div>
+            <div class="rv-fila">
+                <label>País <input name="pais" maxlength="30"></label>
+                <label>Instagram <input name="instagram" maxlength="40" placeholder="@equipo" autocapitalize="none"></label>
+            </div>
+            <div class="rv-fila">
+                <label class="rv-foto" data-img="logo"><span>Logo del equipo</span><input type="file" accept="image/png,image/jpeg,image/webp"><img alt="" hidden></label>
+                <label class="rv-foto" data-img="escuadra"><span>Foto de la escuadra (opcional)</span><input type="file" accept="image/png,image/jpeg,image/webp"><img alt="" hidden></label>
+            </div>
+        </fieldset>
+
+        <fieldset class="rv-caja">
+            <legend>Roster principal</legend>
+            <p class="rv-nota">4 titulares con nick e ID. La foto es opcional; se ve mejor vertical y sin fondo (PNG).</p>
+            <div class="rv-jugadores" id="titulares"></div>
+        </fieldset>
+
+        <fieldset class="rv-caja">
+            <legend>Suplentes</legend>
+            <p class="rv-nota">Hasta 2, solo nick e ID.</p>
+            <div class="rv-jugadores" id="suplentes"></div>
+        </fieldset>
+
+        <label class="rv-acepto" id="acepto"><input type="checkbox" name="acepto"> Mi equipo autoriza usar estas fotos y datos en las transmisiones de Pumas Gaming.</label>
+        <button class="rv-btn" id="btnGuardar">Activar usuario VIP</button>
+        <p class="rv-msg" id="fichaMsg" role="alert"></p>
+    </form>
+</main>
+</body>
+</html>

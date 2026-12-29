@@ -1,4 +1,5 @@
-﻿/* Entrenamientos del portal: calendario + listado + estadísticas (Supabase) */
+﻿/*! © PROYECTN. Código propietario, no se permite copiarlo ni reproducirlo. */
+/* Entrenamientos del portal: calendario + listado + estadísticas (Supabase) */
 (function(){
   const _SB_URL="https://ejgxcuveubgjbvdlnimr.supabase.co",_SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVqZ3hjdXZldWJnamJ2ZGxuaW1yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0OTI3NDYsImV4cCI6MjEwOTA2ODc0Nn0.aAYCjQxetfnJpoKMvg9IYtU6dpwIU-CkXCA5mc8Zhgo";
   // Lecturas públicas por la caché compartida de Cloudflare (proyectn.com); si no responde, directo a Supabase.
@@ -113,8 +114,44 @@ function semanaObjetivo(parsed){
   // Posición con clase (top1..top3): el color lo pone el estilo de cada página
   function rank(id,arr,val,vacio){const el=$(id); if(el) el.innerHTML=arr.length?arr.map((x,i)=>`<div class="rank-row${i<3?' top'+(i+1):''}"><span><b class="pos">${i+1}</b> ${esc(x.name)}</span><em>${val(x)}</em></div>`).join(''):`<p>${vacio}</p>`;}
   function pintarStats(parsed){const t=agregar(parsed);set('stEntrenos',parsed.length);set('stKills',t.kills);set('stSalas',t.salas);set('stEquipos',t.eq.length);}
+  // La portada solo muestra cuatro cifras: se leen las salas de todos los entrenos en bloques de 50,
+  // en vez de dos consultas (y sus preflights) por cada entreno.
+  async function resumirSesiones(ses){
+    const leer=async ids=>{
+      const pagina=async(desde,hasta,opciones)=>{
+        const r=await sb.from('salas_resultados').select('sesion_id,numero_sala,equipo_nombre,kill_score',opciones)
+          .in('sesion_id',ids).order('sesion_id').order('numero_sala').order('equipo_nombre').order('rank').range(desde,hasta);
+        if(r.error) throw r.error;
+        return r;
+      };
+      const {data,count}=await pagina(0,999,{count:'exact'});
+      // El tamaño real de página lo fija el máximo de filas del servidor
+      const paso=data.length, resto=[];
+      if(paso) for(let desde=paso;desde<count;desde+=paso) resto.push(pagina(desde,desde+paso-1));
+      return data.concat(...(await Promise.all(resto)).map(r=>r.data));
+    };
+    const bloques=[];
+    for(let i=0;i<ses.length;i+=50) bloques.push(leer(ses.slice(i,i+50).map(s=>s.id)));
+    const porSesion={};
+    (await Promise.all(bloques)).flat().forEach(r=>{
+      const d=porSesion[r.sesion_id] ||= {teams:{},players:{},numeros:new Set(),salas:0,kills:0};
+      d.teams[r.equipo_nombre]={p:0,b:0};
+      d.numeros.add(r.numero_sala); d.salas=d.numeros.size;
+      d.kills+=r.kill_score||0;
+    });
+    // Entrenos antiguos sin filas: sus cifras salen de los archivos guardados
+    const antiguos=await parsearTodas(ses.filter(s=>!porSesion[s.id]&&s.archivo_url));
+    return Object.entries(porSesion).map(([id,d])=>[{id},d]).concat(antiguos);
+  }
   async function estadisticas(ses){
     set('stEntrenos',ses.length);
+    if(!$('contenedorTopEquiposPublicos')&&!$('contenedorTopKillersPublicos')){
+      try{
+        const t=agregar(await resumirSesiones(ses));
+        set('stKills',t.kills); set('stSalas',t.salas); set('stEquipos',t.eq.length);
+        return;
+      }catch(e){console.warn('Resumen rápido no disponible:',e);}
+    }
     const parsed=await parsearTodas(ses,pintarStats);
     pintarStats(parsed);
     const sem=semanaObjetivo(parsed), w=agregar(sem.lista), nota=sem.actual?'':' · última con datos';

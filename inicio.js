@@ -1,3 +1,4 @@
+/*! © PROYECTN. Código propietario, no se permite copiarlo ni reproducirlo. */
 /* La portada muestra posters primero; el video se carga después de interactuar. */
 (() => {
     const cartel = document.getElementById('cartelDiaHombre');
@@ -43,10 +44,13 @@
             ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'],
             ['portal-kit/portal.js?v=20261117c', {portal:'principal', modo:'publico', sinAnimaciones:''}],
             ['portal-kit/descargas.js?v=20261103b'],
-            ['entrenamientos.js?v=20261213a']
+            ['entrenamientos.js?v=20261229a'],
+            ['portal-kit/dinamicas.js?v=20261226a', {sinDinamica:''},
+                () => window.PumasPortal.dinamicas.montarEncuestas('entrenamientos', 'indexEncuestas')]
         ];
-        scripts.forEach(([src, data]) => {
+        scripts.forEach(([src, data, alCargar]) => {
             const script = document.createElement('script');
+            if (alCargar) script.onload = alCargar;
             script.src = src;
             script.async = false;
             if (data) Object.assign(script.dataset, data);
@@ -82,6 +86,16 @@
     const connection = navigator.connection;
     let interacted = false;
     const automatic = () => !reducedMotion.matches && !connection?.saveData;
+
+    // Los pósters de los jerseys quedan muy abajo: se piden al acercarse.
+    const posters = new IntersectionObserver(entries => {
+        for (const { target: video, isIntersecting } of entries) {
+            if (!isIntersecting) continue;
+            video.poster = video.dataset.poster;
+            posters.unobserve(video);
+        }
+    }, { rootMargin: '600px 0px' });
+    videos.forEach(video => video.dataset.poster && posters.observe(video));
 
     function load(video) {
         if (video.dataset.src) {

@@ -73,3 +73,18 @@ La siguiente validación debe hacerse con PageSpeed Insights en el dominio publi
 - Las cuatro pruebas existentes de métricas pasan.
 
 Las capturas y los JSON completos de Lighthouse se generaron en la carpeta temporal local `C:/Users/nicolas/AppData/Local/Temp/`, con prefijo `pumas-`. Las dependencias de auditoría se instalaron fuera del repositorio, en `pumas-audit-tools`; no se añadieron dependencias de producción.
+
+## Tercera revisión: consultas de las cifras (29 de diciembre de 2026)
+
+Las cuatro cifras de la portada pedían dos consultas por cada entreno (48 entrenos: 96 lecturas y 96 preflights) y crecían con cada uno. Ahora `entrenamientos.js` lee las salas en bloques de 50 entrenos (4 lecturas hoy) con las mismas cifras resultantes: 48 entrenos, 33.096 kills, 263 salas, 453 equipos. Los pósters de los jerseys se piden al acercarse.
+
+Lighthouse móvil, local con gzip, Analytics sin enviar datos, mediana de 3 pasadas:
+
+| Indicador | Antes | Después |
+| --- | ---: | ---: |
+| Simulado: rendimiento / LCP / TBT | 87 / 3,53 s / 225 ms | 91 / 3,45 s / 99 ms |
+| DevTools: rendimiento / LCP / TBT | 77 / 2,74 s / 626 ms | 92 / 2,52 s / 194 ms |
+| Peticiones | 242 | 56 |
+| Transferencia | 1.693 KB | 1.471 KB |
+
+Accesibilidad y SEO 100, CLS 0. Pendiente: Font Awesome completo (unos 270 KB para dos iconos de `portal-kit`), Analytics (unos 180 KB) y la foto de portada (133 KB). No se midió el dominio publicado.

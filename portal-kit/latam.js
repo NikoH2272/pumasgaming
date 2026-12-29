@@ -1,3 +1,4 @@
+/*! © PROYECTN. Código propietario, no se permite copiarlo ni reproducirlo. */
 /* =====================================================================
    PUMAS GAMING · Entrenos LATAM
    Junta los entrenos de Pumas, Rusheo, ROW, QFD, Dragon Fest y ZMF.
@@ -51,7 +52,7 @@
     const LOGO_PUMAS = '/imagenes/LOGO PUMAS WEB.png';
     // Grupos de WhatsApp de cada entreno. Si la base (portales.link) tiene otro link, manda el de la base.
     const LINKS_POR_DEFECTO = {
-        entrenamientos: 'https://chat.whatsapp.com/DW7DWlsOKKDENaW3S8aZCd',
+        entrenamientos: 'https://chat.whatsapp.com/EBhS1R66wiQ2jKjU1meOj0',
         rusheo:         'https://chat.whatsapp.com/Lqu9o94aq9XIBI1QlYR6M0',
         row:            'https://chat.whatsapp.com/GMp7e5AUHpa6qoiJuhQ8wA',
         ascensosqfd:    'https://chat.whatsapp.com/GHpSM5xUyWdHr79DIsW2p8',
