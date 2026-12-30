@@ -5,7 +5,8 @@
     'use strict';
     const P = window.PumasPortal, T = window.FormatoTablas, esc = P.escaparHtml;
     const $ = id => document.getElementById(id);
-    const LINK = 'https://pumasgaming.com/entrenamientos/cupos.html';
+    const LINK = 'https://pumasgaming.com/entrenamientos/formato-inscripcion.html';
+    const L = window.FormatoLogo;
     const ZONAS = [['COL', 'America/Bogota'], ['MX', 'America/Mexico_City'], ['ARG', 'America/Argentina/Buenos_Aires']];
     let E = null, admin = false, video = null, vista = 'sorteo';
 
@@ -143,26 +144,48 @@
                     <ul>${b.jugadores.filter(j => T.norm(j.equipo) === T.norm(b.escuadra.nombre || b.escuadra.equipo)).map(j => `<li><span>${esc(j.jugador)}</span><em>${j.kills} kills · ${n(j.dano)}</em></li>`).join('')}</ul></article>`).join('')}</div>
                 <h2>Top 10 del bloque especial</h2><div class="fe-scroll"><table class="fe-tabla"><thead><tr><th>#</th><th>Jugador</th><th>Equipo</th><th>Kills</th><th>Daño</th><th>Salas</th></tr></thead><tbody>${top.map((j, i) => `<tr><td>${i + 1}</td><td><b>${esc(j.jugador)}</b></td><td>${eq(inscrito(j.equipo))}</td><td>${j.kills}</td><td>${n(j.dano)}</td><td>${j.salas}</td></tr>`).join('')}</tbody></table></div>`;
         },
+        async edits(caja) {
+            const bl = await bloques();
+            const lista = window.FormatoEdits.lista(E, bl, grupos());
+            caja.innerHTML = `<p class="fe-nota">Imágenes 1080×1350 con el estilo del sorteo. Toca una para descargarla.</p>
+                <div class="fe-edits">${lista.map((x, i) => `<button type="button" data-edit="${i}" ${x.listo ? '' : 'disabled'}><canvas width="1080" height="1350"></canvas><span>${esc(x.nombre)}${x.listo ? '' : ' · sin resultados'}</span></button>`).join('')}</div>`;
+            const logos = new Map(Object.entries(E.logos).map(([n, u]) => [n, L.legible(u)]));
+            const lienzos = caja.querySelectorAll('.fe-edits canvas');
+            for (let i = 0; i < lista.length; i++) if (lista[i].listo) await window.FormatoEdits.pintar(lienzos[i], lista[i], logos);
+        },
         async logos(caja) {
             const faltan = equipos().filter(e => !logoUrl(e.nombre)).length;
-            caja.innerHTML = `<p class="fe-nota">${equipos().length} inscritos · ${faltan} sin logo. «Pedir otro logo» quita el actual para que lo suban de nuevo; «Liberar cupo» saca al equipo y deja la casilla para otro.</p>
-                <div class="fe-acciones"><button type="button" class="fe-btn" data-copiar="${LINK}?logo=1"><i class="fa-solid fa-link"></i> Copiar link «Sube tu logo»</button>
-                <button type="button" class="fe-btn" data-copiar="${LINK}"><i class="fa-solid fa-ticket"></i> Copiar link de cupos</button>
+            const tel = await rpc('formato_especial_contactos', { p_token: P.sesion()?.token, p_cupo: E.cupo.id }).catch(() => ({}));
+            E.contactos = tel;
+            caja.innerHTML = `<p class="fe-nota">${equipos().length} inscritos · ${faltan} sin logo. El cuadriculado deja ver si el logo trae fondo.</p>
+                <div class="fe-acciones"><button type="button" class="fe-btn" data-copiar="${LINK}"><i class="fa-solid fa-link"></i> Copiar link de inscripción</button>
+                <button type="button" class="fe-btn" data-exportar><i class="fa-solid fa-file-export"></i> Datos para Producción (CSV)</button>
                 <a class="fe-btn" href="https://proyectn.com/portales/crazypumas/logos.html" target="_blank" rel="noopener"><i class="fa-solid fa-image"></i> Logos OBS</a></div>
-                <div class="fe-logos">${equipos().map(e => `<article class="${logoUrl(e.nombre) ? '' : 'sin'}">${logo(e.nombre, true)}<h3>${esc(e.nombre)}</h3><small>${logoUrl(e.nombre) ? 'Con logo' : 'Falta el logo'}</small>
+                <form class="fe-vip" id="feVip"><label>Anotar cupo VIP<input id="feVipNombre" maxlength="40" placeholder="Nombre del equipo" required></label><button class="fe-btn oro" type="submit"><i class="fa-solid fa-crown"></i> Reservar y copiar link</button></form>
+                <div class="fe-logos">${equipos().map(e => `<article class="${logoUrl(e.nombre) ? '' : 'sin'}"><div class="fe-muestra">${logo(e.nombre, true)}</div>
+                    <h3>${esc(e.nombre)}</h3><small data-fondo="${e.id}">${logoUrl(e.nombre) ? 'Revisando fondo…' : 'Falta el logo'}</small>
+                    <ul><li>Letras <b>${e.letras === '*' ? 'Todas' : esc(e.letras || '—')}</b></li><li>${esc(e.pais || 'Sin país')}</li>
+                    ${e.instagram ? `<li><a href="https://instagram.com/${esc(e.instagram)}" target="_blank" rel="noopener">@${esc(e.instagram)}</a></li>` : ''}
+                    ${tel[e.id]?.tel ? `<li><a href="https://wa.me/${esc(String(tel[e.id].tel).replace(/\D/g, ''))}" target="_blank" rel="noopener">${esc(tel[e.id].tel)}</a></li>` : ''}</ul>
+                    ${tel[e.id]?.codigo ? `<button type="button" class="fe-btn oro" data-copiar="${LINK}?vip=${esc(tel[e.id].codigo)}"><i class="fa-solid fa-crown"></i> Copiar link VIP</button>` : ''}
                     <button type="button" class="fe-btn" data-otro="${e.id}" ${logoUrl(e.nombre) ? '' : 'disabled'}>Pedir otro logo</button>
                     <button type="button" class="fe-btn rojo" data-liberar="${e.id}">Liberar cupo</button></article>`).join('') || vacio('Aún no hay inscritos.')}</div>`;
+            equipos().filter(e => logoUrl(e.nombre)).forEach(async e => {
+                const con = await L.tieneFondo(logoUrl(e.nombre)), n = caja.querySelector(`[data-fondo="${e.id}"]`);
+                if (n) { n.textContent = con === null ? 'No se pudo revisar el fondo' : con ? 'Tiene fondo' : 'Sin fondo'; n.className = con ? 'mal' : 'bien'; }
+            });
         }
     };
 
     async function pintar() {
         const caja = $('feCaja');
         if (!E.cupo) {
-            caja.innerHTML = vacio(admin ? 'No hay ningún cupo de Formato Especial. Créalo en <a href="https://proyectn.com/portales/crazypumas/admin.html">el admin de Crazy</a> (botón «Formato Especial»).' : 'Pronto abrimos el Formato Especial.');
+            caja.innerHTML = admin ? `<form class="fe-crear" id="feCrear"><h2>Crear el bloque</h2><p class="fe-nota">21 equipos, sin hora. Los horarios se ponen por cruce.</p><label>Título<input id="feNuevoTitulo" maxlength="90" value="Formato Especial" required></label><label>Link del grupo de WhatsApp<input id="feNuevoLink" type="url" placeholder="https://chat.whatsapp.com/..."></label><button class="fe-btn oro" type="submit">Abrir inscripciones</button></form>` : vacio('Pronto abrimos el Formato Especial.');
             $('feTitulo').textContent = 'Formato Especial'; return;
         }
         $('feTitulo').textContent = E.cupo.titulo;
         $('feSub').textContent = `${E.equipos.length} / ${E.cupo.cupos_totales} equipos · A × B × C`;
+        $('feBarra')?.style.setProperty('--lleno', Math.min(1, E.equipos.length / E.cupo.cupos_totales));
         const sel = $('feCupo');
         sel.hidden = !(admin && E.cupos.length > 1);
         sel.innerHTML = E.cupos.map(c => `<option value="${c.id}"${c.id === E.cupo.id ? ' selected' : ''}>${esc(c.titulo)}</option>`).join('');
@@ -199,6 +222,19 @@
                 if (new Set(usadas).size !== usadas.length) { aviso('Cada bloque necesita un resultado distinto.'); return; }
                 await guardar({ ...E.datos, horarios }, 'Horarios guardados.');
             }
+            else if (b.dataset.edit) { window.FormatoEdits.descargar(b.querySelector('canvas'), b.textContent.trim()); }
+            else if (b.hasAttribute('data-exportar')) {
+                const celda = v => '"' + String(v ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"', g = nombreGrupoDe();
+                const filas = [['Equipo', 'Grupo', 'País', 'Instagram', 'Letras', 'Logo'], ...E.equipos.map(e => [e.nombre, g.get(String(e.id)) || '', e.pais, e.instagram ? '@' + e.instagram : '', e.letras === '*' ? 'Todas' : e.letras, logoUrl(e.nombre)])];
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(new Blob(['\ufeff' + filas.map(f => f.map(celda).join(',')).join('\r\n')], { type: 'text/csv' }));
+                a.download = 'formato-especial-produccion.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+            }
+            else if (b.hasAttribute('data-borrar-bloque')) {
+                if (!confirm(`¿Borrar «${E.cupo.titulo}» con sus ${E.equipos.length} equipos? No se puede deshacer.`)) return;
+                await rpc('formato_especial_borrar', { p_token: P.sesion()?.token, p_cupo: E.cupo.id });
+                await cargar(); vista = 'sorteo'; aviso('Bloque borrado.'); await pintar();
+            }
             else if (b.dataset.copiar) { await navigator.clipboard.writeText(b.dataset.copiar); aviso('Link copiado.'); }
             else if (b.dataset.otro || b.dataset.liberar) {
                 const e = E.equipos.find(x => String(x.id) === (b.dataset.otro || b.dataset.liberar));
@@ -212,6 +248,25 @@
                 await cargar(E.cupo.id); aviso(b.dataset.otro ? 'Logo quitado. Mándale el link «Sube tu logo».' : 'Cupo liberado.'); await pintar();
             }
         } catch (e) { aviso(e.message || 'No se pudo.'); }
+    });
+    document.addEventListener('submit', async ev => {
+        if (ev.target.id === 'feVip') {
+            ev.preventDefault();
+            try {
+                const r = await rpc('formato_especial_vip', { p_token: P.sesion()?.token, p_cupo: E.cupo.id, p_equipo: $('feVipNombre').value });
+                const link = LINK + '?vip=' + r.codigo;
+                await cargar(); await pintar();
+                try { await navigator.clipboard.writeText(link); aviso('Cupo VIP reservado. Link copiado: mándaselo al equipo.'); }
+                catch { window.prompt('Cupo VIP reservado. Copia el link:', link); }
+            } catch (e) { aviso(e.message); }
+            return;
+        }
+        if (ev.target.id !== 'feCrear') return;
+        ev.preventDefault();
+        try {
+            await rpc('formato_especial_crear', { p_token: P.sesion()?.token, p_titulo: $('feNuevoTitulo').value, p_link: $('feNuevoLink').value });
+            await cargar(); aviso('Inscripciones abiertas.'); await pintar();
+        } catch (e) { aviso(e.message); }
     });
     document.addEventListener('change', async ev => {
         const t = ev.target;

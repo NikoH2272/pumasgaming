@@ -1,0 +1,113 @@
+/*! © PROYECTN. Código propietario, no se permite copiarlo ni reproducirlo. */
+/* Edits de resultados del Formato Especial (1080×1350), con el mismo estilo del video del sorteo. */
+(function () {
+    'use strict';
+    const W = 1080, H = 1350;
+
+    function lista(E, bloques, grupos) {
+        const T = window.FormatoTablas, filas = bloques.flatMap(b => b.filas);
+        const general = filas.length ? T.tabla(E.equipos, filas, E.datos.alias).filas : [];
+        const grupoDe = new Map();
+        T.GRUPOS.forEach(g => grupos[g].forEach(e => e && grupoDe.set(String(e.id), g)));
+        const todos = new Map();
+        bloques.forEach(b => b.jugadores.forEach(j => {
+            const k = T.norm(j.jugador) + '|' + T.norm(j.equipo), r = todos.get(k) || { jugador: j.jugador, equipo: j.equipo, kills: 0, dano: 0, salas: 0 };
+            r.kills += j.kills; r.dano += j.dano; r.salas += j.salas; todos.set(k, r);
+        }));
+        const top = [...todos.values()].sort((a, b) => b.kills - a.kills || b.dano - a.dano);
+        const completo = bloques.every(b => b.filas.length);
+        const mvp = (nombre, j) => ({ nombre, tipo: 'mvp', listo: !!j, j });
+        return [
+            { nombre: 'Campeón', tipo: 'campeon', listo: completo && general.length > 0, e: general[0] },
+            { nombre: 'Podio', tipo: 'podio', listo: general.length > 2, top: general.slice(0, 3) },
+            { nombre: 'Tabla general', tipo: 'tabla', listo: general.length > 0, filas: general },
+            ...T.GRUPOS.map(g => { const f = general.filter(x => grupoDe.get(String(x.id)) === g); return { nombre: 'Tabla grupo ' + g, tipo: 'tabla', listo: f.length > 0, filas: f }; }),
+            mvp('MVP general', top[0]),
+            ...bloques.map(b => mvp('MVP ' + b.nombre, b.jugadores[0])),
+            ...bloques.map(b => {
+                const n = b.escuadra && (b.escuadra.nombre || b.escuadra.equipo);
+                return { nombre: 'Escuadra ' + b.nombre, tipo: 'escuadra', listo: !!n, equipo: n, jugadores: b.jugadores.filter(j => T.norm(j.equipo) === T.norm(n)).slice(0, 4) };
+            })
+        ].map(x => ({ ...x, titulo: E.cupo.titulo }));
+    }
+
+    async function pintar(lienzo, x, logos) {
+        const S = window.FormatoEstilo, c = lienzo.getContext('2d');
+        const letra = (tam, peso) => `italic ${peso || 800} ${tam}px ${S.FUENTE}`;
+        await document.fonts?.load(letra(40)).catch(() => { });
+        const imgs = new Map();
+        const usa = [x.e?.nombre, x.equipo, x.j?.equipo, ...(x.top || []).map(e => e.nombre), ...(x.filas || []).map(e => e.nombre)].filter(Boolean);
+        await Promise.all(usa.map(async n => imgs.set(n, await S.cargarImagen(logos.get(n)))));
+        const logo = (n, cx, cy, w, h) => {
+            const i = imgs.get(n);
+            if (i && i.limpia) { const k = Math.min(w / i.img.width, h / i.img.height); c.drawImage(i.img, cx - i.img.width * k / 2, cy - i.img.height * k / 2, i.img.width * k, i.img.height * k); return; }
+            c.save(); c.strokeStyle = S.ORO; c.lineWidth = 3;
+            const r = Math.min(w, h) / 2;
+            S.poli(c, [[cx - r, cy - r], [cx + r, cy - r], [cx + r, cy + r * .4], [cx, cy + r], [cx - r, cy + r * .4]]); c.stroke();
+            c.fillStyle = S.ORO; c.font = letra(r); c.textAlign = 'center'; c.textBaseline = 'middle';
+            c.fillText(String(n).replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase(), cx, cy); c.restore();
+        };
+        const texto = (t, px, py, tam, color, ancho, lado) => {
+            c.textAlign = lado || 'center'; c.textBaseline = 'middle'; c.fillStyle = color || '#F2F2F2';
+            const s = S.ajustar(c, String(t).replace(/\s+/g, ' '), ancho || W - 80, tam, Math.min(24, tam)); c.fillText(s, px, py);
+        };
+        const placa = (px, py, w, h, color) => { c.fillStyle = color; S.poli(c, [[px + h * .3, py], [px + w, py], [px + w - h * .3, py + h], [px, py + h]]); c.fill(); };
+        const num = v => Math.round(v || 0).toLocaleString('es');
+
+        S.fondo(c, 2400);
+        texto(x.titulo.toUpperCase(), W / 2, 66, 46, S.ORO, W - 260);
+        texto(x.nombre.toUpperCase(), W / 2, 168, 130, '#F2F2F2', W - 100);
+
+        if (x.tipo === 'tabla') {
+            const n = x.filas.length, alto = Math.min(120, Math.floor(1000 / Math.max(n, 1)));
+            texto('EQUIPO', 250, 262, 28, '#959595', 300, 'left'); texto('BOOYAH', 760, 262, 28, '#959595'); texto('KILLS', 880, 262, 28, '#959595'); texto('PTS', 990, 262, 28, '#959595');
+            x.filas.forEach((f, i) => {
+                const y = 290 + i * alto, h = alto - 6;
+                c.fillStyle = i === 0 ? 'rgba(220,204,156,.28)' : 'rgba(255,255,255,.055)'; c.fillRect(30, y, W - 60, h);
+                c.fillStyle = S.ORO; c.fillRect(30, y, 76, h);
+                texto(i + 1, 68, y + h / 2, Math.min(52, h), '#141414');
+                logo(f.nombre, 170, y + h / 2, h * 1.3, h - 6);
+                texto(f.nombre.toUpperCase(), 250, y + h / 2, Math.min(50, h), '#F2F2F2', 440, 'left');
+                texto(f.booyahs, 760, y + h / 2, Math.min(44, h)); texto(f.kills, 880, y + h / 2, Math.min(44, h));
+                texto(f.puntos, 990, y + h / 2, Math.min(58, h), S.ORO);
+            });
+        } else if (x.tipo === 'campeon') {
+            logo(x.e.nombre, W / 2, 560, 620, 500);
+            placa(60, 860, W - 120, 160, S.ORO); texto(x.e.nombre.toUpperCase(), W / 2, 944, 120, '#141414', W - 220);
+            [['PUNTOS', x.e.puntos], ['KILLS', x.e.kills], ['BOOYAH', x.e.booyahs]].forEach(([t, v], i) => { texto(v, 220 + i * 320, 1120, 130, S.ORO, 280); texto(t, 220 + i * 320, 1200, 36, '#c9c4b8'); });
+        } else if (x.tipo === 'podio') {
+            [[1, 175, 640, 320], [0, 540, 520, 440], [2, 905, 720, 240]].forEach(([k, cx, base, alto]) => {
+                const e = x.top[k];
+                logo(e.nombre, cx, base - 130, 270, 220);
+                c.fillStyle = k === 0 ? S.ORO : '#2a2823'; c.fillRect(cx - 170, base, 340, alto + 180);
+                texto(k + 1, cx, base + 90, 140, k === 0 ? '#141414' : S.ORO);
+                texto(e.nombre.toUpperCase(), cx, base + 200, 46, k === 0 ? '#141414' : '#F2F2F2', 320);
+                texto(e.puntos + ' PTS', cx, base + 260, 44, k === 0 ? '#141414' : S.ORO, 320);
+            });
+        } else if (x.tipo === 'mvp') {
+            logo(x.j.equipo, W / 2, 520, 460, 400);
+            placa(60, 770, W - 120, 160, S.ORO); texto(x.j.jugador, W / 2, 852, 120, '#141414', W - 220);
+            texto(x.j.equipo.toUpperCase(), W / 2, 990, 56, '#c9c4b8');
+            [['KILLS', x.j.kills], ['DAÑO', num(x.j.dano)], ['SALAS', x.j.salas]].forEach(([t, v], i) => { texto(v, 220 + i * 320, 1120, 120, S.ORO, 290); texto(t, 220 + i * 320, 1200, 36, '#c9c4b8'); });
+        } else {
+            logo(x.equipo, W / 2, 440, 380, 320);
+            texto(x.equipo.toUpperCase(), W / 2, 660, 100, S.ORO, W - 100);
+            x.jugadores.forEach((j, i) => {
+                const y = 740 + i * 130;
+                placa(50, y, W - 100, 112, 'rgba(255,255,255,.08)'); c.fillStyle = S.ORO; c.fillRect(50, y + 108, W - 140, 4);
+                texto(j.jugador, 110, y + 56, 60, '#F2F2F2', 500, 'left');
+                texto(j.kills + ' KILLS', 760, y + 56, 52, S.ORO, 200); texto(num(j.dano) + ' DAÑO', 940, y + 56, 40, '#c9c4b8', 180);
+            });
+        }
+        texto('PUMAS GAMING', W / 2, H - 44, 48, S.ORO);
+    }
+
+    function descargar(lienzo, nombre) {
+        lienzo.toBlob(b => {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(b); a.download = 'formato-especial-' + window.FormatoTablas.norm(nombre) + '.png';
+            a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+        }, 'image/png');
+    }
+    window.FormatoEdits = { lista, pintar, descargar };
+})();

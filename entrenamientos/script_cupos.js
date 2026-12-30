@@ -45,7 +45,8 @@ async function cargarEntrenamientosActivos() {
 
         // cupos.html muestra solo los PÚBLICOS; cupos-vip.html (oculta, con link) solo los VIP
         const soloVip = window.CUPOS_TIPO === 'VIP';
-        entrenamientos = (entrenamientos || []).filter(e => (e.tipo === 'VIP') === soloVip && (!e.cierra_en || new Date(e.cierra_en) > new Date()));
+        // El Formato Especial no va en los cupos por horario: se pide solo en su propia página
+        entrenamientos = (entrenamientos || []).filter(e => (e.tipo === 'VIP') === soloVip && (!e.cierra_en || new Date(e.cierra_en) > new Date()) && !/formato especial/i.test(e.titulo || ''));
 
         if (!entrenamientos || entrenamientos.length === 0) {
             contenedor.innerHTML = `<div class="c-cupos-vacio"><i class="fa-regular fa-calendar" aria-hidden="true"></i><p>${window.CUPOS_TIPO === 'VIP' ? 'No hay cupos VIP abiertos en este momento.' : 'No hay entrenamientos programados en este momento.'}</p><small>Los nuevos entrenos se publican en los grupos de la comunidad.</small></div>`;

@@ -1,0 +1,91 @@
+/*! © PROYECTN. Código propietario, no se permite copiarlo ni reproducirlo. */
+/* Inscripción al Formato Especial: sin hora, con logo, letras, Instagram y país obligatorios, y filtro antibot. */
+(function () {
+    'use strict';
+    const P = window.PumasPortal, L = window.FormatoLogo, $ = id => document.getElementById(id), esc = P.escaparHtml;
+    const PAISES = ['Colombia', 'México', 'Argentina', 'Perú', 'Chile', 'Venezuela', 'Ecuador', 'Bolivia', 'Paraguay', 'Uruguay', 'Guatemala', 'Honduras', 'El Salvador', 'Nicaragua', 'Costa Rica', 'Panamá', 'República Dominicana', 'Estados Unidos', 'España', 'Brasil', 'Otro país'];
+    let cupo = null, captcha = '', widget = null, inscrito = null, vip = null;
+    const codigo = new URLSearchParams(location.search).get('vip');     // link VIP que da el staff
+    const aviso = (t, ok) => { const a = $('fiAviso'); a.textContent = t || ''; a.className = ok ? 'ok' : ''; };
+
+    $('fiPais').innerHTML = '<option value="">Elige el país…</option>' + PAISES.map(p => `<option>${p}</option>`).join('');
+    const opciones = '<option value="">—</option>' + Array.from({ length: 26 }, (_, i) => `<option>${String.fromCharCode(65 + i)}</option>`).join('');
+    $('fiL1').innerHTML = opciones; $('fiL2').innerHTML = opciones;
+    $('fiTodas').addEventListener('change', e => { $('fiL1').disabled = $('fiL2').disabled = e.target.checked; });
+
+    $('fiLogo').addEventListener('change', async e => {
+        const f = e.target.files[0], vista = $('fiVista'), nota = $('fiFondo');
+        nota.textContent = ''; vista.innerHTML = '';
+        if (!f) return;
+        const url = URL.createObjectURL(f);
+        vista.innerHTML = `<img src="${url}" alt="Vista previa del logo">`;
+        if (await L.tieneFondo(url)) nota.textContent = 'Tu logo tiene fondo. Se ve mejor un PNG sin fondo: el staff puede pedirte otro.';
+    });
+
+    async function verificacion() {
+        const { data: sitio } = await P.db().rpc('cupo_captcha_sitio');
+        if (!sitio) return;                       // sin claves de Turnstile en la base no hay casilla
+        await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.onload = ok; s.onerror = mal; document.head.appendChild(s); });
+        widget = window.turnstile.render('#fiCaptcha', { sitekey: sitio, theme: 'dark', callback: t => { captcha = t; }, 'expired-callback': () => { captcha = ''; } });
+    }
+
+    async function pintarEstado() {
+        if (codigo) {
+            const { data, error } = await P.db().rpc('formato_especial_vip_ver', { p_codigo: codigo });
+            if (error || !data) { $('fiEstado').textContent = 'Este link ya no sirve: pide otro al staff.'; return; }
+            vip = data;
+            $('fiEstado').textContent = `Cupo VIP reservado para ${data.equipo}`;
+            $('fiEquipo').value = data.equipo; $('fiEquipo').readOnly = true;
+            $('fiEnviar').textContent = data.listo ? 'Actualizar mis datos' : 'Guardar datos y logo';
+            $('fiForm').hidden = false;
+            return;
+        }
+        const { data, error } = await P.db().rpc('formato_especial_ver', { p_cupo: null });
+        if (error) throw new Error(error.message);
+        cupo = data.cupo;
+        const n = (data.equipos || []).length;
+        const abierto = cupo && cupo.estado === 'ABIERTO' && n < cupo.cupos_totales;
+        $('fiEstado').textContent = !cupo ? 'Pronto abrimos las inscripciones.' : abierto ? `Quedan ${cupo.cupos_totales - n} de ${cupo.cupos_totales} cupos · el horario de tu grupo sale después del sorteo` : 'Cupos agotados.';
+        if (!inscrito) $('fiForm').hidden = !abierto;
+    }
+
+    async function subirLogo() {
+        const b = $('fiReintentar'); b.hidden = true;
+        aviso('Subiendo tu logo…');
+        try {
+            await L.subir(P.db(), inscrito.claves, inscrito.archivo);
+            aviso('');
+            $('fiListo').innerHTML = `<h2>¡Equipo inscrito!</h2><p><b>${esc(inscrito.claves.p_equipo)}</b> ya está en el bloque, con logo y letras.</p>
+                ${inscrito.link ? `<a class="fe-btn oro" href="${esc(inscrito.link)}" target="_blank" rel="noopener">Entrar al grupo</a>` : ''}
+                <a class="fe-btn" href="formato-especial.html">Ver grupos y tablas</a>`;
+        } catch (e) { aviso('Tu cupo quedó guardado, pero el logo no subió: ' + e.message); b.hidden = false; }
+    }
+    $('fiReintentar').addEventListener('click', subirLogo);
+    $('fiOtroLogo').addEventListener('change', e => { if (inscrito && e.target.files[0]) { inscrito.archivo = e.target.files[0]; subirLogo(); } });
+
+    $('fiForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const equipo = $('fiEquipo').value.trim().replace(/\s+/g, ' '), tel = ($('fiIndicativo').value + $('fiTel').value).replace(/[^\d+]/g, '');
+        const todas = $('fiTodas').checked, a = $('fiL1').value, b = $('fiL2').value, archivo = $('fiLogo').files[0];
+        if (!todas && (!a || !b || a === b)) return aviso('Elige 2 letras distintas o marca «Tenemos todas».');
+        if (!archivo) return aviso('El logo es obligatorio.');
+        const boton = $('fiEnviar'); boton.disabled = true; aviso('Inscribiendo…');
+        const { data, error } = vip ? await P.db().rpc('formato_especial_vip_completar', { p_codigo: codigo, p_telefono: tel, p_instagram: $('fiInsta').value.trim(), p_pais: $('fiPais').value, p_letras: todas ? '*' : [a, b].sort().join('') })
+            : await P.db().rpc('formato_especial_inscribir', {
+            p_cupo: cupo.id, p_equipo: equipo, p_telefono: tel, p_instagram: $('fiInsta').value.trim(), p_pais: $('fiPais').value,
+            p_letras: todas ? '*' : [a, b].sort().join(''), p_captcha: captcha || null, p_trampa: $('fiWeb').value });
+        if (error) {
+            boton.disabled = false; aviso(error.message);
+            if (widget !== null) { captcha = ''; window.turnstile.reset(widget); }
+            return;
+        }
+        inscrito = { claves: { p_portal: 'entrenamientos', p_programado: vip ? vip.cupo : cupo.id, p_equipo: vip ? vip.equipo : equipo, p_telefono: tel }, archivo, link: vip ? vip.link : data.link };
+        $('fiForm').hidden = true; $('fiListo').hidden = false;
+        await subirLogo();
+    });
+
+    (async () => {
+        try { await pintarEstado(); if (!codigo) await verificacion(); }
+        catch (e) { console.error(e); aviso('No se pudo cargar. Recarga la página.'); }
+    })();
+})();

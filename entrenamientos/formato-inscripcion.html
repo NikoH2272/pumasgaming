@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Inscribe tu equipo · Formato Especial | Pumas Gaming</title>
+    <meta name="description" content="Inscripción al Formato Especial A×B×C de Pumas Gaming.">
+    <link rel="icon" type="image/webp" href="../imagenes/logo-pumas-80.webp">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,700;1,800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css?v=20261111a">
+    <link rel="stylesheet" href="../portal-kit/tema-c.css?v=20261111l">
+    <link rel="stylesheet" href="formato-especial.css?v=4">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../portal-kit/portal.js?v=20261111c" data-portal="entrenamientos" data-modo="publico" data-sin-sorteo></script>
+</head>
+<body class="c-tema fe-pagina">
+<header class="site-header">
+    <div class="logo-container"><img src="../imagenes/logo-pumas-80.webp" alt="Logo Pumas Gaming" class="logo-img" width="40" height="40"><div class="logo">PUMAS GAMING</div></div>
+    <button class="menu-toggle" aria-label="Abrir menú" aria-controls="mainNav" onclick="document.getElementById('mainNav').classList.toggle('is-active')"><span class="bar"></span><span class="bar"></span><span class="bar"></span></button>
+    <nav class="main-nav" id="mainNav"><ul>
+        <li><a href="../"><i class="fa-solid fa-house"></i> Portal</a></li>
+        <li><a href="formato-especial.html"><i class="fa-solid fa-table-list"></i> Formato Especial</a></li>
+    </ul></nav>
+</header>
+<section class="fe-hero">
+    <p class="fe-ceja">Bloque especial · A × B × C</p>
+    <h1>Inscribe <em>tu equipo</em></h1>
+    <p id="fiEstado">Cargando…</p>
+</section>
+<main class="fe-wrap fi-caja">
+    <form id="fiForm" hidden>
+        <label>Nombre del equipo<input id="fiEquipo" required minlength="2" maxlength="40" autocomplete="off"></label>
+        <div class="fi-dos">
+            <label>WhatsApp del capitán<span class="fi-tel"><input id="fiIndicativo" value="+57" maxlength="5" aria-label="Indicativo del país"><input id="fiTel" type="tel" required minlength="6" maxlength="15" inputmode="numeric" aria-label="Número"></span></label>
+            <label>Instagram del equipo<input id="fiInsta" required maxlength="80" placeholder="@tuequipo" autocapitalize="off"></label>
+        </div>
+        <label>País del equipo<select id="fiPais" required></select></label>
+        <fieldset><legend>Letras de tu logo en el juego</legend>
+            <div class="fi-letras"><select id="fiL1" aria-label="Primera letra"></select><select id="fiL2" aria-label="Segunda letra"></select>
+            <label class="fi-check"><input type="checkbox" id="fiTodas"> Tenemos todas</label></div>
+        </fieldset>
+        <label>Logo del equipo (obligatorio, mejor PNG sin fondo)<input id="fiLogo" type="file" accept="image/png,image/jpeg,image/webp" required></label>
+        <div class="fi-vista" id="fiVista"></div><p class="fi-nota" id="fiFondo"></p>
+        <label class="fi-trampa" aria-hidden="true">No llenar<input id="fiWeb" tabindex="-1" autocomplete="off"></label>
+        <div id="fiCaptcha"></div>
+        <button class="fe-btn oro" id="fiEnviar" type="submit">Inscribir equipo</button>
+    </form>
+    <p id="fiAviso" role="status" aria-live="polite"></p>
+    <label class="fe-btn" id="fiReintentar" hidden>Elegir otro logo y reintentar<input type="file" id="fiOtroLogo" accept="image/png,image/jpeg,image/webp" hidden></label>
+    <div id="fiListo" class="fi-listo" hidden></div>
+</main>
+<script src="formato-logo.js?v=1"></script>
+<script src="formato-inscripcion.js?v=2"></script>
+</body>
+</html>
