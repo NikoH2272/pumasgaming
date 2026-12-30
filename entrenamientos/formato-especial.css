@@ -134,3 +134,7 @@
 .fe-edits canvas[height="1080"] { aspect-ratio: 1; }
 .fe-cruce li .fe-letra { margin-left: auto; min-width: 26px; padding: 2px 6px; text-align: center; border: 1px solid var(--oro); color: var(--oro); }
 .fe-cruce > .fe-btn { margin: 10px; }
+.fe-vips summary { min-height: 40px; display: flex; align-items: center; gap: 10px; cursor: pointer; color: var(--oro); font: 800 17px var(--f-disp); text-transform: uppercase; }
+.fe-vips summary::after { content: "▾"; margin-left: auto; } .fe-vips details[open] summary::after { content: "▴"; }
+.fr-tema section.fe-vips, section.fe-vips { padding: 6px 16px; }
+.fe-vips details[open] { padding-bottom: 10px; }

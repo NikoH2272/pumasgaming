@@ -8,7 +8,7 @@
     const LINK = 'https://pumasgaming.com/entrenamientos/formato-inscripcion.html';
     const L = window.FormatoLogo;
     const ZONAS = [['COL', 'America/Bogota'], ['MX', 'America/Mexico_City'], ['ARG', 'America/Argentina/Buenos_Aires']];
-    let E = null, admin = false, video = null, vista = 'sorteo';
+    let E = null, admin = false, video = null, vista = 'sorteo', vipAbierto = false;
 
     const rpc = async (n, a) => { const { data, error } = await P.db().rpc(n, a); if (error) throw new Error(error.message); return data; };
     const aviso = t => { $('feAviso').textContent = t || ''; };
@@ -233,13 +233,13 @@
         const lista = E.equipos.filter(e => datos[e.id]?.codigo).map(e => ({ nombre: e.nombre, tipo: datos[e.id].vip ? 'VIP' : 'Staff', listo: !!e.letras, link: LINK + '?vip=' + datos[e.id].codigo }));
         const abre = E.cupo.publicar_en ? new Date(E.cupo.publicar_en) : null, p2 = n => String(n).padStart(2, '0');
         const valor = abre ? `${abre.getFullYear()}-${p2(abre.getMonth() + 1)}-${p2(abre.getDate())}T${p2(abre.getHours())}:${p2(abre.getMinutes())}` : '';
-        caja.innerHTML = `<form id="feAbre"><label>Las inscripciones abren a las (vacío = ya)<input id="feAbreHora" type="datetime-local" value="${valor}"></label><button class="fe-btn" type="submit">Guardar hora</button></form>
-            <h2><i class="fa-solid fa-crown"></i> Cupos de staff y VIP</h2>
+        caja.innerHTML = `<details${vipAbierto ? ' open' : ''}><summary><i class="fa-solid fa-crown"></i> Inscripciones, staff y VIP</summary><form id="feAbre"><label>Las inscripciones abren a las (vacío = ya)<input id="feAbreHora" type="datetime-local" value="${valor}"></label><button class="fe-btn" type="submit">Guardar hora</button></form>
             <form id="feVip"><label>Equipos asegurados por staff (uno por línea)<textarea id="feStaffNombres" rows="4" placeholder="Pumas Squad&#10;Team Alpha"></textarea></label>
             <label>Cupos VIP (uno por línea)<textarea id="feVipNombres" rows="4" placeholder="Team Alpha"></textarea></label>
             <button class="fe-btn oro" type="submit">Anotar equipos</button></form>
             ${lista.length ? `<ul>${lista.map(v => `<li><b>${esc(v.nombre)}</b><small>${v.tipo} · ${v.listo ? 'ya cargó logo y datos' : 'falta su logo'}</small><button type="button" class="fe-btn" data-copiar="${esc(v.link)}">Copiar link</button></li>`).join('')}</ul>
-            <button type="button" class="fe-btn" data-copiar="${esc(lista.map(v => v.nombre + ': ' + v.link).join('\n'))}">Copiar todos los links</button>` : ''}`;
+            <button type="button" class="fe-btn" data-copiar="${esc(lista.map(v => v.nombre + ': ' + v.link).join('\n'))}">Copiar todos los links</button>` : ''}</details>`;
+        caja.querySelector('details').ontoggle = e => { vipAbierto = e.target.open; };
     }
     /* Cancelaciones: se fija dónde está cada uno para que el sorteo no se mueva */
     const puestos = () => { const g = grupos(); return Object.fromEntries(T.GRUPOS.map(k => [k, g[k].map(e => e ? e.id : null)])); };
