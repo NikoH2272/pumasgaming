@@ -146,3 +146,4 @@ body .fe-grupo li button.fe-mover.on { outline: 2px solid var(--oro); outline-of
 .fe-envivo{display:flex;align-items:center;gap:8px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
 .fe-envivo::before{content:'';width:10px;height:10px;border-radius:50%;background:#ff4d5a;box-shadow:0 0 10px #ff4d5a}
 .fe-quieto *{animation:none!important}
+@media (max-width: 560px) { .fe-tabla th, .fe-tabla td { padding-left: 5px; padding-right: 5px; font-size: 12px; letter-spacing: 0; } }

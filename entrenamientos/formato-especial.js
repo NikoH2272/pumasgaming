@@ -8,7 +8,7 @@
     const LINK = 'https://pumasgaming.com/entrenamientos/formato-inscripcion.html';
     const L = window.FormatoLogo;
     const ZONAS = [['COL', 'America/Bogota'], ['MX', 'America/Mexico_City'], ['ARG', 'America/Argentina/Buenos_Aires']];
-    let E = null, admin = false, video = null, vista = 'sorteo', vipAbierto = false, origen = null, salaViva = null, vivoDesde = null;
+    let E = null, admin = false, video = null, vista = 'sorteo', vipAbierto = false, origen = null, salaViva = null, vivoDesde = null, tipoTabla = 'general';
 
     const rpc = async (n, a) => { const { data, error } = await P.db().rpc(n, a); if (error) throw new Error(error.message); return data; };
     const aviso = t => { $('feAviso').textContent = t || ''; };
@@ -190,13 +190,27 @@
             }).join('')}${tarjetaFinal(await final(), sesiones, local)}</div>${admin ? '<div class="fe-acciones"><button type="button" class="fe-btn oro" data-guardar-horarios><i class="fa-solid fa-floppy-disk"></i> Guardar horarios y resultados</button></div>' : ''}`;
         },
         async tablas(caja) {
-            const bl = await bloquesVivos(), filas = bl.flatMap(b => b.filas), gr = nombreGrupoDe();
-            if (!filas.length) { caja.innerHTML = vacio('Las tablas aparecen cuando se cargue el resultado del primer bloque.'); return; }
-            const r = T.tabla(equipos(), filas, E.datos.alias);
+            const bl = await bloquesVivos(), filas = bl.flatMap(b => b.filas), gr = nombreGrupoDe(), alias = E.datos.alias || {};
+            const r = T.tabla(equipos(), filas, alias), g = grupos();
+            // nombres mal escritos: los de los resultados y los de la sala en vivo, aunque aún no se sepa qué cruce es
+            const enSala = (salaViva?.equipos || []).map(e => e.nombre), de = T.resolver(equipos(), alias);
+            const sueltos = [...new Set([...r.sueltos, ...(enSala.some(n => de(n)) ? enSala.filter(n => T.norm(n) && !de(n)) : [])])];
+            const opciones = equipos().map(e => `<option value="${e.id}">${esc(e.nombre)}${gr.get(String(e.id)) ? ' · grupo ' + gr.get(String(e.id)) : ''}</option>`).join('');
+            const vinculos = Object.entries(alias).map(([k, id]) => [k, equipos().find(e => String(e.id) === String(id))]).filter(x => x[1]);
+            const enlazar = admin && (sueltos.length || vinculos.length) ? `<div class="fe-sueltos">
+                ${sueltos.length ? `<h3>Nombres que no coinciden: di de quién son</h3>${sueltos.map(n => `<label>${esc(n)}<select data-alias="${esc(T.norm(n))}"><option value="">Es de…</option>${opciones}</select></label>`).join('')}` : ''}
+                ${vinculos.length ? `<details><summary>Nombres enlazados (${vinculos.length})</summary>${vinculos.map(([k, e]) => `<p>${esc(k)} → ${esc(e.nombre)} <button type="button" class="fe-btn" data-quitar-alias="${esc(k)}">Quitar</button></p>`).join('')}</details>` : ''}</div>` : '';
             const ojo = admin ? bl.filter(b => b.deOtroGrupo?.length).map(b => `<p class="fe-nota">Ojo: en ${b.nombre} aparecen equipos de otro grupo (${b.deOtroGrupo.map(esc).join(', ')}). Revisa que el resultado elegido sea el de ese bloque.</p>`).join('') : '';
-            caja.innerHTML = `${chapaVivo(bl)}${ojo}<h2>General</h2>${tablaHTML(r.filas, gr)}
-                <div class="fe-por-grupo">${T.GRUPOS.map(k => `<section><h2>Grupo ${k}</h2>${tablaHTML(r.filas.filter(f => gr.get(String(f.id)) === k))}</section>`).join('')}</div>
-                ${admin && r.sueltos.length ? `<div class="fe-sueltos"><h3>Nombres del resultado que no coinciden con ningún inscrito</h3>${r.sueltos.map(n => `<label>${esc(n)}<select data-alias="${esc(T.norm(n))}"><option value="">Es de…</option>${equipos().map(e => `<option value="${e.id}">${esc(e.nombre)}</option>`).join('')}</select></label>`).join('')}</div>` : ''}`;
+            const cuerpo = {
+                general: () => `<h2>General · ${r.filas.length} equipos</h2>${tablaHTML(r.filas, gr)}`,
+                grupo: () => `<div class="fe-por-grupo">${T.GRUPOS.map(k => `<section><h2>Grupo ${k}</h2>${tablaHTML(r.filas.filter(f => gr.get(String(f.id)) === k))}</section>`).join('')}</div>`,
+                versus: () => `<div class="fe-por-grupo">${bl.map(b => {
+                    const juegan = b.grupos.flatMap(k => g[k]).filter(Boolean);
+                    return `<section><h2>${b.nombre}</h2>${b.filas.length ? '' : '<p class="fe-nota">Todavía sin resultado.</p>'}${tablaHTML(T.tabla(juegan, b.filas, alias).filas, gr)}</section>`;
+                }).join('')}</div>`
+            };
+            caja.innerHTML = `${chapaVivo(bl)}${enlazar}${ojo}<div class="fe-acciones">${[['general', 'General'], ['grupo', 'Por grupo'], ['versus', 'Por versus']].map(([k, n]) =>
+                `<button type="button" class="fe-btn${tipoTabla === k ? ' oro' : ''}" data-tipo-tabla="${k}" aria-pressed="${tipoTabla === k}">${n}</button>`).join('')}</div>${cuerpo[tipoTabla]()}`;
         },
         async destacados(caja) {
             const bl = await bloquesVivos(), todos = new Map();
@@ -402,6 +416,8 @@
                 await cargar(); vista = 'sorteo'; aviso('Bloque borrado.'); await pintar();
             }
             else if (b.dataset.copiar) { await navigator.clipboard.writeText(b.dataset.copiar); aviso('Copiado.'); }
+            else if (b.dataset.tipoTabla) { tipoTabla = b.dataset.tipoTabla; await V.tablas($('feCaja')); }
+            else if (b.dataset.quitarAlias) { const alias = { ...E.datos.alias }; delete alias[b.dataset.quitarAlias]; await guardar({ ...E.datos, alias }, 'Enlace quitado.'); }
             else if (b.dataset.mover) await mover(b);
             else if (b.dataset.zip) await bajarZip(b);
             else if (b.dataset.cambiar) await reemplazar(E.equipos.find(x => String(x.id) === b.dataset.cambiar));
