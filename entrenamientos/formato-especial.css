@@ -131,3 +131,4 @@
 .fe-final { border-color: var(--oro); }
 .fe-campeon { color: var(--oro); font: italic 800 26px var(--f-disp); text-transform: uppercase; }
 .fe-logos .fe-subir { display: inline-flex; justify-content: center; align-items: center; gap: 8px; cursor: pointer; }
+.fe-edits canvas[height="1080"] { aspect-ratio: 1; }

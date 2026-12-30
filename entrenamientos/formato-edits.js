@@ -28,7 +28,9 @@
                 fecha: E.datos.horarios?.[c.k]?.fecha, lados: c.grupos.map(g => ({ g, equipos: delGrupo(g) })) })),
             ...T.GRUPOS.map(g => ({ nombre: 'Grupo ' + g, tipo: 'grupo', listo: delGrupo(g).length > 0, equipos: delGrupo(g) }))
         ];
-        return [...antes, ...deFinal,
+        // foto de perfil 1:1 de cada grupo de WhatsApp (salen aunque el grupo aún no tenga equipos)
+        const perfiles = T.GRUPOS.map(g => ({ nombre: 'Perfil grupo ' + g, tipo: 'perfil', listo: true, grupo: g }));
+        return [...perfiles, ...antes, ...deFinal,
             { nombre: 'Campeón', tipo: 'campeon', listo: completo && general.length > 0, e: general[0] },
             { nombre: 'Podio', tipo: 'podio', listo: general.length > 2, top: general.slice(0, 3) },
             { nombre: 'Tabla general', tipo: 'tabla', listo: general.length > 0, filas: general },
@@ -66,6 +68,17 @@
         const num = v => Math.round(v || 0).toLocaleString('es');
 
         S.fondo(c, 2400);
+        if (x.tipo === 'perfil') {                                    // WhatsApp la recorta en círculo: todo va al centro
+            c.strokeStyle = S.ORO; c.lineWidth = 18; c.beginPath(); c.arc(W / 2, W / 2, 506, 0, Math.PI * 2); c.stroke();
+            c.lineWidth = 3; c.beginPath(); c.arc(W / 2, W / 2, 478, 0, Math.PI * 2); c.stroke();
+            const sello = await S.cargarImagen('../imagenes/LOGO%20PUMAS%20WEB.png');
+            if (sello) { const k = Math.min(230 / sello.img.width, 190 / sello.img.height); c.drawImage(sello.img, W / 2 - sello.img.width * k / 2, 185 - sello.img.height * k / 2, sello.img.width * k, sello.img.height * k); }
+            texto('GRUPO', W / 2, 340, 110, '#FFFFFF', 560);
+            c.save(); c.shadowColor = S.ORO; c.shadowBlur = 60; texto(x.grupo, W / 2, 605, 500, S.ORO, 640); c.restore();
+            placa(200, 815, W - 400, 80, S.ORO); texto('FORMATO ESPECIAL', W / 2, 857, 52, '#07100b', W - 470);
+            texto('PUMAS GAMING', W / 2, 945, 40, S.ORO, 420);
+            return;
+        }
         texto(x.titulo.toUpperCase(), W / 2, 66, 46, S.ORO, W - 260);
         texto(x.nombre.toUpperCase(), W / 2, 168, 130, '#F2F2F2', W - 100);
 
