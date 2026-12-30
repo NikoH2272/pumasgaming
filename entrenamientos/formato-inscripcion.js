@@ -9,9 +9,6 @@
     const aviso = (t, ok) => { const a = $('fiAviso'); a.textContent = t || ''; a.className = ok ? 'ok' : ''; };
 
     $('fiPais').innerHTML = '<option value="">Elige el país…</option>' + PAISES.map(p => `<option>${p}</option>`).join('');
-    const opciones = '<option value="">—</option>' + Array.from({ length: 26 }, (_, i) => `<option>${String.fromCharCode(65 + i)}</option>`).join('');
-    $('fiL1').innerHTML = opciones; $('fiL2').innerHTML = opciones;
-    $('fiTodas').addEventListener('change', e => { $('fiL1').disabled = $('fiL2').disabled = e.target.checked; });
 
     $('fiLogo').addEventListener('change', async e => {
         const f = e.target.files[0], vista = $('fiVista'), nota = $('fiFondo');
@@ -73,14 +70,14 @@
     $('fiForm').addEventListener('submit', async e => {
         e.preventDefault();
         const equipo = $('fiEquipo').value.trim().replace(/\s+/g, ' '), tel = ($('fiIndicativo').value + $('fiTel').value).replace(/[^\d+]/g, '');
-        const todas = $('fiTodas').checked, a = $('fiL1').value, b = $('fiL2').value, archivo = $('fiLogo').files[0];
-        if (!todas && (!a || !b || a === b)) return aviso('Elige 2 letras distintas o marca «Tenemos todas».');
+        const letras = window.FormatoLetras.valor(), archivo = $('fiLogo').files[0];
+        if (letras !== '*' && letras.length !== 2) return aviso('Marca 2 letras de tu equipo o «Tenemos todas».');
         if (!archivo) return aviso('El logo es obligatorio.');
         const boton = $('fiEnviar'); boton.disabled = true; aviso('Inscribiendo…');
-        const { data, error } = vip ? await P.db().rpc('formato_especial_vip_completar', { p_codigo: codigo, p_telefono: tel, p_instagram: $('fiInsta').value.trim(), p_pais: $('fiPais').value, p_letras: todas ? '*' : [a, b].sort().join('') })
+        const { data, error } = vip ? await P.db().rpc('formato_especial_vip_completar', { p_codigo: codigo, p_telefono: tel, p_instagram: $('fiInsta').value.trim(), p_pais: $('fiPais').value, p_letras: letras })
             : await P.db().rpc('formato_especial_inscribir', {
             p_cupo: cupo.id, p_equipo: equipo, p_telefono: tel, p_instagram: $('fiInsta').value.trim(), p_pais: $('fiPais').value,
-            p_letras: todas ? '*' : [a, b].sort().join(''), p_captcha: captcha || null, p_trampa: $('fiWeb').value });
+            p_letras: letras, p_captcha: captcha || null, p_trampa: $('fiWeb').value });
         if (error) {
             boton.disabled = false; aviso(error.message);
             if (widget !== null) { captcha = ''; window.turnstile.reset(widget); }

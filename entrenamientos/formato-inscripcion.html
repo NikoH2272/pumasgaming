@@ -43,10 +43,7 @@
             <label>Instagram del equipo<input id="fiInsta" required maxlength="80" placeholder="@tuequipo" autocapitalize="off"></label>
         </div>
         <label>País del equipo<select id="fiPais" required></select></label>
-        <fieldset><legend>Letras de tu logo en el juego</legend>
-            <div class="fi-letras"><select id="fiL1" aria-label="Primera letra"></select><select id="fiL2" aria-label="Segunda letra"></select>
-            <label class="fi-check"><input type="checkbox" id="fiTodas"> Tenemos todas</label></div>
-        </fieldset>
+        <div class="fi-letras-caja"><p>Letras de tu logo en el juego</p><div id="fiLetras"></div></div>
         <label>Logo del equipo (obligatorio, mejor PNG sin fondo)<input id="fiLogo" type="file" accept="image/png,image/jpeg,image/webp" required></label>
         <div class="fi-vista" id="fiVista"></div><p class="fi-nota" id="fiFondo"></p>
         <label class="fi-trampa" aria-hidden="true">No llenar<input id="fiWeb" tabindex="-1" autocomplete="off"></label>
@@ -58,6 +55,7 @@
     <div id="fiListo" class="fi-listo" hidden></div>
 </main>
 <script src="formato-logo.js?v=2"></script>
-<script src="formato-inscripcion.js?v=3"></script>
+<script src="formato-letras.js?v=1"></script>
+<script src="formato-inscripcion.js?v=4"></script>
 </body>
 </html>
