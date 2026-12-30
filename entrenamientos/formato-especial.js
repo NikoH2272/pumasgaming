@@ -161,7 +161,6 @@
                 <div class="fe-acciones"><button type="button" class="fe-btn" data-copiar="${LINK}"><i class="fa-solid fa-link"></i> Copiar link de inscripción</button>
                 <button type="button" class="fe-btn" data-exportar><i class="fa-solid fa-file-export"></i> Datos para Producción (CSV)</button>
                 <a class="fe-btn" href="https://proyectn.com/portales/crazypumas/logos.html" target="_blank" rel="noopener"><i class="fa-solid fa-image"></i> Logos OBS</a></div>
-                <form class="fe-vip" id="feVip"><label>Anotar cupo VIP<input id="feVipNombre" maxlength="40" placeholder="Nombre del equipo" required></label><button class="fe-btn oro" type="submit"><i class="fa-solid fa-crown"></i> Reservar y copiar link</button></form>
                 <div class="fe-logos">${equipos().map(e => `<article class="${logoUrl(e.nombre) ? '' : 'sin'}"><div class="fe-muestra">${logo(e.nombre, true)}</div>
                     <h3>${esc(e.nombre)}</h3><small data-fondo="${e.id}">${logoUrl(e.nombre) ? 'Revisando fondo…' : 'Falta el logo'}</small>
                     <ul><li>Letras <b>${e.letras === '*' ? 'Todas' : esc(e.letras || '—')}</b></li><li>${esc(e.pais || 'Sin país')}</li>
@@ -177,10 +176,38 @@
         }
     };
 
+    /* Staff y VIP: igual que en Cupos (uno por línea). Cada equipo recibe su link para subir logo y datos. */
+    async function pintarVip() {
+        const caja = $('feVipCaja');
+        if (!caja) return;
+        caja.hidden = !(admin && E.cupo);
+        if (caja.hidden) return;
+        const datos = await rpc('formato_especial_contactos', { p_token: P.sesion()?.token, p_cupo: E.cupo.id }).catch(() => ({}));
+        const lista = E.equipos.filter(e => datos[e.id]?.codigo).map(e => ({ nombre: e.nombre, tipo: datos[e.id].vip ? 'VIP' : 'Staff', listo: !!e.letras, link: LINK + '?vip=' + datos[e.id].codigo }));
+        caja.innerHTML = `<h2><i class="fa-solid fa-crown"></i> Cupos de staff y VIP</h2>
+            <form id="feVip"><label>Equipos asegurados por staff (uno por línea)<textarea id="feStaffNombres" rows="4" placeholder="Pumas Squad&#10;Team Alpha"></textarea></label>
+            <label>Cupos VIP (uno por línea)<textarea id="feVipNombres" rows="4" placeholder="Team Alpha"></textarea></label>
+            <button class="fe-btn oro" type="submit">Anotar equipos</button></form>
+            ${lista.length ? `<ul>${lista.map(v => `<li><b>${esc(v.nombre)}</b><small>${v.tipo} · ${v.listo ? 'ya cargó logo y datos' : 'falta su logo'}</small><button type="button" class="fe-btn" data-copiar="${esc(v.link)}">Copiar link</button></li>`).join('')}</ul>
+            <button type="button" class="fe-btn" data-copiar="${esc(lista.map(v => v.nombre + ': ' + v.link).join('\n'))}">Copiar todos los links</button>` : ''}`;
+    }
+    async function anotar(staff, vip) {
+        const lineas = t => t.split('\n').map(x => x.trim()).filter(Boolean), fallos = [];
+        const todos = [...lineas(staff).map(n => [n, false]), ...lineas(vip).map(n => [n, true])];
+        if (!todos.length) return aviso('Escribe al menos un equipo.');
+        for (const [nombre, esVip] of todos) {
+            try { await rpc('formato_especial_vip', { p_token: P.sesion()?.token, p_cupo: E.cupo.id, p_equipo: nombre, p_vip: esVip }); }
+            catch (e) { fallos.push(`${nombre}: ${e.message}`); }
+        }
+        await cargar(); await pintar();
+        aviso(`Equipos anotados: ${todos.length - fallos.length}.${fallos.length ? ' No entraron: ' + fallos.join(' · ') : ''}`);
+    }
+
     async function pintar() {
         const caja = $('feCaja');
+        pintarVip();
         if (!E.cupo) {
-            caja.innerHTML = admin ? `<form class="fe-crear" id="feCrear"><h2>Crear el bloque</h2><p class="fe-nota">21 equipos, sin hora. Los horarios se ponen por cruce.</p><label>Título<input id="feNuevoTitulo" maxlength="90" value="Formato Especial" required></label><label>Link del grupo de WhatsApp<input id="feNuevoLink" type="url" placeholder="https://chat.whatsapp.com/..."></label><button class="fe-btn oro" type="submit">Abrir inscripciones</button></form>` : vacio('Pronto abrimos el Formato Especial.');
+            caja.innerHTML = admin ? `<form class="fe-crear" id="feCrear"><h2>Crear el bloque</h2><p class="fe-nota">21 equipos, sin hora. Los horarios se ponen por cruce.</p><label>Título<input id="feNuevoTitulo" maxlength="90" value="Formato Especial" required></label><label>Link del grupo de WhatsApp<input id="feNuevoLink" type="url" placeholder="https://chat.whatsapp.com/..."></label><label>Equipos asegurados por staff (uno por línea)<textarea id="feNuevoStaff" rows="4" placeholder="Pumas Squad&#10;Team Alpha"></textarea></label><label>Cupos VIP (uno por línea)<textarea id="feNuevoVip" rows="4" placeholder="Team Alpha"></textarea></label><button class="fe-btn oro" type="submit">Abrir inscripciones</button></form>` : vacio('Pronto abrimos el Formato Especial.');
             $('feTitulo').textContent = 'Formato Especial'; return;
         }
         $('feTitulo').textContent = E.cupo.titulo;
@@ -252,20 +279,18 @@
     document.addEventListener('submit', async ev => {
         if (ev.target.id === 'feVip') {
             ev.preventDefault();
-            try {
-                const r = await rpc('formato_especial_vip', { p_token: P.sesion()?.token, p_cupo: E.cupo.id, p_equipo: $('feVipNombre').value });
-                const link = LINK + '?vip=' + r.codigo;
-                await cargar(); await pintar();
-                try { await navigator.clipboard.writeText(link); aviso('Cupo VIP reservado. Link copiado: mándaselo al equipo.'); }
-                catch { window.prompt('Cupo VIP reservado. Copia el link:', link); }
-            } catch (e) { aviso(e.message); }
+            const boton = ev.target.querySelector('button'); boton.disabled = true;
+            try { await anotar($('feStaffNombres').value, $('feVipNombres').value); } catch (e) { aviso(e.message); }
+            boton.disabled = false;
             return;
         }
         if (ev.target.id !== 'feCrear') return;
         ev.preventDefault();
         try {
+            const staff = $('feNuevoStaff').value, vips = $('feNuevoVip').value;
             await rpc('formato_especial_crear', { p_token: P.sesion()?.token, p_titulo: $('feNuevoTitulo').value, p_link: $('feNuevoLink').value });
             await cargar(); aviso('Inscripciones abiertas.'); await pintar();
+            if ((staff + vips).trim()) await anotar(staff, vips);
         } catch (e) { aviso(e.message); }
     });
     document.addEventListener('change', async ev => {
