@@ -135,8 +135,8 @@
 
     /* ---------------- Vistas ---------------- */
     const vacio = t => `<p class="fe-vacio">${t}</p>`;
-    const tablaHTML = (filas, conGrupo) => `<div class="fe-scroll"><table class="fe-tabla"><thead><tr><th>#</th><th>Equipo</th>${conGrupo ? '<th>Grupo</th>' : ''}<th>Salas</th><th>Booyah</th><th>Kills</th><th>Puntos</th></tr></thead><tbody>${filas.map((f, i) =>
-        `<tr style="animation-delay:${Math.min(i, 20) * 25}ms"><td>${i + 1}</td><td>${eq(f.nombre)}</td>${conGrupo ? `<td>${conGrupo.get(String(f.id)) || '—'}</td>` : ''}<td>${f.salas}</td><td>${f.booyahs}</td><td>${f.kills}</td><td><b>${f.puntos}</b></td></tr>`).join('')}</tbody></table></div>`;
+    const tablaHTML = (filas, conGrupo) => `<div class="fe-scroll"><table class="fe-tabla"><thead><tr><th>#</th><th>Equipo</th>${conGrupo ? '<th class="fe-gr">Grupo</th>' : ''}<th>Salas</th><th>Booyah</th><th>Kills</th><th>Puntos</th></tr></thead><tbody>${filas.map((f, i) =>
+        `<tr style="animation-delay:${Math.min(i, 20) * 25}ms"><td>${i + 1}</td><td>${eq(f.nombre)}</td>${conGrupo ? `<td class="fe-gr">${conGrupo.get(String(f.id)) || '—'}</td>` : ''}<td>${f.salas}</td><td>${f.booyahs}</td><td>${f.kills}</td><td><b>${f.puntos}</b></td></tr>`).join('')}</tbody></table></div>`;
 
     const V = {
         async obs(caja) {

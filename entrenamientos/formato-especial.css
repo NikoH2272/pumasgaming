@@ -147,3 +147,7 @@ body .fe-grupo li button.fe-mover.on { outline: 2px solid var(--oro); outline-of
 .fe-envivo::before{content:'';width:10px;height:10px;border-radius:50%;background:#ff4d5a;box-shadow:0 0 10px #ff4d5a}
 .fe-quieto *{animation:none!important}
 @media (max-width: 560px) { .fe-tabla th, .fe-tabla td { padding-left: 5px; padding-right: 5px; font-size: 12px; letter-spacing: 0; } }
+/* cada tabla a todo el ancho: en columnas se recortaba */
+.fe-por-grupo { grid-template-columns: minmax(0, 1fr); }
+.fe-pagina .fe-por-grupo > section { margin: 0; padding: 0; width: 100%; max-width: none; min-width: 0; }
+@media (max-width: 560px) { .fe-tabla .fe-gr { display: none; } .fe-tabla .fe-eq { gap: 6px; } .fe-tabla .fe-eq > span { max-width: 38vw; } }
