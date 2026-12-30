@@ -151,3 +151,8 @@ body .fe-grupo li button.fe-mover.on { outline: 2px solid var(--oro); outline-of
 .fe-por-grupo { grid-template-columns: minmax(0, 1fr); }
 .fe-pagina .fe-por-grupo > section { margin: 0; padding: 0; width: 100%; max-width: none; min-width: 0; }
 @media (max-width: 560px) { .fe-tabla .fe-gr { display: none; } .fe-tabla .fe-eq { gap: 6px; } .fe-tabla .fe-eq > span { max-width: 38vw; } }
+.fe-mov { display: block; font-style: normal; font-size: 11px; font-weight: 800; color: var(--gris-c); }
+.fe-mov.sube { color: #3ddc84; } .fe-mov.baja { color: #ff5c66; }
+.fe-vida { display: flex; align-items: center; gap: 3px; margin-top: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #3ddc84; }
+.fe-vida i { width: 7px; height: 11px; border-radius: 2px; background: rgba(255,255,255,.18); } .fe-vida i.on { background: #3ddc84; }
+.fe-vida.fuera { color: #ff5c66; }
