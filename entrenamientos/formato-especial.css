@@ -130,3 +130,4 @@
 .fe-wrap textarea { width: 100%; box-sizing: border-box; padding: 10px; background: var(--s2); color: var(--piel); border: 1px solid var(--linea); font: inherit; }
 .fe-final { border-color: var(--oro); }
 .fe-campeon { color: var(--oro); font: italic 800 26px var(--f-disp); text-transform: uppercase; }
+.fe-logos .fe-subir { display: inline-flex; justify-content: center; align-items: center; gap: 8px; cursor: pointer; }

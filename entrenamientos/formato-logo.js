@@ -34,9 +34,9 @@
         return new Promise(r => l.toBlob(r, 'image/webp', .9));
     }
 
-    async function subir(db, datos, archivo) {
+    async function subir(db, datos, archivo, funcion) {
         const imagen = await reducir(archivo);
-        const { data, error } = await db.rpc('cupo_logo_autorizar', datos);
+        const { data, error } = await db.rpc(funcion || 'cupo_logo_autorizar', datos);
         if (error) throw new Error(error.message);
         const r = await fetch('https://proyectn.com/api/logos-obs?ticket=' + encodeURIComponent(data.ticket), { method: 'POST', headers: { 'Content-Type': imagen.type }, body: imagen });
         const cuerpo = await r.json().catch(() => ({}));

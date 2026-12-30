@@ -196,6 +196,7 @@
                     ${e.instagram ? `<li><a href="https://instagram.com/${esc(e.instagram)}" target="_blank" rel="noopener">@${esc(e.instagram)}</a></li>` : ''}
                     ${tel[e.id]?.tel ? `<li><a href="https://wa.me/${esc(String(tel[e.id].tel).replace(/\D/g, ''))}" target="_blank" rel="noopener">${esc(tel[e.id].tel)}</a></li>` : ''}</ul>
                     ${tel[e.id]?.codigo ? `<button type="button" class="fe-btn oro" data-copiar="${LINK}?vip=${esc(tel[e.id].codigo)}"><i class="fa-solid fa-crown"></i> Copiar link VIP</button>` : ''}
+                    <label class="fe-btn oro fe-subir"><i class="fa-solid fa-upload"></i> ${logoUrl(e.nombre) ? 'Cambiar logo' : 'Subir logo'}<input type="file" data-subir="${e.id}" accept="image/png,image/jpeg,image/webp" hidden></label>
                     <button type="button" class="fe-btn" data-otro="${e.id}" ${logoUrl(e.nombre) ? '' : 'disabled'}>Pedir otro logo</button>
                     <button type="button" class="fe-btn rojo" data-liberar="${e.id}">Liberar cupo</button></article>`).join('') || vacio('Aún no hay inscritos.')}</div>`;
             equipos().filter(e => logoUrl(e.nombre)).forEach(async e => {
@@ -340,6 +341,17 @@
         } catch (e) { aviso(e.message); }
     });
     document.addEventListener('change', async ev => {
+        const subida = ev.target.closest('input[data-subir]');        // el staff pone o cambia el logo de un equipo
+        if (subida) {
+            const e = E.equipos.find(x => String(x.id) === subida.dataset.subir), archivo = subida.files[0];
+            if (!e || !archivo) return;
+            aviso(`Subiendo el logo de ${e.nombre}…`);
+            try {
+                await L.subir(P.db(), { p_token: P.sesion()?.token, p_portal: 'entrenamientos', p_equipo: e.nombre }, archivo, 'admin_logo_autorizar');
+                await cargar(E.cupo.id); await pintar(); aviso(`Logo de ${e.nombre} actualizado.`);
+            } catch (err) { aviso(err.message); }
+            return;
+        }
         const t = ev.target;
         try {
             if (t.id === 'feCupo') { await cargar(+t.value); await pintar(); }
