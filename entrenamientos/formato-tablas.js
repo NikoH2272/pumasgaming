@@ -32,6 +32,26 @@
         return { grupos, orden: l.map(e => e.id) };
     }
 
+    /* Una letra por equipo sin repetirlas entre los que juegan juntos. Cada uno solo puede usar las suyas
+       ('*' = todas). prefiere: {id: letra} para que repita la misma letra en sus otras partidas.
+       Devuelve {id: letra}; quien no alcanza letra (las suyas ya están tomadas) no aparece. */
+    function letras(equipos, prefiere) {
+        const opciones = e => {
+            const l = e.letras === '*' ? [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'] : [...String(e.letras || '')];
+            const p = prefiere?.[e.id];
+            return p && l.includes(p) ? [p, ...l.filter(x => x !== p)] : l;
+        };
+        const duenos = new Map();
+        const ubicar = (e, vistas) => opciones(e).some(l => {
+            if (vistas.has(l)) return false;
+            vistas.add(l);
+            if (duenos.has(l) && !ubicar(duenos.get(l), vistas)) return false;
+            duenos.set(l, e); return true;
+        });
+        equipos.slice().sort((a, b) => opciones(a).length - opciones(b).length).forEach(e => ubicar(e, new Set()));
+        return Object.fromEntries([...duenos].map(([l, e]) => [e.id, l]));
+    }
+
     /* A qué inscrito corresponde un nombre del resultado: escrito igual, vinculado a mano (alias) o parecido
        sin ambigüedad. Si dos inscritos se parecen («A-B» y «AB») no se adivina: queda suelto. */
     function resolver(equipos, alias) {
@@ -80,6 +100,6 @@
         return null;
     }
 
-    const api = { GRUPOS, CRUCES, norm, repartir, sortear, resolver, sinRepetir, tabla, ordenar, booyahOro };
+    const api = { GRUPOS, CRUCES, norm, repartir, sortear, resolver, sinRepetir, tabla, ordenar, booyahOro, letras };
     if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.FormatoTablas = api;
 })(typeof window !== 'undefined' ? window : globalThis);

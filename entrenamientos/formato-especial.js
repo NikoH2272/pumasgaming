@@ -130,18 +130,20 @@
             });
         },
         async horarios(caja) {
-            const h = E.datos.horarios || {}, g = grupos();
+            const h = E.datos.horarios || {};
             let sesiones = [];
             if (admin) {
                 const r = await P.db().from('entrenamientos_sesiones').select('id,titulo,fecha').order('fecha', { ascending: false }).limit(30);
                 sesiones = r.data || [];
             }
             const local = iso => { if (!iso) return ''; const d = new Date(iso); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
-            caja.innerHTML = `<div class="fe-cruces">${T.CRUCES.map(c => {
+            const lista = cruces();
+            caja.innerHTML = `${admin ? `<div class="fe-acciones"><button type="button" class="fe-btn oro" data-copiar="${esc(textoTodo(lista))}"><i class="fa-solid fa-copy"></i> Copiar texto de todo</button></div>` : ''}<div class="fe-cruces">${lista.map(c => {
                 const x = h[c.k] || {};
                 return `<article class="fe-cruce"><h3>${c.nombre}</h3>
                     <div class="fe-horas">${x.fecha ? `<small>${esc(new Intl.DateTimeFormat('es', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(x.fecha)))}</small>${horas(x.fecha)}` : '<small>Horario por confirmar</small>'}</div>
-                    <ul>${c.grupos.flatMap(k => g[k]).filter(Boolean).map(e => `<li>${eq(e.nombre)}</li>`).join('')}</ul>
+                    <ul>${c.lados.flatMap(l => l.equipos).map(e => `<li>${eq(e.nombre)}<b class="fe-letra" title="Letra que usa">${esc(c.letra[e.id] || '?')}</b></li>`).join('')}</ul>
+                    ${admin ? `<button type="button" class="fe-btn" data-copiar="${esc(textoTodo([c]))}"><i class="fa-solid fa-copy"></i> Copiar texto</button>` : ''}
                     ${admin ? `<label>Fecha y hora (tu hora)<input type="datetime-local" data-fecha="${c.k}" value="${local(x.fecha)}"></label>
                         <label>Resultado de este bloque<select data-sesion="${c.k}"><option value="">Sin cargar</option>${sesiones.map(s => `<option value="${esc(s.id)}"${s.id === x.sesion ? ' selected' : ''}>${esc(s.titulo)} · ${esc(new Date(s.fecha).toLocaleString('es', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }))}</option>`).join('')}</select></label>` : ''}
                 </article>`;
@@ -198,13 +200,27 @@
                     ${tel[e.id]?.codigo ? `<button type="button" class="fe-btn oro" data-copiar="${LINK}?vip=${esc(tel[e.id].codigo)}"><i class="fa-solid fa-crown"></i> Copiar link VIP</button>` : ''}
                     <label class="fe-btn oro fe-subir"><i class="fa-solid fa-upload"></i> ${logoUrl(e.nombre) ? 'Cambiar logo' : 'Subir logo'}<input type="file" data-subir="${e.id}" accept="image/png,image/jpeg,image/webp" hidden></label>
                     <button type="button" class="fe-btn" data-otro="${e.id}" ${logoUrl(e.nombre) ? '' : 'disabled'}>Pedir otro logo</button>
-                    <button type="button" class="fe-btn rojo" data-liberar="${e.id}">Liberar cupo</button></article>`).join('') || vacio('Aún no hay inscritos.')}</div>`;
+                    <button type="button" class="fe-btn" data-cambiar="${e.id}"><i class="fa-solid fa-right-left"></i> Reemplazar</button>
+                    <button type="button" class="fe-btn rojo" data-liberar="${e.id}">Cancelar cupo</button></article>`).join('') || vacio('Aún no hay inscritos.')}</div>`;
             equipos().filter(e => logoUrl(e.nombre)).forEach(async e => {
                 const con = await L.tieneFondo(logoUrl(e.nombre)), n = caja.querySelector(`[data-fondo="${e.id}"]`);
                 if (n) { n.textContent = con === null ? 'No se pudo revisar el fondo' : con ? 'Tiene fondo' : 'Sin fondo'; n.className = con ? 'mal' : 'bien'; }
             });
         }
     };
+
+    /* Texto listo para pegar en WhatsApp: horario, grupos y la letra que usa cada equipo en esa partida */
+    function cruces() {
+        const g = grupos(), general = T.letras(equipos());
+        return T.CRUCES.map(c => ({ ...c, lados: c.grupos.map(k => ({ g: k, equipos: g[k].filter(Boolean) })), letra: T.letras(c.grupos.flatMap(k => g[k]).filter(Boolean), general) }));
+    }
+    function textoCruce(c) {
+        const x = E.datos.horarios?.[c.k];
+        const cuando = x?.fecha ? `📅 ${new Intl.DateTimeFormat('es', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(x.fecha))}\n🕐 `
+            + ZONAS.map(([l, z]) => `${l} ${new Intl.DateTimeFormat('es', { timeZone: z, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(x.fecha))}`).join(' · ') : '🕐 Horario por confirmar';
+        return `*MATCH DAY ${c.nombre}*\n${cuando}\n\n` + c.lados.map(l => `*GRUPO ${l.g}*\n` + (l.equipos.map((e, i) => `${i + 1}. ${e.nombre} → ${c.letra[e.id] ? 'Letra *' + c.letra[e.id] + '*' : 'letra por confirmar'}`).join('\n') || 'Sin equipos')).join('\n\n');
+    }
+    const textoTodo = lista => `*${E.cupo.titulo.toUpperCase()}*\n\n${lista.map(textoCruce).join('\n\n➖➖➖➖➖\n\n')}\n\n⚠️ Cada equipo usa la letra indicada.`;
 
     const isoDe = v => v ? new Date(v).toISOString() : null;
     /* Staff y VIP: igual que en Cupos (uno por línea). Cada equipo recibe su link para subir logo y datos. */
@@ -224,6 +240,31 @@
             <button class="fe-btn oro" type="submit">Anotar equipos</button></form>
             ${lista.length ? `<ul>${lista.map(v => `<li><b>${esc(v.nombre)}</b><small>${v.tipo} · ${v.listo ? 'ya cargó logo y datos' : 'falta su logo'}</small><button type="button" class="fe-btn" data-copiar="${esc(v.link)}">Copiar link</button></li>`).join('')}</ul>
             <button type="button" class="fe-btn" data-copiar="${esc(lista.map(v => v.nombre + ': ' + v.link).join('\n'))}">Copiar todos los links</button>` : ''}`;
+    }
+    /* Cancelaciones: se fija dónde está cada uno para que el sorteo no se mueva */
+    const puestos = () => { const g = grupos(); return Object.fromEntries(T.GRUPOS.map(k => [k, g[k].map(e => e ? e.id : null)])); };
+    async function reemplazar(sale) {
+        const nombre = (prompt(`«${sale.nombre}» cancela. ¿Qué equipo entra? Toma su mismo grupo y puesto.`) || '').trim().replace(/\s+/g, ' ');
+        if (!nombre) return;
+        if (nombre.length < 2 || nombre.length > 40) return aviso('El nombre debe tener de 2 a 40 letras.');
+        if (equipos().some(x => T.norm(x.nombre) === T.norm(nombre))) return aviso('Ese equipo ya está en el bloque.');
+        const fijos = puestos(), orden = E.datos.sorteo?.orden;
+        await rpc('formato_especial_liberar', { p_token: P.sesion()?.token, p_registro: sale.id });
+        let link = '';
+        try {
+            const r = await rpc('formato_especial_vip', { p_token: P.sesion()?.token, p_cupo: E.cupo.id, p_equipo: nombre, p_vip: false });
+            link = LINK + '?vip=' + r.codigo;
+        } catch (e) {
+            await cargar(E.cupo.id); await guardar({ ...E.datos, grupos: fijos });
+            return aviso(`«${sale.nombre}» salió, pero «${nombre}» no entró: ${e.message}. El puesto quedó libre.`);
+        }
+        await cargar(E.cupo.id);
+        const entra = E.equipos.find(x => T.norm(x.nombre) === T.norm(nombre));
+        const cambia = id => String(id) === String(sale.id) && entra ? entra.id : id;
+        const datos = { ...E.datos, grupos: Object.fromEntries(T.GRUPOS.map(k => [k, fijos[k].map(cambia)])) };
+        if (orden) datos.sorteo = { ...E.datos.sorteo, orden: orden.map(cambia) };
+        await guardar(datos, `Entró «${nombre}» en el puesto de «${sale.nombre}». Mándale su link para que suba logo y datos.`);
+        prompt('Link de ' + nombre + ' (cópialo):', link);
     }
     async function anotar(staff, vip) {
         const lineas = t => t.split('\n').map(x => x.trim()).filter(Boolean), fallos = [];
@@ -299,15 +340,18 @@
                 await rpc('formato_especial_borrar', { p_token: P.sesion()?.token, p_cupo: E.cupo.id });
                 await cargar(); vista = 'sorteo'; aviso('Bloque borrado.'); await pintar();
             }
-            else if (b.dataset.copiar) { await navigator.clipboard.writeText(b.dataset.copiar); aviso('Link copiado.'); }
+            else if (b.dataset.copiar) { await navigator.clipboard.writeText(b.dataset.copiar); aviso('Copiado.'); }
+            else if (b.dataset.cambiar) await reemplazar(E.equipos.find(x => String(x.id) === b.dataset.cambiar));
             else if (b.dataset.otro || b.dataset.liberar) {
                 const e = E.equipos.find(x => String(x.id) === (b.dataset.otro || b.dataset.liberar));
                 if (b.dataset.otro) {
                     if (!confirm(`¿Quitar el logo de «${e.nombre}» para que suba otro?`)) return;
                     await rpc('admin_logos_obs_borrar', { p_token: P.sesion()?.token, p_portal: 'entrenamientos', p_nombre: e.nombre });
                 } else {
-                    if (!confirm(`¿Sacar a «${e.nombre}» y liberar su cupo? No se puede deshacer.`)) return;
+                    if (!confirm(`¿Cancelar el cupo de «${e.nombre}»? Su puesto queda libre y los demás no se mueven. No se puede deshacer.`)) return;
+                    const fijos = puestos();
                     await rpc('formato_especial_liberar', { p_token: P.sesion()?.token, p_registro: e.id });
+                    await guardar({ ...E.datos, grupos: fijos });
                 }
                 await cargar(E.cupo.id); aviso(b.dataset.otro ? 'Logo quitado. Mándale el link «Sube tu logo».' : 'Cupo liberado.'); await pintar();
             }
