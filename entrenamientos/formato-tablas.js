@@ -100,6 +100,34 @@
         return null;
     }
 
-    const api = { GRUPOS, CRUCES, norm, repartir, sortear, resolver, sinRepetir, tabla, ordenar, booyahOro, letras };
+    /* Salas en vivo → lo mismo que un resultado guardado, para el cruce que se esté jugando.
+       El cruce es el que más equipos inscritos tiene en la sala (mínimo 5); si hay empate no se adivina. */
+    function vivo(datos, equipos, grupos, alias) {
+        if (!datos?.equipos?.length) return null;
+        const de = resolver(equipos, alias), hay = new Set(datos.equipos.map(e => de(e.nombre)?.id).filter(x => x != null).map(String));
+        const [a, b] = CRUCES.map(c => ({ k: c.k, n: c.grupos.flatMap(g => grupos[g]).filter(e => e && hay.has(String(e.id))).length })).sort((x, y) => y.n - x.n);
+        if (a.n < 5 || a.n === b.n) return null;
+        const nombre = n => de(n)?.nombre || n, salas = (datos.salas || []).length;
+        const filas = datos.equipos.flatMap(e => {
+            let kills = e.bajas || 0;          // el envío en vivo trae las kills sumadas: van en su primera sala
+            return (e.por || []).map((pts, i) => {
+                if (pts == null) return null;
+                const f = { equipo_nombre: nombre(e.nombre), numero_sala: i + 1, total_score: pts, kill_score: kills, es_booyah: !!e.tops?.[i] };
+                kills = 0; return f;
+            }).filter(Boolean);
+        });
+        const jugadores = (datos.jugadores?.length ? datos.jugadores : datos.mvp || []).filter(j => de(j.equipo))
+            .map(j => ({ jugador: j.nombre, equipo: nombre(j.equipo), kills: j.k || 0, dano: j.dano || 0, headshots: 0, salas: j.salas || 0 }))
+            .sort((x, y) => y.kills - x.kills || y.dano - x.dano);
+        // escuadra destacada: la más constante (buen promedio por sala y poca variación)
+        const [mejor] = datos.equipos.filter(e => de(e.nombre)).map(e => {
+            const p = (e.por || []).filter(x => x != null), m = p.reduce((s, x) => s + x, 0) / (p.length || 1);
+            const desv = Math.sqrt(p.reduce((s, x) => s + (x - m) ** 2, 0) / (p.length || 1));
+            return { nombre: nombre(e.nombre), salas: p.length, puntaje: m * (0.5 + 0.5 * (m > 0 ? Math.max(0, 1 - desv / m) : 0)) };
+        }).filter(e => e.salas >= Math.max(1, Math.ceil(salas / 2))).sort((x, y) => y.puntaje - x.puntaje);
+        return { k: a.k, salas, filas, jugadores, escuadra: mejor ? { nombre: mejor.nombre } : null };
+    }
+
+    const api = { GRUPOS, CRUCES, norm, repartir, sortear, resolver, sinRepetir, tabla, ordenar, booyahOro, letras, vivo };
     if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.FormatoTablas = api;
 })(typeof window !== 'undefined' ? window : globalThis);

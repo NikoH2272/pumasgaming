@@ -8,7 +8,7 @@
     const LINK = 'https://pumasgaming.com/entrenamientos/formato-inscripcion.html';
     const L = window.FormatoLogo;
     const ZONAS = [['COL', 'America/Bogota'], ['MX', 'America/Mexico_City'], ['ARG', 'America/Argentina/Buenos_Aires']];
-    let E = null, admin = false, video = null, vista = 'sorteo', vipAbierto = false, origen = null;
+    let E = null, admin = false, video = null, vista = 'sorteo', vipAbierto = false, origen = null, salaViva = null, vivoDesde = null;
 
     const rpc = async (n, a) => { const { data, error } = await P.db().rpc(n, a); if (error) throw new Error(error.message); return data; };
     const aviso = t => { $('feAviso').textContent = t || ''; };
@@ -69,6 +69,31 @@
         }));
         return E.bloques;
     }
+    /* Salas en vivo: mientras un cruce no tenga su resultado guardado, sus tablas y destacados salen de la sala */
+    const EN_VIVO = ['tablas', 'destacados'];
+    async function leerVivo() {
+        try {
+            const r = await rpc('salas_vivo_ver', { p_seccion: 'crazy', p_desde: vivoDesde });
+            if (r?.igual) return false;
+            const antes = vivoDesde;
+            salaViva = r?.datos || null; vivoDesde = r?.desde || null;
+            return antes !== vivoDesde;
+        } catch (_) { return false; }          // sin conexión se deja lo último que llegó
+    }
+    async function bloquesVivos() {
+        const lista = await bloques(), x = salaViva && T.vivo(salaViva, equipos(), grupos(), E.datos.alias);
+        return x ? lista.map(b => b.k === x.k && !E.datos.horarios?.[b.k]?.sesion ? { ...b, ...x, nombre: b.nombre, vivo: true } : b) : lista;
+    }
+    const chapaVivo = bl => bl.filter(b => b.vivo).map(b => `<p class="fe-envivo">En vivo · ${b.nombre} · ${b.salas} sala${b.salas === 1 ? '' : 's'} · se actualiza solo</p>`).join('');
+    setInterval(async () => {
+        if (document.hidden || !E?.cupo || !EN_VIVO.includes(vista)) return;
+        const caja = $('feCaja');
+        if (caja.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return;
+        if (!await leerVivo() || !EN_VIVO.includes(vista)) return;
+        caja.classList.add('fe-quieto');       // al refrescar no se repiten las animaciones
+        await V[vista](caja);
+    }, 10000);
+
     // La final a Booyah de Oro: tabla de la final y el campeón (el que marcó el staff o el que sale del resultado)
     async function final() {
         const x = E.datos.final || {};
@@ -165,16 +190,16 @@
             }).join('')}${tarjetaFinal(await final(), sesiones, local)}</div>${admin ? '<div class="fe-acciones"><button type="button" class="fe-btn oro" data-guardar-horarios><i class="fa-solid fa-floppy-disk"></i> Guardar horarios y resultados</button></div>' : ''}`;
         },
         async tablas(caja) {
-            const bl = await bloques(), filas = bl.flatMap(b => b.filas), gr = nombreGrupoDe();
+            const bl = await bloquesVivos(), filas = bl.flatMap(b => b.filas), gr = nombreGrupoDe();
             if (!filas.length) { caja.innerHTML = vacio('Las tablas aparecen cuando se cargue el resultado del primer bloque.'); return; }
             const r = T.tabla(equipos(), filas, E.datos.alias);
             const ojo = admin ? bl.filter(b => b.deOtroGrupo?.length).map(b => `<p class="fe-nota">Ojo: en ${b.nombre} aparecen equipos de otro grupo (${b.deOtroGrupo.map(esc).join(', ')}). Revisa que el resultado elegido sea el de ese bloque.</p>`).join('') : '';
-            caja.innerHTML = `${ojo}<h2>General</h2>${tablaHTML(r.filas, gr)}
+            caja.innerHTML = `${chapaVivo(bl)}${ojo}<h2>General</h2>${tablaHTML(r.filas, gr)}
                 <div class="fe-por-grupo">${T.GRUPOS.map(k => `<section><h2>Grupo ${k}</h2>${tablaHTML(r.filas.filter(f => gr.get(String(f.id)) === k))}</section>`).join('')}</div>
                 ${admin && r.sueltos.length ? `<div class="fe-sueltos"><h3>Nombres del resultado que no coinciden con ningún inscrito</h3>${r.sueltos.map(n => `<label>${esc(n)}<select data-alias="${esc(T.norm(n))}"><option value="">Es de…</option>${equipos().map(e => `<option value="${e.id}">${esc(e.nombre)}</option>`).join('')}</select></label>`).join('')}</div>` : ''}`;
         },
         async destacados(caja) {
-            const bl = await bloques(), todos = new Map();
+            const bl = await bloquesVivos(), todos = new Map();
             bl.forEach(b => b.jugadores.forEach(j => {
                 const k = T.norm(j.jugador) + '|' + T.norm(j.equipo), r = todos.get(k) || { jugador: j.jugador, equipo: j.equipo, kills: 0, dano: 0, salas: 0 };
                 r.kills += j.kills; r.dano += j.dano; r.salas += j.salas; r.headshots = (r.headshots || 0) + (j.headshots || 0); todos.set(k, r);
@@ -185,7 +210,7 @@
             const inscrito = n => (equipos().find(e => T.norm(e.nombre) === T.norm(n)) || equipos().find(e => String(e.id) === String((E.datos.alias || {})[T.norm(n)])))?.nombre || n;
             const n = v => Math.round(v || 0).toLocaleString('es');
             const mvp = (j, titulo) => j ? `<article class="fe-mvp">${logo(inscrito(j.equipo), true)}<small>${titulo}</small><h3>${esc(j.jugador)}</h3><p>${esc(j.equipo)}</p><div><span><b>${j.kills}</b>kills</span><span><b>${n(j.dano)}</b>daño</span><span><b>${j.salas}</b>salas</span></div></article>` : '';
-            caja.innerHTML = `<div class="fe-mvps">${mvp(top[0], 'MVP GENERAL')}${bl.map(b => mvp(b.jugadores[0], 'MVP · ' + b.nombre)).join('')}</div>
+            caja.innerHTML = `${chapaVivo(bl)}<div class="fe-mvps">${mvp(top[0], 'MVP GENERAL')}${bl.map(b => mvp(b.jugadores[0], 'MVP · ' + b.nombre)).join('')}</div>
                 <h2>Escuadra destacada de cada bloque</h2><div class="fe-mvps">${bl.filter(b => b.escuadra).map(b => `<article class="fe-mvp">${logo(inscrito(b.escuadra.nombre || b.escuadra.equipo), true)}<small>${b.nombre}</small><h3>${esc(b.escuadra.nombre || b.escuadra.equipo)}</h3>
                     <ul>${b.jugadores.filter(j => T.norm(j.equipo) === T.norm(b.escuadra.nombre || b.escuadra.equipo)).map(j => `<li><span>${esc(j.jugador)}</span><em>${j.kills} kills · ${n(j.dano)}</em></li>`).join('')}</ul></article>`).join('')}</div>
                 <h2>Top 10 del bloque especial</h2><div class="fe-scroll"><table class="fe-tabla"><thead><tr><th>#</th><th>Jugador</th><th>Equipo</th><th>Kills</th><th>Daño</th><th>Salas</th></tr></thead><tbody>${top.map((j, i) => `<tr><td>${i + 1}</td><td><b>${esc(j.jugador)}</b></td><td>${eq(inscrito(j.equipo))}</td><td>${j.kills}</td><td>${n(j.dano)}</td><td>${j.salas}</td></tr>`).join('')}</tbody></table></div>`;
@@ -327,7 +352,9 @@
         sel.innerHTML = E.cupos.map(c => `<option value="${c.id}"${c.id === E.cupo.id ? ' selected' : ''}>${esc(c.titulo)}</option>`).join('');
         if (vista !== 'sorteo') video?.parar();
         document.querySelectorAll('[data-vista]').forEach(b => { const on = b.dataset.vista === vista; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+        caja.classList.remove('fe-quieto');
         caja.innerHTML = vacio('Cargando…');
+        if (EN_VIVO.includes(vista)) await leerVivo();
         try { await V[vista](caja); }
         catch (e) { console.error(e); caja.innerHTML = vacio('No se pudo cargar. Recarga la página.'); }
     }

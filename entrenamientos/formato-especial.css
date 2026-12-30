@@ -143,3 +143,6 @@ body .fe-grupo li button.fe-mover.on { outline: 2px solid var(--oro); outline-of
 .fe-obs { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; padding: 10px; }
 .fe-obs figure { margin: 0; min-width: 0; display: grid; justify-items: center; gap: 4px; text-align: center; font-size: 11px; }
 .fe-obs .fe-logo { width: 56px; height: 56px; } .fe-obs figcaption { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fe-obs figcaption b { color: var(--oro); }
+.fe-envivo{display:flex;align-items:center;gap:8px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.fe-envivo::before{content:'';width:10px;height:10px;border-radius:50%;background:#ff4d5a;box-shadow:0 0 10px #ff4d5a}
+.fe-quieto *{animation:none!important}
