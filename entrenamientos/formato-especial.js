@@ -177,7 +177,7 @@
             const bl = await bloques();
             const lista = window.FormatoEdits.lista(E, bl, grupos(), await final());
             caja.innerHTML = `<p class="fe-nota">Imágenes 1080×1350 con el estilo del sorteo. Toca una para descargarla.</p>
-                <div class="fe-edits">${lista.map((x, i) => `<button type="button" data-edit="${i}" ${x.listo ? '' : 'disabled'}><canvas width="1080" height="1350"></canvas><span>${esc(x.nombre)}${x.listo ? '' : ' · sin resultados'}</span></button>`).join('')}</div>`;
+                <div class="fe-edits">${lista.map((x, i) => `<button type="button" data-edit="${i}" ${x.listo ? '' : 'disabled'}><canvas width="1080" height="1350"></canvas><span>${esc(x.nombre)}${x.listo ? '' : x.tipo === 'matchday' || x.tipo === 'grupo' ? ' · sin equipos' : ' · sin resultados'}</span></button>`).join('')}</div>`;
             const logos = new Map(Object.entries(E.logos).map(([n, u]) => [n, L.legible(u)]));
             const lienzos = caja.querySelectorAll('.fe-edits canvas');
             for (let i = 0; i < lista.length; i++) if (lista[i].listo) await window.FormatoEdits.pintar(lienzos[i], lista[i], logos);

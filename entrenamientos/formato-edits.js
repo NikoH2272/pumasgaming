@@ -22,7 +22,13 @@
             { nombre: 'Campeón Booyah de Oro', tipo: 'oro', listo: !!fin?.campeon, e: fin?.campeon, meta: fin?.meta },
             { nombre: 'Tabla de la final', tipo: 'tabla', listo: !!fin?.tabla.length, filas: fin?.tabla || [] }
         ];
-        return [...deFinal,
+        const delGrupo = g => grupos[g].filter(Boolean);
+        const antes = [
+            ...T.CRUCES.map(c => ({ nombre: 'Match day ' + c.nombre, tipo: 'matchday', listo: c.grupos.some(g => delGrupo(g).length), cruce: c,
+                fecha: E.datos.horarios?.[c.k]?.fecha, lados: c.grupos.map(g => ({ g, equipos: delGrupo(g) })) })),
+            ...T.GRUPOS.map(g => ({ nombre: 'Grupo ' + g, tipo: 'grupo', listo: delGrupo(g).length > 0, equipos: delGrupo(g) }))
+        ];
+        return [...antes, ...deFinal,
             { nombre: 'Campeón', tipo: 'campeon', listo: completo && general.length > 0, e: general[0] },
             { nombre: 'Podio', tipo: 'podio', listo: general.length > 2, top: general.slice(0, 3) },
             { nombre: 'Tabla general', tipo: 'tabla', listo: general.length > 0, filas: general },
@@ -41,7 +47,7 @@
         const letra = (tam, peso) => `italic ${peso || 800} ${tam}px ${S.FUENTE}`;
         await document.fonts?.load(letra(40)).catch(() => { });
         const imgs = new Map();
-        const usa = [x.e?.nombre, x.fin?.campeon?.nombre, x.equipo, x.j?.equipo, ...(x.top || []).map(e => e.nombre), ...(x.filas || []).map(e => e.nombre)].filter(Boolean);
+        const usa = [...(x.equipos || []).map(e => e.nombre), ...(x.lados || []).flatMap(l => l.equipos.map(e => e.nombre)), x.e?.nombre, x.fin?.campeon?.nombre, x.equipo, x.j?.equipo, ...(x.top || []).map(e => e.nombre), ...(x.filas || []).map(e => e.nombre)].filter(Boolean);
         await Promise.all(usa.map(async n => imgs.set(n, await S.cargarImagen(logos.get(n)))));
         const logo = (n, cx, cy, w, h) => {
             const i = imgs.get(n);
@@ -63,7 +69,27 @@
         texto(x.titulo.toUpperCase(), W / 2, 66, 46, S.ORO, W - 260);
         texto(x.nombre.toUpperCase(), W / 2, 168, 130, '#F2F2F2', W - 100);
 
-        if (x.tipo === 'final') {                              // anuncio de la final
+        const horasDe = iso => [['COL', 'America/Bogota'], ['MEX', 'America/Mexico_City'], ['ARG', 'America/Argentina/Buenos_Aires']]
+            .map(([p, z]) => p + ' ' + new Intl.DateTimeFormat('es', { timeZone: z, hour: 'numeric', minute: '2-digit' }).format(new Date(iso))).join('   ·   ').toUpperCase();
+        const fila = (e, px, y, w, h, tam) => {
+            c.fillStyle = 'rgba(255,255,255,.07)'; c.fillRect(px, y, w, h); c.fillStyle = S.ORO; c.fillRect(px, y, 8, h);
+            logo(e.nombre, px + 20 + h * .65, y + h / 2, h * 1.15, h - 12);
+            texto(e.nombre.toUpperCase(), px + 34 + h * 1.3, y + h / 2, tam, '#F2F2F2', w - h * 1.3 - 46, 'left');
+        };
+
+        if (x.tipo === 'matchday') {
+            const d = x.fecha && new Date(x.fecha);
+            placa(60, 248, W - 120, 92, S.ORO);
+            texto(d ? new Intl.DateTimeFormat('es', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).format(d).toUpperCase() : 'FECHA POR CONFIRMAR', W / 2, 296, 58, '#141414', W - 200);
+            if (d) texto(horasDe(x.fecha), W / 2, 376, 44);
+            x.lados.forEach((l, i) => {
+                const px = 30 + i * 520;
+                texto('GRUPO ' + l.g, px + 250, 448, 66, S.ORO, 480);
+                l.equipos.slice(0, 7).forEach((e, n) => fila(e, px, 492 + n * 108, 500, 98, 48));
+            });
+        } else if (x.tipo === 'grupo') {
+            x.equipos.slice(0, 7).forEach((e, n) => fila(e, 60, 262 + n * 140, W - 120, 126, 72));
+        } else if (x.tipo === 'final') {                              // anuncio de la final
             const d = x.fin?.fecha ? new Date(x.fin.fecha) : null, f = o => new Intl.DateTimeFormat('es', o).format(d);
             c.save(); c.shadowColor = S.ORO; c.shadowBlur = 60; texto('BOOYAH', W / 2, 500, 280); texto('DE ORO', W / 2, 740, 280, S.ORO); c.restore();
             placa(60, 900, W - 120, 140, S.ORO);
