@@ -1,0 +1,71 @@
+/*! © PROYECTN. Código propietario, no se permite copiarlo ni reproducirlo. */
+/* Cálculo puro del bloque especial A×B×C: reparto de grupos y tablas. Sin red ni DOM. */
+(function (raiz) {
+    'use strict';
+    const GRUPOS = ['A', 'B', 'C'];
+    const CRUCES = [{ k: 'AB', nombre: 'A vs B', grupos: ['A', 'B'] }, { k: 'BC', nombre: 'B vs C', grupos: ['B', 'C'] }, { k: 'CA', nombre: 'C vs A', grupos: ['C', 'A'] }];
+    const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+    /* equipos: [{id, nombre}] en orden de inscripción. guardados: {A:[id], B:[id], C:[id]} del sorteo (o nada).
+       Quien sale deja su casilla libre y la ocupa el siguiente que se inscriba. */
+    function repartir(equipos, guardados, total) {
+        const porGrupo = Math.ceil((total || 21) / GRUPOS.length);
+        const porId = new Map(equipos.map(e => [String(e.id), e])), puestos = new Set(), out = {};
+        GRUPOS.forEach(g => {
+            out[g] = Array.from({ length: porGrupo }, (_, i) => {
+                const id = String(((guardados || {})[g] || [])[i] ?? ''), e = porId.get(id);
+                if (e && !puestos.has(id)) { puestos.add(id); return e; }
+                return null;
+            });
+        });
+        const resto = equipos.filter(e => !puestos.has(String(e.id)));
+        GRUPOS.forEach(g => { out[g] = out[g].map(e => e || resto.shift() || null); });
+        return out;
+    }
+
+    /* Sorteo: orden al azar y reparto por turnos A, B, C */
+    function sortear(equipos, azar) {
+        const l = equipos.slice();
+        for (let i = l.length - 1; i > 0; i--) { const j = azar(i + 1); [l[i], l[j]] = [l[j], l[i]]; }
+        const grupos = { A: [], B: [], C: [] };
+        l.forEach((e, i) => grupos[GRUPOS[i % 3]].push(e.id));
+        return { grupos, orden: l.map(e => e.id) };
+    }
+
+    /* A qué inscrito corresponde un nombre del resultado: escrito igual, vinculado a mano (alias) o parecido
+       sin ambigüedad. Si dos inscritos se parecen («A-B» y «AB») no se adivina: queda suelto. */
+    function resolver(equipos, alias) {
+        const exacto = s => String(s || '').trim().toLowerCase();
+        const porExacto = new Map(equipos.map(e => [exacto(e.nombre), e]));
+        const porId = new Map(equipos.map(e => [String(e.id), e])), parecido = new Map();
+        equipos.forEach(e => { const k = norm(e.nombre); parecido.set(k, parecido.has(k) ? null : e); });
+        return nombre => porExacto.get(exacto(nombre)) || porId.get(String((alias || {})[norm(nombre)] ?? '')) || parecido.get(norm(nombre)) || null;
+    }
+
+    /* Una sola fila por llave (la primera): una sala cargada dos veces no suma doble */
+    function sinRepetir(filas, llave) {
+        const vistas = new Map();
+        (filas || []).forEach(f => { const k = llave(f); if (!vistas.has(k)) vistas.set(k, f); });
+        return [...vistas.values()];
+    }
+
+    /* filas: salas_resultados. alias: {nombreEnResultados normalizado: idInscripción}
+       Devuelve la tabla de los inscritos y los nombres que no coinciden con ninguno. */
+    function tabla(equipos, filas, alias) {
+        const de = resolver(equipos, alias);
+        const acc = new Map(equipos.map(e => [String(e.id), { id: e.id, nombre: e.nombre, salas: 0, booyahs: 0, kills: 0, puntos: 0 }]));
+        const sueltos = new Set();
+        (filas || []).forEach(f => {
+            const e = de(f.equipo_nombre);
+            if (!e) { if (norm(f.equipo_nombre)) sueltos.add(f.equipo_nombre); return; }
+            const r = acc.get(String(e.id));
+            r.salas++; r.kills += f.kill_score || 0; r.puntos += f.total_score || 0;
+            if (f.es_booyah) r.booyahs++;
+        });
+        return { filas: ordenar([...acc.values()]), sueltos: [...sueltos] };
+    }
+    const ordenar = l => l.sort((a, b) => b.puntos - a.puntos || b.booyahs - a.booyahs || b.kills - a.kills || a.nombre.localeCompare(b.nombre));
+
+    const api = { GRUPOS, CRUCES, norm, repartir, sortear, resolver, sinRepetir, tabla, ordenar };
+    if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.FormatoTablas = api;
+})(typeof window !== 'undefined' ? window : globalThis);

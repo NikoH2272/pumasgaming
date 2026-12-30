@@ -1,0 +1,233 @@
+/*! © PROYECTN. Código propietario, no se permite copiarlo ni reproducirlo. */
+/* Página del bloque especial A×B×C (Crazy Pumas): sorteo en video, horarios, tablas, MVP,
+   escuadra destacada de cada bloque y logos. El staff ve además los controles (sql/291). */
+(function () {
+    'use strict';
+    const P = window.PumasPortal, T = window.FormatoTablas, esc = P.escaparHtml;
+    const $ = id => document.getElementById(id);
+    const LINK = 'https://pumasgaming.com/entrenamientos/cupos.html';
+    const ZONAS = [['COL', 'America/Bogota'], ['MX', 'America/Mexico_City'], ['ARG', 'America/Argentina/Buenos_Aires']];
+    let E = null, admin = false, video = null, vista = 'sorteo';
+
+    const rpc = async (n, a) => { const { data, error } = await P.db().rpc(n, a); if (error) throw new Error(error.message); return data; };
+    const aviso = t => { $('feAviso').textContent = t || ''; };
+    const equipos = () => E.equipos;
+    const grupos = () => T.repartir(equipos(), E.datos.grupos, E.cupo.cupos_totales);
+    const logoUrl = nombre => E.logos[nombre] || '';
+    // logos.proyectn.com no deja dibujar en un lienzo: para el video se piden por la ruta propia de proyectn
+    const paraVideo = url => {
+        const m = /^https:\/\/logos\.proyectn\.com\/((?:equipos|cupos)\/.+\.webp)$/.exec(url);
+        return m ? (/(^|\.)proyectn\.com$/.test(location.hostname) ? '' : 'https://proyectn.com') + '/api/logos-obs/archivo?k=' + encodeURIComponent(m[1]) : url;
+    };
+    const logo = (nombre, grande) => logoUrl(nombre) ? `<img class="fe-logo${grande ? ' gr' : ''}" src="${esc(logoUrl(nombre))}" alt="" loading="lazy">` : `<i class="fe-logo fe-sin${grande ? ' gr' : ''}">${esc(String(nombre || '?').trim().slice(0, 2).toUpperCase())}</i>`;
+    const eq = nombre => `<span class="fe-eq">${logo(nombre)}<span>${esc(nombre)}</span></span>`;
+    const horas = iso => ZONAS.map(([l, z]) => `<span><b>${new Intl.DateTimeFormat('es', { timeZone: z, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso))}</b> ${l}</span>`).join('');
+    const nombreGrupoDe = () => { const m = new Map(), g = grupos(); T.GRUPOS.forEach(k => g[k].forEach(e => e && m.set(String(e.id), k))); return m; };
+
+    /* ---------------- Datos ---------------- */
+    async function cargar(cupo) {
+        const d = await rpc('formato_especial_ver', { p_cupo: cupo || null });
+        E = { cupo: d.cupo, equipos: d.equipos || [], datos: d.datos || {}, cupos: d.cupos || [], logos: {}, bloques: null };
+        if (!E.cupo) return;
+        if (E.equipos.length) {
+            try {
+                const r = await rpc('salas_logos', { p_seccion: 'crazy', p_nombres: E.equipos.map(e => e.nombre) });
+                Object.entries(r.logos || {}).forEach(([n, l]) => { if (l && l.url) E.logos[n] = l.url; });
+            } catch (_) { /* sin logos se ven las iniciales */ }
+        }
+    }
+    async function guardar(datos, texto) {
+        await rpc('formato_especial_guardar', { p_token: P.sesion()?.token, p_cupo: E.cupo.id, p_datos: datos });
+        E.datos = datos; E.bloques = null; aviso(texto || 'Guardado.'); pintar();
+    }
+
+    // Resultados y estadísticas de cada cruce que ya tenga su entreno elegido
+    async function bloques() {
+        if (E.bloques) return E.bloques;
+        await P.cargarKit('completos.js');
+        const C = window.PumasCompletos, db = P.db();
+        E.bloques = await Promise.all(T.CRUCES.map(async c => {
+            const sesion = E.datos.horarios?.[c.k]?.sesion;
+            if (!sesion) return { ...c, filas: [], jugadores: [], escuadra: null };
+            const r = await db.from('salas_resultados').select('equipo_nombre,numero_sala,kill_score,rank_score,total_score,es_booyah').eq('sesion_id', sesion).limit(2000);
+            if (r.error) throw r.error;
+            const stats = await C.traerTodo(() => db.from('stats_jugadores').select('*').eq('portal', 'entrenamientos').eq('sesion_id', sesion).order('id'));
+            // todo con el nombre de la inscripción: así alias, logos, MVP y escuadra hablan del mismo equipo
+            const de = T.resolver(equipos(), E.datos.alias), nombre = n => de(n)?.nombre || n;
+            const filas = T.sinRepetir(r.data, f => f.numero_sala + '|' + T.norm(nombre(f.equipo_nombre)));
+            const propias = T.sinRepetir(stats.filter(j => de(j.equipo)).map(j => ({ ...j, equipo: nombre(j.equipo) })), j => [j.sala, j.equipo, j.account_id || j.jugador].join('|'));
+            let jugadores = [], escuadra = null;
+            if (propias.length) {
+                const x = C.calcular(C.salasDesdeBD(propias), puntosLog(filas.map(f => ({ ...f, equipo_nombre: nombre(f.equipo_nombre) }))));
+                jugadores = x.jugadores.sort((a, b) => b.kills - a.kills || b.dano - a.dano || b.headshots - a.headshots);
+                escuadra = x.escuadra;
+            }
+            const g = grupos(), juegan = new Set(c.grupos.flatMap(k => g[k]).filter(Boolean).map(e => e.nombre));
+            const deOtroGrupo = [...new Set(filas.map(f => de(f.equipo_nombre)?.nombre).filter(n => n && !juegan.has(n)))];
+            return { ...c, filas, jugadores, escuadra, deOtroGrupo };
+        }));
+        return E.bloques;
+    }
+    function puntosLog(filas) {
+        const m = new Map();
+        filas.forEach(f => {
+            const r = m.get(T.norm(f.equipo_nombre)) || { name: f.equipo_nombre, salasPuntos: {} };
+            r.salasPuntos[f.numero_sala - 1] = (r.salasPuntos[f.numero_sala - 1] || 0) + f.total_score;
+            m.set(T.norm(f.equipo_nombre), r);
+        });
+        return [...m.values()];
+    }
+
+    /* ---------------- Vistas ---------------- */
+    const vacio = t => `<p class="fe-vacio">${t}</p>`;
+    const tablaHTML = (filas, conGrupo) => `<div class="fe-scroll"><table class="fe-tabla"><thead><tr><th>#</th><th>Equipo</th>${conGrupo ? '<th>Grupo</th>' : ''}<th>Salas</th><th>Booyah</th><th>Kills</th><th>Puntos</th></tr></thead><tbody>${filas.map((f, i) =>
+        `<tr style="animation-delay:${Math.min(i, 20) * 25}ms"><td>${i + 1}</td><td>${eq(f.nombre)}</td>${conGrupo ? `<td>${conGrupo.get(String(f.id)) || '—'}</td>` : ''}<td>${f.salas}</td><td>${f.booyahs}</td><td>${f.kills}</td><td><b>${f.puntos}</b></td></tr>`).join('')}</tbody></table></div>`;
+
+    const V = {
+        async sorteo(caja) {
+            const g = grupos(), hecho = !!E.datos.sorteo;
+            caja.innerHTML = `<div class="fe-acciones">
+                    ${admin ? `<button type="button" class="fe-btn oro" data-sortear><i class="fa-solid fa-shuffle"></i> ${hecho ? 'Repetir sorteo' : 'Hacer sorteo'}</button>` : ''}
+                    <button type="button" class="fe-btn" data-ver ${hecho ? '' : 'disabled'}><i class="fa-solid fa-play"></i> Ver sorteo</button>
+                    <button type="button" class="fe-btn" data-bajar ${hecho ? '' : 'disabled'}><i class="fa-solid fa-download"></i> Descargar video</button></div>
+                <p class="fe-nota">${hecho ? 'Grupos sorteados.' : 'Todavía no hay sorteo: mientras tanto los grupos van por orden de inscripción.'}</p>
+                <div class="fe-sorteo"><canvas id="feLienzo" aria-label="Animación del sorteo de grupos"></canvas>
+                <div class="fe-grupos">${T.GRUPOS.map(k => `<div class="fe-grupo"><h3>Grupo ${k}</h3><ol>${g[k].map(e => `<li>${e ? eq(e.nombre) : '<span class="fe-libre">Libre</span>'}</li>`).join('')}</ol></div>`).join('')}</div></div>`;
+            video?.parar();
+            video = await window.FormatoVideo.montar($('feLienzo'), {
+                titulo: E.cupo.titulo, grupos: g, orden: E.datos.sorteo?.orden,
+                logos: new Map(E.equipos.filter(e => logoUrl(e.nombre)).map(e => [e.id, paraVideo(logoUrl(e.nombre))]))
+            });
+        },
+        async horarios(caja) {
+            const h = E.datos.horarios || {}, g = grupos();
+            let sesiones = [];
+            if (admin) {
+                const r = await P.db().from('entrenamientos_sesiones').select('id,titulo,fecha').order('fecha', { ascending: false }).limit(30);
+                sesiones = r.data || [];
+            }
+            const local = iso => { if (!iso) return ''; const d = new Date(iso); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+            caja.innerHTML = `<div class="fe-cruces">${T.CRUCES.map(c => {
+                const x = h[c.k] || {};
+                return `<article class="fe-cruce"><h3>${c.nombre}</h3>
+                    <div class="fe-horas">${x.fecha ? `<small>${esc(new Intl.DateTimeFormat('es', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(x.fecha)))}</small>${horas(x.fecha)}` : '<small>Horario por confirmar</small>'}</div>
+                    <ul>${c.grupos.flatMap(k => g[k]).filter(Boolean).map(e => `<li>${eq(e.nombre)}</li>`).join('')}</ul>
+                    ${admin ? `<label>Fecha y hora (tu hora)<input type="datetime-local" data-fecha="${c.k}" value="${local(x.fecha)}"></label>
+                        <label>Resultado de este bloque<select data-sesion="${c.k}"><option value="">Sin cargar</option>${sesiones.map(s => `<option value="${esc(s.id)}"${s.id === x.sesion ? ' selected' : ''}>${esc(s.titulo)} · ${esc(new Date(s.fecha).toLocaleString('es', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }))}</option>`).join('')}</select></label>` : ''}
+                </article>`;
+            }).join('')}</div>${admin ? '<div class="fe-acciones"><button type="button" class="fe-btn oro" data-guardar-horarios><i class="fa-solid fa-floppy-disk"></i> Guardar horarios y resultados</button></div>' : ''}`;
+        },
+        async tablas(caja) {
+            const bl = await bloques(), filas = bl.flatMap(b => b.filas), gr = nombreGrupoDe();
+            if (!filas.length) { caja.innerHTML = vacio('Las tablas aparecen cuando se cargue el resultado del primer bloque.'); return; }
+            const r = T.tabla(equipos(), filas, E.datos.alias);
+            const ojo = admin ? bl.filter(b => b.deOtroGrupo?.length).map(b => `<p class="fe-nota">Ojo: en ${b.nombre} aparecen equipos de otro grupo (${b.deOtroGrupo.map(esc).join(', ')}). Revisa que el resultado elegido sea el de ese bloque.</p>`).join('') : '';
+            caja.innerHTML = `${ojo}<h2>General</h2>${tablaHTML(r.filas, gr)}
+                <div class="fe-por-grupo">${T.GRUPOS.map(k => `<section><h2>Grupo ${k}</h2>${tablaHTML(r.filas.filter(f => gr.get(String(f.id)) === k))}</section>`).join('')}</div>
+                ${admin && r.sueltos.length ? `<div class="fe-sueltos"><h3>Nombres del resultado que no coinciden con ningún inscrito</h3>${r.sueltos.map(n => `<label>${esc(n)}<select data-alias="${esc(T.norm(n))}"><option value="">Es de…</option>${equipos().map(e => `<option value="${e.id}">${esc(e.nombre)}</option>`).join('')}</select></label>`).join('')}</div>` : ''}`;
+        },
+        async destacados(caja) {
+            const bl = await bloques(), todos = new Map();
+            bl.forEach(b => b.jugadores.forEach(j => {
+                const k = T.norm(j.jugador) + '|' + T.norm(j.equipo), r = todos.get(k) || { jugador: j.jugador, equipo: j.equipo, kills: 0, dano: 0, salas: 0 };
+                r.kills += j.kills; r.dano += j.dano; r.salas += j.salas; r.headshots = (r.headshots || 0) + (j.headshots || 0); todos.set(k, r);
+            }));
+            const top = [...todos.values()].sort((a, b) => b.kills - a.kills || b.dano - a.dano || b.headshots - a.headshots).slice(0, 10);
+            if (!top.length) { caja.innerHTML = vacio('El MVP y las escuadras salen de las estadísticas de cada bloque. Aún no hay ninguno cargado.'); return; }
+            // el logo se pide con el nombre de la inscripción
+            const inscrito = n => (equipos().find(e => T.norm(e.nombre) === T.norm(n)) || equipos().find(e => String(e.id) === String((E.datos.alias || {})[T.norm(n)])))?.nombre || n;
+            const n = v => Math.round(v || 0).toLocaleString('es');
+            const mvp = (j, titulo) => j ? `<article class="fe-mvp">${logo(inscrito(j.equipo), true)}<small>${titulo}</small><h3>${esc(j.jugador)}</h3><p>${esc(j.equipo)}</p><div><span><b>${j.kills}</b>kills</span><span><b>${n(j.dano)}</b>daño</span><span><b>${j.salas}</b>salas</span></div></article>` : '';
+            caja.innerHTML = `<div class="fe-mvps">${mvp(top[0], 'MVP GENERAL')}${bl.map(b => mvp(b.jugadores[0], 'MVP · ' + b.nombre)).join('')}</div>
+                <h2>Escuadra destacada de cada bloque</h2><div class="fe-mvps">${bl.filter(b => b.escuadra).map(b => `<article class="fe-mvp">${logo(inscrito(b.escuadra.nombre || b.escuadra.equipo), true)}<small>${b.nombre}</small><h3>${esc(b.escuadra.nombre || b.escuadra.equipo)}</h3>
+                    <ul>${b.jugadores.filter(j => T.norm(j.equipo) === T.norm(b.escuadra.nombre || b.escuadra.equipo)).map(j => `<li><span>${esc(j.jugador)}</span><em>${j.kills} kills · ${n(j.dano)}</em></li>`).join('')}</ul></article>`).join('')}</div>
+                <h2>Top 10 del bloque especial</h2><div class="fe-scroll"><table class="fe-tabla"><thead><tr><th>#</th><th>Jugador</th><th>Equipo</th><th>Kills</th><th>Daño</th><th>Salas</th></tr></thead><tbody>${top.map((j, i) => `<tr><td>${i + 1}</td><td><b>${esc(j.jugador)}</b></td><td>${eq(inscrito(j.equipo))}</td><td>${j.kills}</td><td>${n(j.dano)}</td><td>${j.salas}</td></tr>`).join('')}</tbody></table></div>`;
+        },
+        async logos(caja) {
+            const faltan = equipos().filter(e => !logoUrl(e.nombre)).length;
+            caja.innerHTML = `<p class="fe-nota">${equipos().length} inscritos · ${faltan} sin logo. «Pedir otro logo» quita el actual para que lo suban de nuevo; «Liberar cupo» saca al equipo y deja la casilla para otro.</p>
+                <div class="fe-acciones"><button type="button" class="fe-btn" data-copiar="${LINK}?logo=1"><i class="fa-solid fa-link"></i> Copiar link «Sube tu logo»</button>
+                <button type="button" class="fe-btn" data-copiar="${LINK}"><i class="fa-solid fa-ticket"></i> Copiar link de cupos</button>
+                <a class="fe-btn" href="https://proyectn.com/portales/crazypumas/logos.html" target="_blank" rel="noopener"><i class="fa-solid fa-image"></i> Logos OBS</a></div>
+                <div class="fe-logos">${equipos().map(e => `<article class="${logoUrl(e.nombre) ? '' : 'sin'}">${logo(e.nombre, true)}<h3>${esc(e.nombre)}</h3><small>${logoUrl(e.nombre) ? 'Con logo' : 'Falta el logo'}</small>
+                    <button type="button" class="fe-btn" data-otro="${e.id}" ${logoUrl(e.nombre) ? '' : 'disabled'}>Pedir otro logo</button>
+                    <button type="button" class="fe-btn rojo" data-liberar="${e.id}">Liberar cupo</button></article>`).join('') || vacio('Aún no hay inscritos.')}</div>`;
+        }
+    };
+
+    async function pintar() {
+        const caja = $('feCaja');
+        if (!E.cupo) {
+            caja.innerHTML = vacio(admin ? 'No hay ningún cupo de Formato Especial. Créalo en <a href="https://proyectn.com/portales/crazypumas/admin.html">el admin de Crazy</a> (botón «Formato Especial»).' : 'Pronto abrimos el Formato Especial.');
+            $('feTitulo').textContent = 'Formato Especial'; return;
+        }
+        $('feTitulo').textContent = E.cupo.titulo;
+        $('feSub').textContent = `${E.equipos.length} / ${E.cupo.cupos_totales} equipos · A × B × C`;
+        const sel = $('feCupo');
+        sel.hidden = !(admin && E.cupos.length > 1);
+        sel.innerHTML = E.cupos.map(c => `<option value="${c.id}"${c.id === E.cupo.id ? ' selected' : ''}>${esc(c.titulo)}</option>`).join('');
+        if (vista !== 'sorteo') video?.parar();
+        document.querySelectorAll('[data-vista]').forEach(b => { const on = b.dataset.vista === vista; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+        caja.innerHTML = vacio('Cargando…');
+        try { await V[vista](caja); }
+        catch (e) { console.error(e); caja.innerHTML = vacio('No se pudo cargar. Recarga la página.'); }
+    }
+
+    /* ---------------- Acciones ---------------- */
+    const azar = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+    document.addEventListener('click', async ev => {
+        const b = ev.target.closest('button, a.fe-btn');
+        if (!b || !E) return;
+        try {
+            if (b.dataset.vista) { vista = b.dataset.vista; aviso(''); await pintar(); }
+            else if (b.hasAttribute('data-ver')) { $('feLienzo').scrollIntoView({ behavior: 'smooth', block: 'center' }); await video.reproducir(); }
+            else if (b.hasAttribute('data-bajar')) { b.disabled = true; aviso('Grabando el video, no cambies de pestaña…'); try { await video.grabar(); aviso('Video descargado.'); } finally { b.disabled = false; } }
+            else if (b.hasAttribute('data-sortear')) {
+                if (E.equipos.length < E.cupo.cupos_totales && !confirm(`Solo hay ${E.equipos.length} de ${E.cupo.cupos_totales} equipos. ¿Sortear igual?`)) return;
+                if (E.datos.sorteo && !confirm('Ya hay un sorteo guardado. ¿Reemplazarlo?')) return;
+                const s = T.sortear(E.equipos, azar);
+                await guardar({ ...E.datos, grupos: s.grupos, sorteo: { orden: s.orden, fecha: new Date().toISOString() } }, 'Sorteo guardado.');
+                setTimeout(() => video?.reproducir(), 300);
+            }
+            else if (b.hasAttribute('data-guardar-horarios')) {
+                const horarios = {};
+                T.CRUCES.forEach(c => {
+                    const f = document.querySelector(`[data-fecha="${c.k}"]`).value, s = document.querySelector(`[data-sesion="${c.k}"]`).value;
+                    horarios[c.k] = { fecha: f ? new Date(f).toISOString() : null, sesion: s || null };
+                });
+                const usadas = Object.values(horarios).map(x => x.sesion).filter(Boolean);
+                if (new Set(usadas).size !== usadas.length) { aviso('Cada bloque necesita un resultado distinto.'); return; }
+                await guardar({ ...E.datos, horarios }, 'Horarios guardados.');
+            }
+            else if (b.dataset.copiar) { await navigator.clipboard.writeText(b.dataset.copiar); aviso('Link copiado.'); }
+            else if (b.dataset.otro || b.dataset.liberar) {
+                const e = E.equipos.find(x => String(x.id) === (b.dataset.otro || b.dataset.liberar));
+                if (b.dataset.otro) {
+                    if (!confirm(`¿Quitar el logo de «${e.nombre}» para que suba otro?`)) return;
+                    await rpc('admin_logos_obs_borrar', { p_token: P.sesion()?.token, p_portal: 'entrenamientos', p_nombre: e.nombre });
+                } else {
+                    if (!confirm(`¿Sacar a «${e.nombre}» y liberar su cupo? No se puede deshacer.`)) return;
+                    await rpc('formato_especial_liberar', { p_token: P.sesion()?.token, p_registro: e.id });
+                }
+                await cargar(E.cupo.id); aviso(b.dataset.otro ? 'Logo quitado. Mándale el link «Sube tu logo».' : 'Cupo liberado.'); await pintar();
+            }
+        } catch (e) { aviso(e.message || 'No se pudo.'); }
+    });
+    document.addEventListener('change', async ev => {
+        const t = ev.target;
+        try {
+            if (t.id === 'feCupo') { await cargar(+t.value); await pintar(); }
+            else if (t.dataset.alias && t.value) await guardar({ ...E.datos, alias: { ...(E.datos.alias || {}), [t.dataset.alias]: +t.value } }, 'Nombre vinculado.');
+        } catch (e) { aviso(e.message); }
+    });
+
+    (async function () {
+        try {
+            const s = await P.validar().catch(() => null);
+            admin = document.body.dataset.admin !== undefined && !!(s && P.puede(s, 'entrenamientos'));
+            document.querySelectorAll('[data-solo-admin]').forEach(x => { x.hidden = !admin; });
+            await cargar();
+            await pintar();
+        } catch (e) { console.error(e); $('feCaja').innerHTML = vacio('No se pudo cargar. Recarga la página.'); }
+    })();
+})();

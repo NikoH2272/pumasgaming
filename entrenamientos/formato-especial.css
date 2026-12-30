@@ -1,0 +1,57 @@
+/* Formato Especial · encima de tema-c.css: esquinas rectas, oro #DCCC9C y Barlow Condensed */
+.c-tema .fe-cab { padding-bottom: 36px; }
+.fe-links { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.fe-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 24px; background: var(--oro); color: var(--tinta); font: italic 800 18px var(--f-disp); text-transform: uppercase; text-decoration: none; }
+.fe-wrap { max-width: 1160px; margin: 0 auto; padding: 0 var(--pad) 80px; }
+.fe-nav { display: flex; margin: 0 0 24px; overflow-x: auto; border-bottom: 1px solid var(--linea); }
+.c-tema .fe-nav button { flex: 0 0 auto; min-height: 54px; padding: 0 20px; border: 0; background: none; color: var(--gris-claro); font: italic 800 19px var(--f-disp); text-transform: uppercase; cursor: pointer; }
+.c-tema .fe-nav button.on { color: var(--oro); box-shadow: inset 0 -3px var(--oro); }
+.c-tema .fe-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid var(--linea); background: none; color: var(--piel); font: italic 800 17px var(--f-disp); text-transform: uppercase; text-decoration: none; cursor: pointer; transition: border-color .2s, background .2s; }
+.c-tema .fe-btn:hover { border-color: var(--oro); }
+.c-tema .fe-btn.oro { background: var(--oro); border-color: var(--oro); color: var(--tinta); }
+.c-tema .fe-btn.rojo { border-color: #6b3a3a; color: #ff9b9b; }
+.c-tema .fe-btn:disabled { opacity: .4; cursor: default; }
+.fe-acciones { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 14px; }
+.fe-nota, .fe-vacio { color: var(--gris-c); } .fe-vacio { padding: 56px 12px; text-align: center; }
+#feAviso { min-height: 1.4em; margin: 0 0 8px; color: var(--oro-claro); }
+.c-tema #feCaja h2 { margin: 36px 0 12px; font: italic 800 34px/1 var(--f-disp); text-transform: uppercase; }
+.fe-logo { width: 30px; height: 30px; flex: none; object-fit: contain; }
+.fe-logo.gr { width: 92px; height: 92px; }
+.fe-sin { display: grid; place-items: center; border: 1px solid var(--linea); color: var(--oro); font: 700 12px var(--f-disp); font-style: normal; }
+.fe-sin.gr { font-size: 30px; }
+.fe-eq { display: inline-flex; align-items: center; gap: 10px; min-width: 0; } .fe-eq > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fe-libre { color: var(--gris-c); }
+.fe-sorteo { display: grid; grid-template-columns: minmax(0, 330px) minmax(0, 1fr); gap: 20px; align-items: start; }
+#feLienzo { width: 100%; aspect-ratio: 9/16; border: 1px solid var(--linea); background: var(--tinta); }
+.fe-grupos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.fe-grupo, .fe-cruce, .fe-mvp, .fe-logos article, .fe-sueltos { border: 1px solid var(--linea); background: var(--s1); }
+.c-tema .fe-grupo h3 { margin: 0; padding: 10px 14px; background: var(--oro); color: var(--tinta); font: italic 800 24px var(--f-disp); text-transform: uppercase; }
+.fe-grupo ol, .fe-cruce ul, .fe-mvp ul { margin: 0; padding: 0; list-style: none; }
+.fe-grupo li { display: flex; min-width: 0; padding: 9px 12px; border-top: 1px solid var(--linea); }
+.fe-cruces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.fe-cruce { padding: 16px; }
+.c-tema .fe-cruce h3 { margin: 0 0 8px; color: var(--oro); font: italic 800 34px/1 var(--f-disp); text-transform: uppercase; }
+.fe-horas { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 14px; } .fe-horas small { flex-basis: 100%; color: var(--gris-c); text-transform: capitalize; } .fe-horas b { font: 700 28px var(--f-disp); }
+.fe-cruce ul { display: grid; gap: 6px; margin-bottom: 10px; font-size: 14px; } .fe-cruce li { display: flex; min-width: 0; }
+.fe-wrap label { display: grid; gap: 4px; margin-top: 10px; color: var(--gris-c); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+.fe-wrap input, .fe-wrap select, .fe-links select { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--linea); border-radius: 0; background: var(--tinta); color: var(--piel); font: inherit; }
+.fe-links select { width: auto; }
+.fe-scroll { overflow-x: auto; border: 1px solid var(--linea); background: var(--s1); }
+.fe-tabla { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.fe-tabla th { padding: 10px 12px; border-bottom: 2px solid var(--oro); color: var(--gris-c); font-size: 12px; letter-spacing: .12em; text-align: left; text-transform: uppercase; }
+.fe-tabla td { padding: 9px 12px; border-top: 1px solid var(--linea); white-space: nowrap; }
+.fe-tabla td b { font: 700 20px var(--f-disp); }
+.fe-tabla tbody tr:first-child td { background: rgba(220, 204, 156, .12); }
+.fe-por-grupo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; }
+.fe-mvps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.fe-mvp { display: grid; justify-items: center; gap: 4px; padding: 20px 14px; border-top: 4px solid var(--oro); text-align: center; }
+.fe-mvp small { color: var(--oro); font-size: 12px; letter-spacing: .14em; }
+.c-tema .fe-mvp h3 { margin: 0; font: italic 800 30px/1.05 var(--f-disp); overflow-wrap: anywhere; } .fe-mvp p { margin: 0; color: var(--gris-c); }
+.fe-mvp div { display: flex; gap: 22px; margin-top: 10px; color: var(--gris-c); font-size: 12px; text-transform: uppercase; } .fe-mvp div b { display: block; color: var(--piel); font: 700 28px var(--f-disp); }
+.fe-mvp ul { width: 100%; margin-top: 10px; } .fe-mvp li { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-top: 1px solid var(--linea); text-align: left; } .fe-mvp em { color: var(--oro); font-style: normal; white-space: nowrap; }
+.fe-logos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+.fe-logos article { display: grid; justify-items: center; gap: 6px; padding: 14px; text-align: center; } .fe-logos article.sin { border-color: var(--oro); }
+.c-tema .fe-logos h3 { margin: 0; font: 600 15px var(--f-txt); overflow-wrap: anywhere; } .fe-logos small { color: var(--gris-c); } .fe-logos .fe-btn { width: 100%; }
+.fe-sueltos { margin-top: 18px; padding: 16px; }
+@media (max-width: 820px) { .fe-sorteo, .fe-cruces, .fe-grupos { grid-template-columns: minmax(0, 1fr); } #feLienzo { display: block; max-width: 330px; margin: 0 auto; } }
+.fe-wrap [hidden], .fe-cab [hidden] { display: none !important; }
