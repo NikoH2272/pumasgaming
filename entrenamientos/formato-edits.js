@@ -4,7 +4,7 @@
     'use strict';
     const W = 1080, H = 1350;
 
-    function lista(E, bloques, grupos) {
+    function lista(E, bloques, grupos, fin) {
         const T = window.FormatoTablas, filas = bloques.flatMap(b => b.filas);
         const general = filas.length ? T.tabla(E.equipos, filas, E.datos.alias).filas : [];
         const grupoDe = new Map();
@@ -17,7 +17,12 @@
         const top = [...todos.values()].sort((a, b) => b.kills - a.kills || b.dano - a.dano);
         const completo = bloques.every(b => b.filas.length);
         const mvp = (nombre, j) => ({ nombre, tipo: 'mvp', listo: !!j, j });
-        return [
+        const deFinal = [
+            { nombre: 'Final Booyah de Oro', tipo: 'final', listo: true, fin },
+            { nombre: 'Campeón Booyah de Oro', tipo: 'oro', listo: !!fin?.campeon, e: fin?.campeon, meta: fin?.meta },
+            { nombre: 'Tabla de la final', tipo: 'tabla', listo: !!fin?.tabla.length, filas: fin?.tabla || [] }
+        ];
+        return [...deFinal,
             { nombre: 'Campeón', tipo: 'campeon', listo: completo && general.length > 0, e: general[0] },
             { nombre: 'Podio', tipo: 'podio', listo: general.length > 2, top: general.slice(0, 3) },
             { nombre: 'Tabla general', tipo: 'tabla', listo: general.length > 0, filas: general },
@@ -36,7 +41,7 @@
         const letra = (tam, peso) => `italic ${peso || 800} ${tam}px ${S.FUENTE}`;
         await document.fonts?.load(letra(40)).catch(() => { });
         const imgs = new Map();
-        const usa = [x.e?.nombre, x.equipo, x.j?.equipo, ...(x.top || []).map(e => e.nombre), ...(x.filas || []).map(e => e.nombre)].filter(Boolean);
+        const usa = [x.e?.nombre, x.fin?.campeon?.nombre, x.equipo, x.j?.equipo, ...(x.top || []).map(e => e.nombre), ...(x.filas || []).map(e => e.nombre)].filter(Boolean);
         await Promise.all(usa.map(async n => imgs.set(n, await S.cargarImagen(logos.get(n)))));
         const logo = (n, cx, cy, w, h) => {
             const i = imgs.get(n);
@@ -58,7 +63,20 @@
         texto(x.titulo.toUpperCase(), W / 2, 66, 46, S.ORO, W - 260);
         texto(x.nombre.toUpperCase(), W / 2, 168, 130, '#F2F2F2', W - 100);
 
-        if (x.tipo === 'tabla') {
+        if (x.tipo === 'final') {                              // anuncio de la final
+            const d = x.fin?.fecha ? new Date(x.fin.fecha) : null, f = o => new Intl.DateTimeFormat('es', o).format(d);
+            c.save(); c.shadowColor = S.ORO; c.shadowBlur = 60; texto('BOOYAH', W / 2, 500, 280); texto('DE ORO', W / 2, 740, 280, S.ORO); c.restore();
+            placa(60, 900, W - 120, 140, S.ORO);
+            texto(d ? f({ timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase() : 'FECHA POR CONFIRMAR', W / 2, 972, 80, '#141414', W - 220);
+            if (d) texto([['COL', 'America/Bogota'], ['MEX', 'America/Mexico_City'], ['ARG', 'America/Argentina/Buenos_Aires']]
+                .map(([p, z]) => p + ' ' + f({ timeZone: z, hour: 'numeric', minute: '2-digit' })).join('   ·   ').toUpperCase(), W / 2, 1110, 52);
+            texto(x.fin?.meta ? `META ${x.fin.meta} PUNTOS · DESPUÉS GANA EL BOOYAH` : 'EL BOOYAH DE ORO DECIDE AL CAMPEÓN', W / 2, 1200, 46, '#c9c4b8');
+        } else if (x.tipo === 'oro') {
+            c.save(); c.shadowColor = S.ORO; c.shadowBlur = 70; logo(x.e.nombre, W / 2, 520, 600, 460); c.restore();
+            texto('CAMPEÓN', W / 2, 830, 90, S.ORO);
+            placa(60, 900, W - 120, 170, S.ORO); texto(x.e.nombre.toUpperCase(), W / 2, 989, 130, '#141414', W - 220);
+            if (x.e.salas) [['PUNTOS', x.e.puntos], ['KILLS', x.e.kills], ['BOOYAH', x.e.booyahs]].forEach(([t, v], i) => { texto(v, 220 + i * 320, 1145, 100, S.ORO, 280); texto(t, 220 + i * 320, 1212, 34, '#c9c4b8'); });
+        } else if (x.tipo === 'tabla') {
             const n = x.filas.length, alto = Math.min(120, Math.floor(1000 / Math.max(n, 1)));
             texto('EQUIPO', 250, 262, 28, '#959595', 300, 'left'); texto('BOOYAH', 760, 262, 28, '#959595'); texto('KILLS', 880, 262, 28, '#959595'); texto('PTS', 990, 262, 28, '#959595');
             x.filas.forEach((f, i) => {

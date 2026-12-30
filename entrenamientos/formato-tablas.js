@@ -66,6 +66,20 @@
     }
     const ordenar = l => l.sort((a, b) => b.puntos - a.puntos || b.booyahs - a.booyahs || b.kills - a.kills || a.nombre.localeCompare(b.nombre));
 
-    const api = { GRUPOS, CRUCES, norm, repartir, sortear, resolver, sinRepetir, tabla, ordenar };
+    /* Final a Booyah de Oro: gana el primero que hace booyah habiendo llegado ya a la meta de puntos,
+       aunque tenga menos puntos que otro. */
+    function booyahOro(equipos, filas, alias, meta) {
+        if (!(meta > 0)) return null;
+        const de = resolver(equipos, alias), acum = new Map(), salas = new Map();
+        (filas || []).forEach(f => { const n = f.numero_sala; if (!salas.has(n)) salas.set(n, []); salas.get(n).push(f); });
+        for (const n of [...salas.keys()].sort((a, b) => a - b)) {
+            const ganador = salas.get(n).find(f => { const e = de(f.equipo_nombre); return f.es_booyah && e && (acum.get(String(e.id)) || 0) >= meta; });
+            if (ganador) return { equipo: de(ganador.equipo_nombre), sala: n };
+            salas.get(n).forEach(f => { const e = de(f.equipo_nombre); if (e) acum.set(String(e.id), (acum.get(String(e.id)) || 0) + (f.total_score || 0)); });
+        }
+        return null;
+    }
+
+    const api = { GRUPOS, CRUCES, norm, repartir, sortear, resolver, sinRepetir, tabla, ordenar, booyahOro };
     if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.FormatoTablas = api;
 })(typeof window !== 'undefined' ? window : globalThis);

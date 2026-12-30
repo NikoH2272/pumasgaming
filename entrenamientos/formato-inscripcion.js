@@ -44,6 +44,13 @@
         if (error) throw new Error(error.message);
         cupo = data.cupo;
         const n = (data.equipos || []).length;
+        const abre = cupo?.publicar_en ? new Date(cupo.publicar_en) : null;
+        if (abre && abre > new Date()) {                 // todavía no es la hora: se avisa y se abre sola
+            $('fiEstado').textContent = 'Abren ' + abre.toLocaleString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+            $('fiForm').hidden = true;
+            setTimeout(() => pintarEstado().catch(console.error), Math.min(abre - Date.now() + 1000, 60000));
+            return;
+        }
         const abierto = cupo && cupo.estado === 'ABIERTO' && n < cupo.cupos_totales;
         $('fiEstado').textContent = !cupo ? 'Pronto abrimos las inscripciones.' : abierto ? `Quedan ${cupo.cupos_totales - n} de ${cupo.cupos_totales} cupos · el horario de tu grupo sale después del sorteo` : 'Cupos agotados.';
         if (!inscrito) $('fiForm').hidden = !abierto;

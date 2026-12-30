@@ -128,3 +128,5 @@
 .fe-vips li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--linea); padding-top: 8px; }
 .fe-vips li b { flex: 1 1 140px; } .fe-vips li small { color: var(--gris-claro); }
 .fe-wrap textarea { width: 100%; box-sizing: border-box; padding: 10px; background: var(--s2); color: var(--piel); border: 1px solid var(--linea); font: inherit; }
+.fe-final { border-color: var(--oro); }
+.fe-campeon { color: var(--oro); font: italic 800 26px var(--f-disp); text-transform: uppercase; }

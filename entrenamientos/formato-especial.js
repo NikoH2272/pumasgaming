@@ -69,6 +69,23 @@
         }));
         return E.bloques;
     }
+    // La final a Booyah de Oro: tabla de la final y el campeón (el que marcó el staff o el que sale del resultado)
+    async function final() {
+        const x = E.datos.final || {};
+        let filas = [], sinDatos = true, tablaFinal = [], campeon = null, sala = null;
+        if (x.sesion) {
+            const r = await P.db().from('salas_resultados').select('equipo_nombre,numero_sala,kill_score,rank_score,total_score,es_booyah').eq('sesion_id', x.sesion).limit(2000);
+            if (r.error) throw r.error;
+            const de = T.resolver(equipos(), E.datos.alias);
+            filas = T.sinRepetir(r.data, f => f.numero_sala + '|' + T.norm(de(f.equipo_nombre)?.nombre || f.equipo_nombre));
+            tablaFinal = T.tabla(equipos(), filas, E.datos.alias).filas.filter(f => f.salas);
+            const auto = T.booyahOro(equipos(), filas, E.datos.alias, x.meta);
+            if (auto) { campeon = auto.equipo.id; sala = auto.sala; }
+            sinDatos = !filas.length;
+        }
+        if (x.campeon) { campeon = x.campeon; sala = null; }
+        return { ...x, sinDatos, sala, tabla: tablaFinal, campeon: tablaFinal.find(f => String(f.id) === String(campeon)) || equipos().find(e => String(e.id) === String(campeon)) || null };
+    }
     function puntosLog(filas) {
         const m = new Map();
         filas.forEach(f => {
@@ -77,6 +94,18 @@
             m.set(T.norm(f.equipo_nombre), r);
         });
         return [...m.values()];
+    }
+
+    function tarjetaFinal(f, sesiones, local) {
+        return `<article class="fe-cruce fe-final"><h3><i class="fa-solid fa-trophy"></i> Final · Booyah de Oro</h3>
+            <div class="fe-horas">${f.fecha ? `<small>${esc(new Intl.DateTimeFormat('es', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(f.fecha)))}</small>${horas(f.fecha)}` : '<small>Fecha por confirmar</small>'}</div>
+            <p class="fe-nota">${f.meta ? `Con ${f.meta} puntos se activa el Booyah de Oro: gana quien haga booyah después de llegar a la meta.` : 'Gana quien haga el Booyah de Oro.'}</p>
+            ${f.campeon ? `<p class="fe-campeon">Campeón: ${eq(f.campeon.nombre)}</p>` : ''}
+            ${admin ? `<label>Fecha y hora (tu hora)<input type="datetime-local" id="feFinalFecha" value="${local(f.fecha)}"></label>
+                <label>Meta del Booyah de Oro (puntos)<input type="number" id="feFinalMeta" min="1" max="9999" value="${f.meta || ''}"></label>
+                <label>Resultado de la final<select id="feFinalSesion"><option value="">Sin cargar</option>${sesiones.map(s => `<option value="${esc(s.id)}"${s.id === f.sesion ? ' selected' : ''}>${esc(s.titulo)} · ${esc(new Date(s.fecha).toLocaleDateString('es'))}</option>`).join('')}</select></label>
+                <label>Campeón<select id="feFinalCampeon"><option value="">Automático, según el resultado</option>${equipos().map(e => `<option value="${e.id}"${String(e.id) === String(E.datos.final?.campeon) ? ' selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select></label>` : ''}
+        </article>`;
     }
 
     /* ---------------- Vistas ---------------- */
@@ -116,7 +145,7 @@
                     ${admin ? `<label>Fecha y hora (tu hora)<input type="datetime-local" data-fecha="${c.k}" value="${local(x.fecha)}"></label>
                         <label>Resultado de este bloque<select data-sesion="${c.k}"><option value="">Sin cargar</option>${sesiones.map(s => `<option value="${esc(s.id)}"${s.id === x.sesion ? ' selected' : ''}>${esc(s.titulo)} · ${esc(new Date(s.fecha).toLocaleString('es', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }))}</option>`).join('')}</select></label>` : ''}
                 </article>`;
-            }).join('')}</div>${admin ? '<div class="fe-acciones"><button type="button" class="fe-btn oro" data-guardar-horarios><i class="fa-solid fa-floppy-disk"></i> Guardar horarios y resultados</button></div>' : ''}`;
+            }).join('')}${tarjetaFinal(await final(), sesiones, local)}</div>${admin ? '<div class="fe-acciones"><button type="button" class="fe-btn oro" data-guardar-horarios><i class="fa-solid fa-floppy-disk"></i> Guardar horarios y resultados</button></div>' : ''}`;
         },
         async tablas(caja) {
             const bl = await bloques(), filas = bl.flatMap(b => b.filas), gr = nombreGrupoDe();
@@ -146,7 +175,7 @@
         },
         async edits(caja) {
             const bl = await bloques();
-            const lista = window.FormatoEdits.lista(E, bl, grupos());
+            const lista = window.FormatoEdits.lista(E, bl, grupos(), await final());
             caja.innerHTML = `<p class="fe-nota">Imágenes 1080×1350 con el estilo del sorteo. Toca una para descargarla.</p>
                 <div class="fe-edits">${lista.map((x, i) => `<button type="button" data-edit="${i}" ${x.listo ? '' : 'disabled'}><canvas width="1080" height="1350"></canvas><span>${esc(x.nombre)}${x.listo ? '' : ' · sin resultados'}</span></button>`).join('')}</div>`;
             const logos = new Map(Object.entries(E.logos).map(([n, u]) => [n, L.legible(u)]));
@@ -176,6 +205,7 @@
         }
     };
 
+    const isoDe = v => v ? new Date(v).toISOString() : null;
     /* Staff y VIP: igual que en Cupos (uno por línea). Cada equipo recibe su link para subir logo y datos. */
     async function pintarVip() {
         const caja = $('feVipCaja');
@@ -184,7 +214,10 @@
         if (caja.hidden) return;
         const datos = await rpc('formato_especial_contactos', { p_token: P.sesion()?.token, p_cupo: E.cupo.id }).catch(() => ({}));
         const lista = E.equipos.filter(e => datos[e.id]?.codigo).map(e => ({ nombre: e.nombre, tipo: datos[e.id].vip ? 'VIP' : 'Staff', listo: !!e.letras, link: LINK + '?vip=' + datos[e.id].codigo }));
-        caja.innerHTML = `<h2><i class="fa-solid fa-crown"></i> Cupos de staff y VIP</h2>
+        const abre = E.cupo.publicar_en ? new Date(E.cupo.publicar_en) : null, p2 = n => String(n).padStart(2, '0');
+        const valor = abre ? `${abre.getFullYear()}-${p2(abre.getMonth() + 1)}-${p2(abre.getDate())}T${p2(abre.getHours())}:${p2(abre.getMinutes())}` : '';
+        caja.innerHTML = `<form id="feAbre"><label>Las inscripciones abren a las (vacío = ya)<input id="feAbreHora" type="datetime-local" value="${valor}"></label><button class="fe-btn" type="submit">Guardar hora</button></form>
+            <h2><i class="fa-solid fa-crown"></i> Cupos de staff y VIP</h2>
             <form id="feVip"><label>Equipos asegurados por staff (uno por línea)<textarea id="feStaffNombres" rows="4" placeholder="Pumas Squad&#10;Team Alpha"></textarea></label>
             <label>Cupos VIP (uno por línea)<textarea id="feVipNombres" rows="4" placeholder="Team Alpha"></textarea></label>
             <button class="fe-btn oro" type="submit">Anotar equipos</button></form>
@@ -207,7 +240,7 @@
         const caja = $('feCaja');
         pintarVip();
         if (!E.cupo) {
-            caja.innerHTML = admin ? `<form class="fe-crear" id="feCrear"><h2>Crear el bloque</h2><p class="fe-nota">21 equipos, sin hora. Los horarios se ponen por cruce.</p><label>Título<input id="feNuevoTitulo" maxlength="90" value="Formato Especial" required></label><label>Link del grupo de WhatsApp<input id="feNuevoLink" type="url" placeholder="https://chat.whatsapp.com/..."></label><label>Equipos asegurados por staff (uno por línea)<textarea id="feNuevoStaff" rows="4" placeholder="Pumas Squad&#10;Team Alpha"></textarea></label><label>Cupos VIP (uno por línea)<textarea id="feNuevoVip" rows="4" placeholder="Team Alpha"></textarea></label><button class="fe-btn oro" type="submit">Abrir inscripciones</button></form>` : vacio('Pronto abrimos el Formato Especial.');
+            caja.innerHTML = admin ? `<form class="fe-crear" id="feCrear"><h2>Crear el bloque</h2><p class="fe-nota">21 equipos, sin hora. Los horarios se ponen por cruce.</p><label>Título<input id="feNuevoTitulo" maxlength="90" value="Formato Especial" required></label><label>Abrir inscripciones a las (vacío = ya)<input id="feNuevoAbre" type="datetime-local"></label><label>Link del grupo de WhatsApp<input id="feNuevoLink" type="url" placeholder="https://chat.whatsapp.com/..."></label><label>Equipos asegurados por staff (uno por línea)<textarea id="feNuevoStaff" rows="4" placeholder="Pumas Squad&#10;Team Alpha"></textarea></label><label>Cupos VIP (uno por línea)<textarea id="feNuevoVip" rows="4" placeholder="Team Alpha"></textarea></label><button class="fe-btn oro" type="submit">Abrir inscripciones</button></form>` : vacio('Pronto abrimos el Formato Especial.');
             $('feTitulo').textContent = 'Formato Especial'; return;
         }
         $('feTitulo').textContent = E.cupo.titulo;
@@ -247,7 +280,10 @@
                 });
                 const usadas = Object.values(horarios).map(x => x.sesion).filter(Boolean);
                 if (new Set(usadas).size !== usadas.length) { aviso('Cada bloque necesita un resultado distinto.'); return; }
-                await guardar({ ...E.datos, horarios }, 'Horarios guardados.');
+                const finalD = { fecha: $('feFinalFecha').value ? new Date($('feFinalFecha').value).toISOString() : null, meta: Number($('feFinalMeta').value) || null,
+                    sesion: $('feFinalSesion').value || null, campeon: $('feFinalCampeon').value || null };
+                if (finalD.sesion && usadas.includes(finalD.sesion)) { aviso('La final necesita su propio resultado.'); return; }
+                await guardar({ ...E.datos, horarios, final: finalD }, 'Horarios guardados.');
             }
             else if (b.dataset.edit) { window.FormatoEdits.descargar(b.querySelector('canvas'), b.textContent.trim()); }
             else if (b.hasAttribute('data-exportar')) {
@@ -277,6 +313,16 @@
         } catch (e) { aviso(e.message || 'No se pudo.'); }
     });
     document.addEventListener('submit', async ev => {
+        if (ev.target.id === 'feAbre') {
+            ev.preventDefault();
+            try {
+                const hora = isoDe($('feAbreHora').value);
+                await rpc('formato_especial_abre', { p_token: P.sesion()?.token, p_cupo: E.cupo.id, p_abre: hora });
+                await cargar(); await pintar();
+                aviso(hora ? 'Hora de apertura guardada.' : 'Inscripciones abiertas ya.');
+            } catch (e) { aviso(e.message); }
+            return;
+        }
         if (ev.target.id === 'feVip') {
             ev.preventDefault();
             const boton = ev.target.querySelector('button'); boton.disabled = true;
@@ -288,8 +334,8 @@
         ev.preventDefault();
         try {
             const staff = $('feNuevoStaff').value, vips = $('feNuevoVip').value;
-            await rpc('formato_especial_crear', { p_token: P.sesion()?.token, p_titulo: $('feNuevoTitulo').value, p_link: $('feNuevoLink').value });
-            await cargar(); aviso('Inscripciones abiertas.'); await pintar();
+            await rpc('formato_especial_crear', { p_token: P.sesion()?.token, p_titulo: $('feNuevoTitulo').value, p_link: $('feNuevoLink').value, p_abre: isoDe($('feNuevoAbre').value) });
+            await cargar(); aviso('Bloque creado.'); await pintar();
             if ((staff + vips).trim()) await anotar(staff, vips);
         } catch (e) { aviso(e.message); }
     });
