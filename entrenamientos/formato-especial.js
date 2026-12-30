@@ -8,7 +8,7 @@
     const LINK = 'https://pumasgaming.com/entrenamientos/formato-inscripcion.html';
     const L = window.FormatoLogo;
     const ZONAS = [['COL', 'America/Bogota'], ['MX', 'America/Mexico_City'], ['ARG', 'America/Argentina/Buenos_Aires']];
-    let E = null, admin = false, video = null, vista = 'sorteo', vipAbierto = false;
+    let E = null, admin = false, video = null, vista = 'sorteo', vipAbierto = false, origen = null;
 
     const rpc = async (n, a) => { const { data, error } = await P.db().rpc(n, a); if (error) throw new Error(error.message); return data; };
     const aviso = t => { $('feAviso').textContent = t || ''; };
@@ -116,13 +116,16 @@
     const V = {
         async sorteo(caja) {
             const g = grupos(), hecho = !!E.datos.sorteo;
+            origen = null;
+            const nombre = e => e ? eq(e.nombre) : '<span class="fe-libre">Libre</span>';
             caja.innerHTML = `<div class="fe-acciones">
                     ${admin ? `<button type="button" class="fe-btn oro" data-sortear><i class="fa-solid fa-shuffle"></i> ${hecho ? 'Repetir sorteo' : 'Hacer sorteo'}</button>` : ''}
                     <button type="button" class="fe-btn" data-ver ${hecho ? '' : 'disabled'}><i class="fa-solid fa-play"></i> Ver sorteo</button>
                     <button type="button" class="fe-btn" data-bajar ${hecho ? '' : 'disabled'}><i class="fa-solid fa-download"></i> Descargar video</button></div>
                 <p class="fe-nota">${hecho ? 'Grupos sorteados.' : 'Todavía no hay sorteo: mientras tanto los grupos van por orden de inscripción.'}</p>
+                ${admin ? '<p class="fe-nota"><i class="fa-solid fa-right-left"></i> Para cambiar de grupo: toca un equipo y luego el equipo o puesto libre con el que se cambia.</p>' : ''}
                 <div class="fe-sorteo"><canvas id="feLienzo" aria-label="Animación del sorteo de grupos"></canvas>
-                <div class="fe-grupos">${T.GRUPOS.map(k => `<div class="fe-grupo"><h3>Grupo ${k}</h3><ol>${g[k].map(e => `<li>${e ? eq(e.nombre) : '<span class="fe-libre">Libre</span>'}</li>`).join('')}</ol></div>`).join('')}</div></div>`;
+                <div class="fe-grupos">${T.GRUPOS.map(k => `<div class="fe-grupo"><h3>Grupo ${k}</h3><ol>${g[k].map((e, i) => `<li>${admin ? `<button type="button" class="fe-mover" data-mover="${k}:${i}" aria-pressed="false">${nombre(e)}</button>` : nombre(e)}</li>`).join('')}</ol></div>`).join('')}</div></div>`;
             video?.parar();
             video = await window.FormatoVideo.montar($('feLienzo'), {
                 titulo: E.cupo.titulo, grupos: g, orden: E.datos.sorteo?.orden,
@@ -243,6 +246,14 @@
     }
     /* Cancelaciones: se fija dónde está cada uno para que el sorteo no se mueva */
     const puestos = () => { const g = grupos(); return Object.fromEntries(T.GRUPOS.map(k => [k, g[k].map(e => e ? e.id : null)])); };
+    async function mover(b) {
+        const marcar = si => { b.classList.toggle('on', si); b.setAttribute('aria-pressed', si); };
+        if (!origen) { origen = b.dataset.mover; marcar(true); return aviso('Ahora toca con quién se cambia.'); }
+        if (origen === b.dataset.mover) { origen = null; marcar(false); return aviso(''); }
+        const g = puestos(), [ga, ia] = origen.split(':'), [gb, ib] = b.dataset.mover.split(':');
+        [g[ga][ia], g[gb][ib]] = [g[gb][ib], g[ga][ia]];
+        await guardar({ ...E.datos, grupos: g }, 'Cambio guardado. Vuelve a descargar el video, los edits y el texto.');
+    }
     async function reemplazar(sale) {
         const nombre = (prompt(`«${sale.nombre}» cancela. ¿Qué equipo entra? Toma su mismo grupo y puesto.`) || '').trim().replace(/\s+/g, ' ');
         if (!nombre) return;
@@ -341,6 +352,7 @@
                 await cargar(); vista = 'sorteo'; aviso('Bloque borrado.'); await pintar();
             }
             else if (b.dataset.copiar) { await navigator.clipboard.writeText(b.dataset.copiar); aviso('Copiado.'); }
+            else if (b.dataset.mover) await mover(b);
             else if (b.dataset.cambiar) await reemplazar(E.equipos.find(x => String(x.id) === b.dataset.cambiar));
             else if (b.dataset.otro || b.dataset.liberar) {
                 const e = E.equipos.find(x => String(x.id) === (b.dataset.otro || b.dataset.liberar));
