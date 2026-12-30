@@ -114,6 +114,18 @@
         `<tr style="animation-delay:${Math.min(i, 20) * 25}ms"><td>${i + 1}</td><td>${eq(f.nombre)}</td>${conGrupo ? `<td>${conGrupo.get(String(f.id)) || '—'}</td>` : ''}<td>${f.salas}</td><td>${f.booyahs}</td><td>${f.kills}</td><td><b>${f.puntos}</b></td></tr>`).join('')}</tbody></table></div>`;
 
     const V = {
+        async obs(caja) {
+            const lista = cruces();
+            caja.innerHTML = `<p class="fe-nota">Logos para la transmisión, separados por cruce. Cada ZIP trae <b>codigos</b> (por letra, para el juego), <b>nombres</b> y la lista.</p>
+                <div class="fe-acciones"><button type="button" class="fe-btn oro" data-zip="todo"><i class="fa-solid fa-file-zipper"></i> ZIP de todo, por carpetas</button></div>
+                <div class="fe-cruces">${lista.map(c => {
+                    const eqs = c.lados.flatMap(l => l.equipos), faltan = eqs.filter(e => !logoUrl(e.nombre));
+                    return `<article class="fe-cruce"><h3>${c.nombre}</h3>
+                        <div class="fe-obs">${eqs.map(e => `<figure title="${esc(e.nombre)}">${logo(e.nombre)}<figcaption><b>${esc(c.letra[e.id] || '?')}</b> ${esc(e.nombre)}</figcaption></figure>`).join('') || '<p class="fe-vacio">Sin equipos</p>'}</div>
+                        <p class="fe-nota">${eqs.length - faltan.length} de ${eqs.length} con logo${faltan.length ? '. Falta: ' + esc(faltan.map(e => e.nombre).join(', ')) : ''}</p>
+                        <button type="button" class="fe-btn oro" data-zip="${c.k}" ${eqs.length ? '' : 'disabled'}><i class="fa-solid fa-download"></i> ZIP ${c.nombre}</button></article>`;
+                }).join('')}</div>`;
+        },
         async sorteo(caja) {
             const g = grupos(), hecho = !!E.datos.sorteo;
             origen = null;
@@ -193,8 +205,7 @@
             E.contactos = tel;
             caja.innerHTML = `<p class="fe-nota">${equipos().length} inscritos · ${faltan} sin logo. El cuadriculado deja ver si el logo trae fondo.</p>
                 <div class="fe-acciones"><button type="button" class="fe-btn" data-copiar="${LINK}"><i class="fa-solid fa-link"></i> Copiar link de inscripción</button>
-                <button type="button" class="fe-btn" data-exportar><i class="fa-solid fa-file-export"></i> Datos para Producción (CSV)</button>
-                <a class="fe-btn" href="https://proyectn.com/portales/crazypumas/logos.html" target="_blank" rel="noopener"><i class="fa-solid fa-image"></i> Logos OBS</a></div>
+                <button type="button" class="fe-btn" data-exportar><i class="fa-solid fa-file-export"></i> Datos para Producción (CSV)</button></div>
                 <div class="fe-logos">${equipos().map(e => `<article class="${logoUrl(e.nombre) ? '' : 'sin'}"><div class="fe-muestra">${logo(e.nombre, true)}</div>
                     <h3>${esc(e.nombre)}</h3><small data-fondo="${e.id}">${logoUrl(e.nombre) ? 'Revisando fondo…' : 'Falta el logo'}</small>
                     <ul><li>Letras <b>${e.letras === '*' ? 'Todas' : esc(e.letras || '—')}</b></li><li>${esc(e.pais || 'Sin país')}</li>
@@ -246,6 +257,18 @@
     }
     /* Cancelaciones: se fija dónde está cada uno para que el sorteo no se mueva */
     const puestos = () => { const g = grupos(); return Object.fromEntries(T.GRUPOS.map(k => [k, g[k].map(e => e ? e.id : null)])); };
+    async function bajarZip(b) {
+        const todo = b.dataset.zip === 'todo', lista = cruces().filter(c => todo || c.k === b.dataset.zip), archivos = [], faltan = new Set();
+        b.disabled = true; aviso('Preparando logos…');
+        try {
+            for (const c of lista) {
+                const r = await window.FormatoZip.armar(c.lados.flatMap(l => l.equipos).map(e => ({ nombre: e.nombre, letra: c.letra[e.id], url: logoUrl(e.nombre) && paraVideo(logoUrl(e.nombre)) })), todo ? c.nombre + '/' : '');
+                archivos.push(...r.archivos); r.sinLogo.forEach(n => faltan.add(n));
+            }
+            window.FormatoZip.bajar(archivos, todo ? 'logos-formato-especial.zip' : `logos-${lista[0].nombre.replace(/ /g, '-')}.zip`);
+            aviso(faltan.size ? 'ZIP descargado. Sin logo: ' + [...faltan].join(', ') : 'ZIP descargado.');
+        } finally { b.disabled = false; }
+    }
     async function mover(b) {
         const marcar = si => { b.classList.toggle('on', si); b.setAttribute('aria-pressed', si); };
         if (!origen) { origen = b.dataset.mover; marcar(true); return aviso('Ahora toca con quién se cambia.'); }
@@ -353,6 +376,7 @@
             }
             else if (b.dataset.copiar) { await navigator.clipboard.writeText(b.dataset.copiar); aviso('Copiado.'); }
             else if (b.dataset.mover) await mover(b);
+            else if (b.dataset.zip) await bajarZip(b);
             else if (b.dataset.cambiar) await reemplazar(E.equipos.find(x => String(x.id) === b.dataset.cambiar));
             else if (b.dataset.otro || b.dataset.liberar) {
                 const e = E.equipos.find(x => String(x.id) === (b.dataset.otro || b.dataset.liberar));
