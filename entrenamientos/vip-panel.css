@@ -1,0 +1,61 @@
+/* Panel de equipos VIP de Crazy Pumas: pensado primero para celular */
+:root { --primary: #dccc9c; --gray: #959595; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden], .pg-efectos { display: none !important; }
+body { margin: 0; background: #141414; color: #ece7d8; font: 400 16px/1.45 system-ui, sans-serif; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #38362f; }
+.marca { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+main { max-width: 1100px; margin: 0 auto; padding: 16px 14px 60px; }
+.caja { min-width: 0; margin: 0 0 14px; padding: 14px; border: 1px solid #38362f; border-radius: 12px; background: #1c1c1b; }
+.acceso { max-width: 360px; margin: 40px auto; }
+h1 { margin: 0 0 14px; color: var(--primary); }
+label { display: block; margin-bottom: 12px; color: #c9c9c6; }
+input:not([type="file"]), textarea { display: block; width: 100%; margin-top: 4px; padding: 11px 12px; border: 1px solid #4a473c; border-radius: 8px; background: #101010; color: #fff; font: inherit; }
+input[type="file"] { max-width: 100%; margin-top: 6px; }
+button, input, textarea, a { font-family: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.btn-generar { width: 100%; padding: 13px; border: 0; border-radius: 8px; background: var(--primary); color: #141414; font-weight: 700; cursor: pointer; }
+.btn-mini { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border: 1px solid #5a5646; border-radius: 8px; background: transparent; color: #ece7d8; font-size: .9rem; text-align: center; text-decoration: none; cursor: pointer; }
+.btn-mini.ok { border-color: #6ee7a8; color: #6ee7a8; }
+.btn-mini.peligro { border-color: #ff8a8d; color: #ff8a8d; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 14px; border-bottom: 1px solid #38362f; }
+.tabs button { padding: 12px; border: 0; border-bottom: 3px solid transparent; background: none; color: #aaa; font-weight: 700; cursor: pointer; }
+.tabs button[aria-selected="true"] { border-bottom-color: var(--primary); color: var(--primary); }
+.barra { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.barra input { flex: 1 1 220px; min-width: 0; margin: 0; }
+.barra .btn-mini { flex: 1 1 150px; }
+.barra input + .btn-mini { flex: 0 1 auto; }
+.filtros { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.filtros button { padding: 8px 13px; border: 1px solid #4a473c; border-radius: 999px; background: none; color: #ccc; cursor: pointer; }
+.filtros button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: #141414; font-weight: 700; }
+.msg { color: #c9c9c6; text-align: center; }
+.msg:empty { display: none; }
+.fichas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; align-items: start; margin-bottom: 16px; }
+.ficha { margin: 0; }
+.cabeza { display: flex; gap: 12px; align-items: center; }
+.cabeza > div { min-width: 0; }
+.cabeza img, .sinlogo { flex: none; width: 52px; height: 52px; object-fit: contain; border-radius: 8px; background: #101010; }
+.sinlogo { display: grid; place-items: center; color: var(--primary); }
+.ficha h2 { margin: 0 0 4px; font-size: 1rem; overflow-wrap: anywhere; }
+.ficha small { color: var(--primary); }
+.ficha p { margin: 0; color: #bbb; font-size: .85rem; }
+.estado { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 999px; color: #141414; font-size: .75rem; font-weight: 700; }
+.estado.PENDIENTE { background: #ffd54a; }
+.estado.APROBADO { background: #6ee7a8; }
+.estado.RECHAZADO { background: #ff8a8d; }
+.acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.acciones:empty { display: none; }
+.acciones > * { flex: 1 1 130px; margin: 0; }
+details summary { margin-top: 10px; padding: 8px 0; color: var(--primary); font-size: .9rem; cursor: pointer; }
+details ul { margin: 0; padding-left: 18px; color: #ccc; font-size: .85rem; overflow-wrap: anywhere; }
+#vipExportar, #vipCodigos { min-width: 0; overflow-x: auto; }
+#vipCodigos input { max-width: 100%; }
+@media (max-width: 640px) {
+    #vcLista table { min-width: 0 !important; }
+    #vcLista thead { display: none; }
+    #vcLista tbody { display: grid; gap: 10px; }
+    #vcLista tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 12px; border: 1px solid #38362f; border-radius: 8px; }
+    #vcLista td { padding: 0 !important; text-align: left !important; }
+    #vcLista td:first-child, #vcLista td:last-child { flex: 1 1 100%; }
+    #vcCrear { width: 100% !important; }
+}
