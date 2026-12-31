@@ -88,7 +88,7 @@
     setInterval(async () => {
         if (document.hidden || !E?.cupo || !EN_VIVO.includes(vista)) return;
         const caja = $('feCaja');
-        if (caja.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return;
+        if (caja.contains(document.activeElement) && /^(SELECT|INPUT)$/.test(document.activeElement.tagName)) return;
         if (!await leerVivo() || !EN_VIVO.includes(vista)) return;
         caja.classList.add('fe-quieto');       // al refrescar no se repiten las animaciones
         await V[vista](caja);
@@ -152,10 +152,10 @@
     const vida = x => !x ? '' : x.vivos
         ? `<span class="fe-vida">${Array.from({ length: x.de }, (_, i) => `<i class="${i < x.vivos ? 'on' : ''}"></i>`).join('')} ${x.vivos} vivo${x.vivos === 1 ? '' : 's'}</span>`
         : '<span class="fe-vida fuera">Eliminado</span>';
-    function tablaHTML(filas, conGrupo, previas) {
+    function tablaHTML(filas, conGrupo, previas, corte = 0) {   // corte: cuántos pasan
         const antes = previas && new Map(previas.map((f, i) => [String(f.id), i + 1])), estado = estadoSala();
         return `<div class="fe-scroll"><table class="fe-tabla"><thead><tr><th>#</th><th>Equipo</th>${conGrupo ? '<th class="fe-gr">Grupo</th>' : ''}<th>Salas</th><th>Booyah</th><th>Kills</th><th>Puntos</th></tr></thead><tbody>${filas.map((f, i) =>
-            `<tr style="animation-delay:${Math.min(i, 20) * 25}ms"><td>${i + 1}${flecha(antes?.get(String(f.id)), i)}</td><td>${eq(f.nombre)}${vida(estado.get(String(f.id)))}</td>${conGrupo ? `<td class="fe-gr">${conGrupo.get(String(f.id)) || '—'}</td>` : ''}<td>${f.salas}</td><td>${f.booyahs}</td><td>${f.kills}</td><td><b>${f.puntos}</b></td></tr>`).join('')}</tbody></table></div>`;
+            `<tr${corte ? ` class="${i < corte ? 'pasa' : 'fuera'}${i === corte - 1 ? ' corte' : ''}"` : ''} style="animation-delay:${Math.min(i, 20) * 25}ms"><td>${i + 1}${flecha(antes?.get(String(f.id)), i)}</td><td>${eq(f.nombre)}${vida(estado.get(String(f.id)))}</td>${conGrupo ? `<td class="fe-gr">${conGrupo.get(String(f.id)) || '—'}</td>` : ''}<td>${f.salas}</td><td>${f.booyahs}</td><td>${f.kills}</td><td><b>${f.puntos}</b></td></tr>`).join('')}</tbody></table></div>`;
     }
 
     const V = {
@@ -224,8 +224,11 @@
             const enJuego = bl.find(b => b.vivo) || [...bl].reverse().find(b => b.filas.length);
             const previas = enJuego ? bl.flatMap(b => b === enJuego ? sinUltima(b.filas) : b.filas) : [];
             const antes = (lista, f) => f.length ? T.tabla(lista, f, alias).filas : null, general = antes(equipos(), previas);
+            const corte = Math.min(Number(E.datos.clasifican) || 0, r.filas.length);
+            const ajuste = (admin ? `<label class="fe-clasifican">Cuántos pasan en la general<input type="number" id="feClasifican" min="0" max="${r.filas.length}" inputmode="numeric" value="${corte || ''}" placeholder="0"></label>` : '')
+                + (corte ? `<p class="fe-nota">Pasan los primeros ${corte}.</p>` : '');
             const cuerpo = {
-                general: () => `<h2>General · ${r.filas.length} equipos</h2>${tablaHTML(r.filas, gr, general)}`,
+                general: () => `<h2>General · ${r.filas.length} equipos</h2>${ajuste}${tablaHTML(r.filas, gr, general, corte)}`,
                 grupo: () => `<div class="fe-por-grupo">${T.GRUPOS.map(k => `<section><h2>Grupo ${k}</h2>${tablaHTML(r.filas.filter(f => gr.get(String(f.id)) === k), null, general?.filter(f => gr.get(String(f.id)) === k))}</section>`).join('')}</div>`,
                 versus: () => `<div class="fe-por-grupo">${bl.map(b => {
                     const juegan = b.grupos.flatMap(k => g[k]).filter(Boolean);
@@ -501,6 +504,7 @@
         const t = ev.target;
         try {
             if (t.id === 'feCupo') { await cargar(+t.value); await pintar(); }
+            else if (t.id === 'feClasifican') { const n = Math.max(0, Math.floor(Number(t.value) || 0)); await guardar({ ...E.datos, clasifican: n || null }, n ? `Pasan ${n}.` : 'Sin clasificados.'); }
             else if (t.dataset.alias && t.value) await guardar({ ...E.datos, alias: { ...(E.datos.alias || {}), [t.dataset.alias]: +t.value } }, 'Nombre vinculado.');
         } catch (e) { aviso(e.message); }
     });

@@ -30,7 +30,8 @@
         ];
         // foto de perfil 1:1 de cada grupo de WhatsApp (salen aunque el grupo aún no tenga equipos)
         const perfiles = T.GRUPOS.map(g => ({ nombre: 'Perfil grupo ' + g, tipo: 'perfil', listo: true, grupo: g }));
-        return [...perfiles, ...antes, ...deFinal,
+        const corte = Math.min(Number(E.datos.clasifican) || 0, general.length);
+        return [{ nombre: 'Clasificados', tipo: 'clasificados', listo: corte > 0, filas: general.slice(0, corte), total: general.length, fin }, ...perfiles, ...antes, ...deFinal,
             { nombre: 'Campeón', tipo: 'campeon', listo: completo && general.length > 0, e: general[0] },
             { nombre: 'Podio', tipo: 'podio', listo: general.length > 2, top: general.slice(0, 3) },
             { nombre: 'Tabla general', tipo: 'tabla', listo: general.length > 0, filas: general },
@@ -67,6 +68,7 @@
         const placa = (px, py, w, h, color) => { c.fillStyle = color; S.poli(c, [[px + h * .3, py], [px + w, py], [px + w - h * .3, py + h], [px, py + h]]); c.fill(); };
         const num = v => Math.round(v || 0).toLocaleString('es');
 
+        if (x.tipo === 'clasificados') return cartel();
         S.fondo(c, 2400);
         if (x.tipo === 'perfil') {                                    // WhatsApp la recorta en círculo: todo va al centro
             c.strokeStyle = S.ORO; c.lineWidth = 18; c.beginPath(); c.arc(W / 2, W / 2, 506, 0, Math.PI * 2); c.stroke();
@@ -157,6 +159,56 @@
             });
         }
         texto('PUMAS GAMING', W / 2, H - 44, 48, S.ORO);
+
+        /* Cartel de clasificados: papel y tinta, sin brillos ni degradados; los logos son el color */
+        async function cartel() {
+            const PAPEL = '#EDE8DC', TINTA = '#10150F', VERDE = '#8A6516', M = 56;
+            c.fillStyle = PAPEL; c.fillRect(0, 0, W, H);
+            const t = (s, px, py, tam, color, ancho, lado) => texto(s, px, py, tam, color || TINTA, ancho, lado || 'left');
+            const marca = (f, px, py, lado) => {                       // logo recortado en cuadro, como una estampa
+                const i = imgs.get(f.nombre);
+                c.save(); c.beginPath(); c.rect(px, py, lado, lado); c.clip(); c.fillStyle = TINTA; c.fillRect(px, py, lado, lado);
+                if (i && i.limpia) { const k = Math.min(lado / i.img.width, lado / i.img.height); c.drawImage(i.img, px + (lado - i.img.width * k) / 2, py + (lado - i.img.height * k) / 2, i.img.width * k, i.img.height * k); }
+                else t(String(f.nombre).slice(0, 2).toUpperCase(), px + lado / 2, py + lado / 2, lado * .5, PAPEL, lado - 16, 'center');
+                c.restore();
+            };
+            const sello = await S.cargarImagen('../imagenes/LOGO%20PUMAS%20WEB.png');
+            if (sello) { const k = Math.min(170 / sello.img.width, 170 / sello.img.height); c.fillStyle = TINTA; c.fillRect(W - M - 190, 48, 190, 190); c.drawImage(sello.img, W - M - 95 - sello.img.width * k / 2, 143 - sello.img.height * k / 2, sello.img.width * k, sello.img.height * k); }
+            t(x.titulo.toUpperCase(), M, 72, 34, VERDE, 760);
+            t('CLASIFICADOS', M, 186, 168, TINTA, 750);
+            t(`${x.filas.length} de ${x.total} equipos`.toUpperCase(), W - M, 290, 40, TINTA, 300, 'right');
+            c.fillStyle = TINTA; c.fillRect(M, 326, W - M * 2, 8);
+
+            // los tres primeros, grandes
+            const hueco = 20, ancho3 = (W - M * 2 - hueco * 2) / 3;
+            x.filas.slice(0, 3).forEach((f, i) => {
+                const px = M + i * (ancho3 + hueco);
+                marca(f, px, 356, ancho3);
+                c.fillStyle = i === 0 ? VERDE : TINTA; c.fillRect(px, 356, 76, 76);
+                t(i + 1, px + 38, 396, 60, PAPEL, 60, 'center');
+                t(f.nombre.toUpperCase(), px, 356 + ancho3 + 34, 42, TINTA, ancho3);
+                t(f.puntos + ' PTS', px, 356 + ancho3 + 74, 30, VERDE, ancho3);
+            });
+
+            // el resto en lista a tres columnas
+            const resto = x.filas.slice(3), filas = Math.max(1, Math.ceil(resto.length / 3));
+            const y0 = 356 + ancho3 + 108, alto = Math.min(128, (1236 - y0) / filas);
+            resto.forEach((f, i) => {
+                const px = M + (i % 3) * (ancho3 + hueco), y = y0 + Math.floor(i / 3) * alto, lado = alto - 34;
+                c.fillStyle = TINTA; c.fillRect(px, y, ancho3, 2);
+                marca(f, px, y + 16, lado);
+                t(`${String(i + 4).padStart(2, '0')}  ·  ${f.puntos} PTS`, px + lado + 14, y + 30, 24, VERDE, ancho3 - lado - 16);
+                const nombre = f.nombre.toUpperCase(), cabe = ancho3 - lado - 16, medio = y + 16 + lado * .64;
+                c.font = letra(32);
+                const partes = c.measureText(nombre).width > cabe ? nombre.split(' ') : [nombre], mitad = Math.ceil(partes.length / 2);
+                if (partes.length > 1) [partes.slice(0, mitad), partes.slice(mitad)].forEach((l, n) => t(l.join(' '), px + lado + 14, medio - 10 + n * 28, 28, TINTA, cabe));
+                else t(nombre, px + lado + 14, medio, 34, TINTA, cabe);
+            });
+
+            c.fillStyle = TINTA; c.fillRect(0, H - 96, W, 96);
+            t('PUMAS GAMING', M, H - 47, 48, PAPEL, 420);
+            t('NOS VEMOS EN LA FINAL', W - M, H - 47, 40, PAPEL, 520, 'right');
+        }
     }
 
     function descargar(lienzo, nombre) {
