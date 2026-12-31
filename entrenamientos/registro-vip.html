@@ -15,11 +15,11 @@
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#141414">
     <link rel="icon" href="../imagenes/logo-pumas-80.webp">
-    <link rel="stylesheet" href="registro-vip.css?v=20261229b">
+    <link rel="stylesheet" href="registro-vip.css?v=20261231">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../portal-kit/portal.js?v=20261111c" data-portal="entrenamientos" data-modo="publico" data-sin-sorteo></script>
     <script defer src="roster-vip.js?v=20261229a"></script>
-    <script defer src="registro-vip.js?v=20261229a"></script>
+    <script defer src="registro-vip.js?v=20261231"></script>
 </head>
 <body>
 <header class="rv-top">
@@ -43,7 +43,7 @@
         </label>
         <button class="rv-btn">Continuar</button>
         <p class="rv-msg" role="alert"></p>
-        <p class="rv-nota">El código te lo da el staff de Pumas Gaming.</p>
+        <p class="rv-nota">Lo recibes al <a href="vip.html">inscribir tu equipo</a>.</p>
     </form>
 
     <form id="panelEntrar" class="rv-caja" role="tabpanel" aria-labelledby="tabEntrar" novalidate hidden>
@@ -53,6 +53,11 @@
         <p class="rv-msg" role="alert"></p>
         <p class="rv-nota">¿Olvidaste la contraseña? El staff te pone una nueva.</p>
     </form>
+
+    <section id="metricas" class="rv-caja" hidden>
+        <h2>Tus resultados en los entrenamientos</h2>
+        <div><p class="rv-nota">Cargando...</p></div>
+    </section>
 
     <form id="ficha" novalidate hidden>
         <div class="rv-barra" id="barraVip" hidden>

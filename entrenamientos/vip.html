@@ -45,6 +45,7 @@
         .vip-listo { text-align: center; } .vip-listo i { font-size: 3rem; color: var(--primary); }
         @media (max-width: 560px) { .vip-fila { grid-template-columns: 1fr; gap: 0; } .vip-horarios { grid-template-columns: repeat(3, 1fr); } }
     </style>
+    <style>@media (max-width: 760px) { .pg-efectos { display: none !important; } }</style>
 </head>
 <body>
 
@@ -68,25 +69,17 @@
 </section>
 
 <main style="padding: 0 16px;">
-    <div class="vip-caja" id="vipCodigoCaja">
-        <form id="vipCodigoForm" autocomplete="off">
-            <p style="text-align:center;margin:0 0 16px"><i class="fa-solid fa-lock" style="font-size:2rem;color:var(--primary)"></i></p>
-            <label for="vipCodigo">CÓDIGO DE ACCESO</label>
-            <input id="vipCodigo" required maxlength="20" placeholder="VIP-XXXXXX" autocapitalize="characters" spellcheck="false" style="text-align:center;letter-spacing:.12em;font-family:'Michroma'">
-            <button type="submit" class="btn-access" style="width:100%; padding:14px; border:none; font-size:1rem; cursor:pointer;">
-                <i class="fa-solid fa-key"></i> CONTINUAR
-            </button>
-            <p class="vip-msg" id="vipCodigoMsg" role="alert"></p>
-            <p style="color:var(--gray);text-align:center;font-size:.85rem;margin:6px 0 0">El código te lo da el staff de Pumas Gaming.</p>
-        </form>
-    </div>
-
-    <div class="vip-caja" id="vipCaja" hidden>
+    <div class="vip-caja" id="vipCaja">
         <form id="vipForm" autocomplete="on">
             <div class="vip-fila">
                 <div><label for="vipNombre">NOMBRE DEL EQUIPO</label><input id="vipNombre" required maxlength="60" placeholder="Ej: DCN ACD" autocapitalize="characters"></div>
                 <div><label for="vipTag">TAG</label><input id="vipTag" required maxlength="10" placeholder="DCN" autocapitalize="characters"></div>
             </div>
+            <label for="vipIg">INSTAGRAM DEL EQUIPO (OPCIONAL)</label>
+            <input id="vipIg" maxlength="40" placeholder="@equipo" autocapitalize="none">
+            <label for="vipLogo">LOGO DEL EQUIPO (OPCIONAL)</label>
+            <input type="file" id="vipLogo" accept="image/png,image/jpeg,image/webp">
+            <img id="vipLogoVista" alt="Vista del logo" hidden style="display:block;width:96px;height:96px;object-fit:contain;margin:0 auto 16px">
             <label for="vipTel">NÚMERO DEL REPRESENTANTE (WHATSAPP)</label>
             <div class="vip-tel">
                 <select id="vipPais" aria-label="País">
@@ -110,6 +103,7 @@
             <button type="submit" class="btn-access" style="width:100%; padding:14px; border:none; font-size:1rem; cursor:pointer;">
                 <i class="fa-solid fa-crown"></i> REGISTRAR EQUIPO VIP
             </button>
+            <p style="text-align:center;margin:14px 0 0"><a href="registro-vip.html" style="color:var(--primary)">Ya tengo código o usuario: entrar al portal VIP</a></p>
             <p class="vip-msg" id="vipMsg" role="alert"></p>
         </form>
     </div>
@@ -119,54 +113,62 @@
 (function () {
     const P = PumasPortal, esc = P.escaparHtml;
     const form = document.getElementById('vipForm'), msg = document.getElementById('vipMsg');
-    let codigo = '';
+    let logo = null, preparando = false;
 
-    // 1) El código de acceso (también puede venir en el link: vip.html?c=VIP-XXXXXX)
-    const fCod = document.getElementById('vipCodigoForm'), inCod = document.getElementById('vipCodigo'), msgCod = document.getElementById('vipCodigoMsg');
-    async function probarCodigo(valor) {
-        const c = String(valor || '').trim().toUpperCase();
-        if (!c) return;
-        const btn = fCod.querySelector('button');
-        btn.disabled = true; msgCod.className = 'vip-msg'; msgCod.textContent = 'Revisando código...';
+    // El logo se reduce en el navegador (256 px) para que pese poco al guardarlo y mostrarlo
+    document.getElementById('vipLogo').addEventListener('change', async e => {
+        const archivo = e.target.files[0], vista = document.getElementById('vipLogoVista');
+        logo = null; vista.hidden = true;
+        if (!archivo) return;
+        preparando = true;
+        const url = URL.createObjectURL(archivo);
         try {
-            const r = await P.vip.validar(c);
-            if (!r || !r.ok) throw new Error('El código no es válido, ya se usó o venció. Pide uno nuevo al staff de Pumas.');
-            codigo = c;
-            document.getElementById('vipCodigoCaja').hidden = true;
-            document.getElementById('vipCaja').hidden = false;
-            document.getElementById('vipNombre').focus();
-        } catch (err) { msgCod.className = 'vip-msg error'; msgCod.textContent = err.message; }
-        finally { btn.disabled = false; }
-    }
-    fCod.addEventListener('submit', e => { e.preventDefault(); probarCodigo(inCod.value); });
-    const enLink = new URLSearchParams(location.search).get('c');
-    if (enLink) { inCod.value = enLink.toUpperCase(); history.replaceState(null, '', location.pathname); probarCodigo(enLink); }
+            const img = new Image(); img.src = url; await img.decode();
+            for (let lado = 256; lado >= 96 && !logo; lado -= 40) {
+                const k = Math.min(1, lado / Math.max(img.width, img.height));
+                const c = document.createElement('canvas');
+                c.width = Math.max(1, Math.round(img.width * k));
+                c.height = Math.max(1, Math.round(img.height * k));
+                c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                const datos = c.toDataURL('image/webp', .82);
+                if (datos.length <= 60000) logo = datos;
+            }
+            if (!logo) throw new Error();
+            vista.src = logo; vista.hidden = false; msg.textContent = '';
+        } catch (err) {
+            e.target.value = ''; msg.className = 'vip-msg error'; msg.textContent = 'No se pudo usar esa imagen. Prueba con otro PNG o JPG.';
+        } finally { URL.revokeObjectURL(url); preparando = false; }
+    });
 
-    // 2) El registro
     form.addEventListener('submit', async e => {
         e.preventDefault();
         const horarios = [...form.querySelectorAll('input[name="horario"]:checked')].map(i => i.value);
         const tel = document.getElementById('vipTel').value.replace(/[^\d]/g, '');
         const d = {
-            codigo,
             nombre: document.getElementById('vipNombre').value.trim().toUpperCase(),
             tag: document.getElementById('vipTag').value.trim().toUpperCase(),
             telefono: document.getElementById('vipPais').value + ' ' + tel,
-            horarios
+            instagram: document.getElementById('vipIg').value.trim(),
+            horarios, logo
         };
         msg.className = 'vip-msg error';
         if (!d.nombre || !d.tag) { msg.textContent = 'Escribe el nombre del equipo y su tag.'; return; }
         if (tel.length < 7) { msg.textContent = 'Escribe un número de WhatsApp válido.'; return; }
         if (!horarios.length) { msg.textContent = 'Elige al menos un horario.'; return; }
+        if (preparando) { msg.textContent = 'Espera a que termine de cargar el logo.'; return; }
         const btn = form.querySelector('button');
         btn.disabled = true; msg.className = 'vip-msg'; msg.textContent = 'Registrando...';
         try {
-            await P.vip.registrar(d);
+            const { data, error } = await P.db().rpc('vip_inscribir', { p_datos: d });
+            if (error) throw new Error(error.message);
+            try { sessionStorage.setItem('pumas_crazy_codigo', data.codigo); } catch (x) { }
             document.getElementById('vipCaja').innerHTML = `<div class="vip-listo"><i class="fa-solid fa-circle-check"></i>
                 <h2 style="color:var(--primary);font-family:'Michroma';margin:14px 0 8px">¡Registro enviado!</h2>
-                <p><b>${esc(d.nombre)}</b> (${esc(d.tag)}) · ${horarios.join(', ')}</p>
-                <p style="color:var(--gray)">El staff de Pumas revisa tu registro y te contacta por WhatsApp.</p>
-                <a href="cupos.html" class="btn-access" style="display:inline-block;margin-top:14px;padding:12px 22px">Ver cupos disponibles</a></div>`;
+                <p><b>${esc(d.nombre)}</b> (${esc(d.tag)})</p>
+                <p style="color:var(--gray)">Tu código para crear el usuario del equipo:</p>
+                <p style="font:900 1.6rem 'Michroma';color:var(--primary);letter-spacing:.06em;margin:6px 0;user-select:all">${esc(data.codigo)}</p>
+                <p style="color:var(--gray)">Guárdalo (haz una captura). Sirve una sola vez y vence en 30 días.</p>
+                <a href="registro-vip.html" class="btn-access" style="display:inline-block;margin-top:14px;padding:12px 22px">Crear mi usuario VIP</a></div>`;
         } catch (err) {
             msg.className = 'vip-msg error'; msg.textContent = err.message; btn.disabled = false;
         }
