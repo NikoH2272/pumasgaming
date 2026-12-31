@@ -163,3 +163,14 @@ body .fe-grupo li button.fe-mover.on { outline: 2px solid var(--oro); outline-of
 .fe-oro { display: block; width: max-content; margin-top: .15rem; padding: 0 .45rem; border: 1px solid #e0ae3a; border-radius: 4px; color: #e0ae3a; font-size: .72em; font-weight: 800; white-space: nowrap; }
 .fe-oro.campeon { background: #e0ae3a; color: #10150f; }
 .fe-de { display: block; opacity: .65; font-size: .75em; }
+
+/* ---------- Formato A×B×C×D: zonas de la general, estado de cada cruce y repechaje ---------- */
+.fe-tabla tr.repe td:first-child { box-shadow: inset 3px 0 0 #f59e0b; }
+.fe-tabla tr.repe.corte td { border-bottom: 3px solid #f59e0b; }
+.fe-zonas { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 10px; font-size: 13px; color: var(--gris-c); }
+.fe-zonas span { padding-left: 10px; border-left: 3px solid #3ddc84; } .fe-zonas .repe { border-color: #f59e0b; } .fe-zonas .fuera { border-color: #ef4444; }
+.fe-estado { margin: 0 0 10px; color: var(--gris-c); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+.fe-estado.fin { color: #3ddc84; } .fe-estado.vivo { color: #ff8a8a; }
+.fe-repe { border-color: #f59e0b; }
+.fe-duelos { flex-wrap: wrap; }
+@media (min-width: 821px) { .fe-grupos:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

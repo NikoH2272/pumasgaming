@@ -32,6 +32,8 @@
         const perfiles = T.GRUPOS.map(g => ({ nombre: 'Perfil grupo ' + g, tipo: 'perfil', listo: true, grupo: g }));
         const corte = Math.min(Number(E.datos.clasifican) || 0, general.length);
         const pasan = fin?.pasan;
+        const clasificados = E.datos.formato !== 'abcd' ? general.slice(0, corte)       // en A×B×C×D son los finalistas: directos + repechaje
+            : (pasan?.lados[0].equipos || []).map(e => general.find(f => String(f.id) === String(e.id))).filter(Boolean);
         const diaFinal = { nombre: 'Match day Final', tipo: 'mdfinal', listo: !!pasan, fecha: fin?.fecha, meta: fin?.meta,
             equipos: pasan ? pasan.lados[0].equipos.map(e => ({ nombre: e.nombre, letra: pasan.letra[e.id] })) : [] };
         // escuadras destacadas de todo el formato (cruces y final): la que más mata y la más constante
@@ -66,10 +68,11 @@
             .map(j => ({ nombre: de(j.equipo)?.nombre || j.equipo, jugador: j.jugador, kills: j.kills, dano: j.dano }));
         const topLetales = { nombre: 'Top 15 letales de la final', tipo: 'letales', listo: letales.length > 0, filas: letales };
         const podioFinal = { nombre: 'Podio de la final', tipo: 'podio', listo: (fin?.tabla?.length || 0) > 2, top: (fin?.tabla || []).slice(0, 3), oro: fin?.campeon?.id };
-        return [podioFinal, topLetales, ...destacadas, diaFinal, { nombre: 'Clasificados', tipo: 'clasificados', listo: corte > 0, filas: general.slice(0, corte), total: general.length, fin }, ...perfiles, ...antes, ...deFinal,
+        return [podioFinal, topLetales, ...destacadas, diaFinal, { nombre: 'Clasificados', tipo: 'clasificados', listo: clasificados.length > 0, filas: clasificados, total: general.length, fin }, ...perfiles, ...antes, ...deFinal,
             { nombre: 'Campeón', tipo: 'campeon', listo: completo && general.length > 0, e: general[0] },
             { nombre: 'Podio', tipo: 'podio', listo: general.length > 2, top: general.slice(0, 3) },
-            { nombre: 'Tabla general', tipo: 'tabla', listo: general.length > 0, filas: general },
+            ...(general.length > 18 ? [{ nombre: `Tabla general 1 a 14`, tipo: 'tabla', listo: true, filas: general.slice(0, 14) }, { nombre: `Tabla general 15 a ${general.length}`, tipo: 'tabla', listo: true, filas: general.slice(14), desde: 14 }]
+                : [{ nombre: 'Tabla general', tipo: 'tabla', listo: general.length > 0, filas: general }]),
             ...T.GRUPOS.map(g => { const f = general.filter(x => grupoDe.get(String(x.id)) === g); return { nombre: 'Tabla grupo ' + g, tipo: 'tabla', listo: f.length > 0, filas: f }; }),
             mvp('MVP general', top[0]),
             ...bloques.map(b => mvp('MVP ' + b.nombre, b.jugadores[0])),
@@ -161,7 +164,7 @@
                 const deOro = x.oro != null && String(f.id) === String(x.oro), tinta = deOro ? '#141414' : '#F2F2F2';
                 c.fillStyle = deOro ? S.ORO : i === 0 ? 'rgba(220,204,156,.28)' : 'rgba(255,255,255,.055)'; c.fillRect(30, y, W - 60, h);
                 c.fillStyle = S.ORO; c.fillRect(30, y, 68, h);
-                texto(i + 1, 64, y + h / 2, Math.min(40, h * .7), '#141414');
+                texto(i + 1 + (x.desde || 0), 64, y + h / 2, Math.min(40, h * .7), '#141414');
                 logo(f.nombre, 156, y + h / 2, 72, h - 8);
                 const rotulo = deOro && h >= 50;
                 texto(f.nombre.toUpperCase(), 215, y + h * (rotulo ? .34 : .5), Math.min(40, h * (rotulo ? .56 : .66)), tinta, 440, 'left');

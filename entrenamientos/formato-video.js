@@ -26,7 +26,7 @@
     const poli = (c, p) => { c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); };
 
     // Tres columnas (A, B, C) de 7 fichas con logo grande
-    const casilla = (g, i) => ({ x: 30 + g * 345, y: 428 + i * 198, w: 330, h: 188 });
+    const casilla = (g, i, n = 3) => { const w = (1020 - (n - 1) * 15) / n; return { x: 30 + g * (w + 15), y: 428 + i * 198, w, h: 188 }; };
 
     function fondo(c, t) {
         const f = c.createLinearGradient(0, 0, 0, H);
@@ -66,7 +66,7 @@
         c.textAlign = 'center'; c.textBaseline = 'middle';
         if (equipo) {
             if (logo) {
-                const k = Math.min(230 / logo.width, 112 / logo.height), lw = logo.width * k, lh = logo.height * k;
+                const k = Math.min(Math.min(230, r.w - 30) / logo.width, 112 / logo.height), lw = logo.width * k, lh = logo.height * k;
                 c.drawImage(logo, (r.w - lw) / 2, 12 + (112 - lh) / 2, lw, lh);
             } else {                                      // sin logo: iniciales en escudo
                 c.strokeStyle = ORO; c.lineWidth = 3;
@@ -91,7 +91,8 @@
         let grabando = false;
         const logoDe = id => { const x = imgs.get(String(id)); return x && (x.limpia || !grabando) ? x.img : null; };
         const puestos = [];
-        ['A', 'B', 'C'].forEach((g, gi) => grupos[g].forEach((e, i) => puestos.push({ e, gi, i })));
+        const letras = Object.keys(grupos), n3 = letras.length;
+        letras.forEach((g, gi) => grupos[g].forEach((e, i) => puestos.push({ e, gi, i })));
         const turno = new Map((orden || []).map((id, n) => [String(id), n]));
         let n = turno.size;
         puestos.filter(p => p.e).forEach(p => { p.turno = turno.has(String(p.e.id)) ? turno.get(String(p.e.id)) : n++; });
@@ -103,15 +104,15 @@
             c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.globalAlpha = entra;
             c.fillStyle = ORO; c.font = `italic 800 46px ${FUENTE}`; c.fillText('SORTEO DE GRUPOS', W / 2, 92 + (1 - entra) * 30);
             c.fillStyle = '#F2F2F2'; c.fillText(ajustar(c, String(titulo || 'FORMATO ESPECIAL').toUpperCase(), W - 60, 130, 60), W / 2, 212 + (1 - entra) * 30);
-            c.fillStyle = '#c9c4b8'; c.font = `italic 700 38px ${FUENTE}`; c.fillText('A vs B   ·   B vs C   ·   C vs A', W / 2, 272);
-            ['A', 'B', 'C'].forEach((g, gi) => {
-                const x = 30 + gi * 345, y = 318 - (1 - entra) * 40;
-                c.fillStyle = ORO; poli(c, [[x + 30, y], [x + 330, y], [x + 300, y + 88], [x, y + 88]]); c.fill();
-                c.fillStyle = '#141414'; c.font = `italic 800 62px ${FUENTE}`; c.fillText('GRUPO ' + g, x + 165, y + 66);
+            c.fillStyle = '#c9c4b8'; c.font = `italic 700 38px ${FUENTE}`; c.fillText(n3 === 3 ? 'A vs B   ·   B vs C   ·   C vs A' : 'A × B × C × D   ·   6 CRUCES', W / 2, 272);
+            letras.forEach((g, gi) => {
+                const { x, w } = casilla(gi, 0, n3), y = 318 - (1 - entra) * 40;
+                c.fillStyle = ORO; poli(c, [[x + 30, y], [x + w, y], [x + w - 30, y + 88], [x, y + 88]]); c.fill();
+                c.fillStyle = '#141414'; c.font = `italic 800 ${n3 > 3 ? 46 : 62}px ${FUENTE}`; c.fillText('GRUPO ' + g, x + w / 2, y + 66);
             });
             c.textAlign = 'left'; c.globalAlpha = 1;
             puestos.forEach(p => {
-                const r = casilla(p.gi, p.i), local = t - INTRO - (p.turno || 0) * PASO;
+                const r = casilla(p.gi, p.i, n3), local = t - INTRO - (p.turno || 0) * PASO;
                 if (!p.e || local < 0) { ficha(c, r, null, p.i + 1, null, entra * 0.9, 1, 0); return; }
                 const k = suave(local / VUELO);
                 const desde = { x: (W - r.w) / 2, y: H - 300 };

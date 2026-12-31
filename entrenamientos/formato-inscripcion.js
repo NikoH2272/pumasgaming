@@ -40,7 +40,8 @@
         const { data, error } = await P.db().rpc('formato_especial_ver', { p_cupo: null });
         if (error) throw new Error(error.message);
         cupo = data.cupo;
-        const n = (data.equipos || []).length;
+        const n = (data.equipos || []).length, ceja = document.querySelector('.fe-ceja');
+        if (ceja && cupo?.cupos_totales === 28) ceja.textContent = 'Bloque especial · A × B × C × D';
         const abre = cupo?.publicar_en ? new Date(cupo.publicar_en) : null;
         if (abre && abre > new Date()) {                 // todavía no es la hora: se avisa y se abre sola
             $('fiEstado').textContent = 'Abren ' + abre.toLocaleString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });

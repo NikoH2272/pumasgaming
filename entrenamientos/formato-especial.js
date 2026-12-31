@@ -29,6 +29,7 @@
     async function cargar(cupo) {
         const d = await rpc('formato_especial_ver', { p_cupo: cupo || null });
         E = { cupo: d.cupo, equipos: d.equipos || [], datos: d.datos || {}, cupos: d.cupos || [], logos: {}, bloques: null };
+        E.f = T.usar(E.datos.formato || (E.cupo?.cupos_totales === 28 ? 'abcd' : 'abc'));
         if (!E.cupo) return;
         if (E.equipos.length) {
             try {
@@ -72,6 +73,8 @@
         return E.bloques;
     }
     /* Salas en vivo: mientras un cruce no tenga su resultado guardado, sus tablas y destacados salen de la sala */
+    const TABLA_SALAS = 'salas_resultados';
+    let creando = false;
     const EN_VIVO = ['tablas', 'destacados'];
     async function leerVivo() {
         try {
@@ -97,6 +100,26 @@
     }, 10000);
 
     // La final a Booyah de Oro: tabla de la final y el campeón (el que marcó el staff o el que sale del resultado)
+    async function filasDe(sesion) {
+        const r = await P.db().from(TABLA_SALAS).select('equipo_nombre,numero_sala,kill_score,rank_score,total_score,es_booyah').eq('sesion_id', sesion).limit(2000);
+        if (r.error) throw r.error;
+        const de = T.resolver(equipos(), E.datos.alias);
+        return T.sinRepetir(r.data, f => f.numero_sala + '|' + T.norm(de(f.equipo_nombre)?.nombre || f.equipo_nombre));
+    }
+    const inscrito = f => equipos().find(e => String(e.id) === String(f.id));
+    /* Repechaje (solo A×B×C×D): del 11 al 22 de la general juegan sus salas desde cero y pasan 5 */
+    async function repechaje() {
+        const R = E.f.repechaje;
+        if (!R) return null;
+        const x = E.datos.repechaje || {}, bl = await bloquesVivos(), cerrado = bl.every(b => b.filas.length);
+        const general = T.tabla(equipos(), bl.flatMap(b => b.filas), E.datos.alias).filas;
+        const juegan = cerrado ? general.slice(R.directos, R.directos + R.juegan).map(inscrito) : [];
+        const filas = x.sesion ? await filasDe(x.sesion) : [];
+        const listo = cerrado && filas.some(f => f.numero_sala >= R.salas);
+        return { ...x, cerrado, juegan, filas, listo, directos: cerrado ? general.slice(0, R.directos).map(inscrito) : [],
+            tabla: juegan.length ? T.tabla(juegan, filas, E.datos.alias).filas : [] };
+    }
+    const letrasDe = lista => { const antes = {}; cruces().forEach(c => Object.entries(c.letra).forEach(([id, l]) => { antes[id] = antes[id] || l; })); return T.letras(lista, antes); };
     async function final() {
         const x = E.datos.final || {};
         let filas = [], sinDatos = true, tablaFinal = [], campeon = null, sala = null;
@@ -130,6 +153,16 @@
         return [...m.values()];
     }
 
+    function tarjetaRepechaje(r, sesiones, local) {
+        const R = E.f.repechaje, letra = letrasDe(r.juegan);
+        return `<article class="fe-cruce fe-repe"><h3>Repechaje</h3><p class="fe-estado${r.listo ? ' fin' : ''}">${r.listo ? 'Finalizado' : 'Pendiente'}</p>
+            <div class="fe-horas">${r.fecha ? `<small>${esc(new Intl.DateTimeFormat('es', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(r.fecha)))}</small>${horas(r.fecha)}` : '<small>Horario por confirmar</small>'}</div>
+            <p class="fe-nota">${R.juegan} equipos · ${R.salas} salas · pasan ${R.pasan} a la final.</p>
+            ${r.juegan.length ? `<ul>${r.juegan.map(e => `<li>${eq(e.nombre)}<b class="fe-letra" title="Letra que usa">${esc(letra[e.id] || '?')}</b></li>`).join('')}</ul>` : ''}
+            ${admin ? `<label>Fecha y hora (tu hora)<input type="datetime-local" id="feRepFecha" value="${local(r.fecha)}"></label>
+                <label>Resultado del repechaje<select id="feRepSesion"><option value="">Sin cargar</option>${sesiones.map(s => `<option value="${esc(s.id)}"${String(s.id) === String(r.sesion) ? ' selected' : ''}>${esc(s.titulo)} · ${esc(new Date(s.fecha).toLocaleDateString('es'))}</option>`).join('')}</select></label>` : ''}
+        </article>`;
+    }
     function tarjetaFinal(f, sesiones, local, pasan) {
         return `<article class="fe-cruce fe-final"><h3><i class="fa-solid fa-trophy"></i> Final · Booyah de Oro</h3>
             <div class="fe-horas">${f.fecha ? `<small>${esc(new Intl.DateTimeFormat('es', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(f.fecha)))}</small>${horas(f.fecha)}` : '<small>Fecha por confirmar</small>'}</div>
@@ -164,7 +197,7 @@
     /* Tabla de la final: con el resultado elegido en Horarios o, mientras, con la sala en vivo */
     async function tablaDeFinal(gr) {
         const pasan = await cruceFinal();
-        if (!pasan) return '<h2>Final · Booyah de Oro</h2><p class="fe-nota">Sale cuando estén los tres resultados y cuántos pasan.</p>';
+        if (!pasan) return `<h2>Final · Booyah de Oro</h2><p class="fe-nota">Sale cuando estén ${E.f.repechaje ? 'los resultados de los cruces y del repechaje' : 'los tres resultados y cuántos pasan'}.</p>`;
         const f = await final(), juegan = pasan.lados[0].equipos;
         // una sala en vivo es la final si sigue transmitiendo o llegó desde una hora antes de la cita
         const esFinal = salaViva && (salaViva.enVivo || (f.fecha && Date.parse(vivoDesde) >= Date.parse(f.fecha) - 36e5));
@@ -202,8 +235,9 @@
         : '<span class="fe-vida fuera">Eliminado</span>';
     function tablaHTML(filas, conGrupo, previas, corte = 0, chip = () => '', vivas = true) {   // corte: cuántos pasan
         const antes = previas && new Map(previas.map((f, i) => [String(f.id), i + 1])), estado = vivas ? estadoSala() : new Map();
+        const [pasa, repe] = Array.isArray(corte) ? corte : [corte, corte];      // [directos, hasta dónde va el repechaje]
         return `<div class="fe-scroll"><table class="fe-tabla"><thead><tr><th>#</th><th>Equipo</th>${conGrupo ? '<th class="fe-gr">Grupo</th>' : ''}<th>Salas</th><th>Booyah</th><th>Kills</th><th>Puntos</th></tr></thead><tbody>${filas.map((f, i) =>
-            `<tr${corte ? ` class="${i < corte ? 'pasa' : 'fuera'}${i === corte - 1 ? ' corte' : ''}"` : ''} style="animation-delay:${Math.min(i, 20) * 25}ms"><td>${i + 1}${flecha(antes?.get(String(f.id)), i)}</td><td>${eq(f.nombre)}${chip(f)}${vida(estado.get(String(f.id)))}</td>${conGrupo ? `<td class="fe-gr">${conGrupo.get(String(f.id)) || '—'}</td>` : ''}<td>${f.salas}</td><td>${f.booyahs}</td><td>${f.kills}</td><td><b>${f.puntos}</b></td></tr>`).join('')}</tbody></table></div>`;
+            `<tr${pasa ? ` class="${i < pasa ? 'pasa' : i < repe ? 'repe' : 'fuera'}${i === pasa - 1 || i === repe - 1 ? ' corte' : ''}"` : ''} style="animation-delay:${Math.min(i, 20) * 25}ms"><td>${i + 1}${flecha(antes?.get(String(f.id)), i)}</td><td>${eq(f.nombre)}${chip(f)}${vida(estado.get(String(f.id)))}</td>${conGrupo ? `<td class="fe-gr">${conGrupo.get(String(f.id)) || '—'}</td>` : ''}<td>${f.salas}</td><td>${f.booyahs}</td><td>${f.kills}</td><td><b>${f.puntos}</b></td></tr>`).join('')}</tbody></table></div>`;
     }
 
     const V = {
@@ -245,18 +279,19 @@
                 sesiones = r.data || [];
             }
             const local = iso => { if (!iso) return ''; const d = new Date(iso); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
-            const lista = cruces(), fin = await final(), pasan = await cruceFinal();
+            const lista = cruces(), fin = await final(), pasan = await cruceFinal(), rep = await repechaje(), bl = await bloquesVivos();
+            const estado = k => { const b = bl.find(x => x.k === k); return b?.vivo ? '<p class="fe-estado vivo">En juego</p>' : b?.filas.length ? '<p class="fe-estado fin">Finalizado</p>' : '<p class="fe-estado">Pendiente</p>'; };
             const todo = textoTodo(lista) + (pasan ? '\n\n➖➖➖➖➖\n\n' + textoFinal(pasan, fin) : '');
-            caja.innerHTML = `${admin ? `<div class="fe-acciones"><button type="button" class="fe-btn oro" data-copiar="${esc(todo)}"><i class="fa-solid fa-copy"></i> Copiar texto de todo</button></div>` : ''}<div class="fe-cruces">${lista.map(c => {
+            caja.innerHTML = `${E.f.salas ? `<p class="fe-nota">${E.f.salas} salas por cruce · 20 minutos de producción entre bloques.</p>` : ''}${admin ? `<div class="fe-acciones"><button type="button" class="fe-btn oro" data-copiar="${esc(todo)}"><i class="fa-solid fa-copy"></i> Copiar texto de todo</button></div>` : ''}<div class="fe-cruces">${lista.map(c => {
                 const x = h[c.k] || {};
-                return `<article class="fe-cruce"><h3>${c.nombre}</h3>
+                return `<article class="fe-cruce"><h3>${c.nombre}</h3>${estado(c.k)}
                     <div class="fe-horas">${x.fecha ? `<small>${esc(new Intl.DateTimeFormat('es', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(x.fecha)))}</small>${horas(x.fecha)}` : '<small>Horario por confirmar</small>'}</div>
                     <ul>${c.lados.flatMap(l => l.equipos).map(e => `<li>${eq(e.nombre)}<b class="fe-letra" title="Letra que usa">${esc(c.letra[e.id] || '?')}</b></li>`).join('')}</ul>
                     ${admin ? `<button type="button" class="fe-btn" data-copiar="${esc(textoTodo([c]))}"><i class="fa-solid fa-copy"></i> Copiar texto</button>` : ''}
                     ${admin ? `<label>Fecha y hora (tu hora)<input type="datetime-local" data-fecha="${c.k}" value="${local(x.fecha)}"></label>
                         <label>Resultado de este bloque<select data-sesion="${c.k}"><option value="">Sin cargar</option>${sesiones.map(s => `<option value="${esc(s.id)}"${s.id === x.sesion ? ' selected' : ''}>${esc(s.titulo)} · ${esc(new Date(s.fecha).toLocaleString('es', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }))}</option>`).join('')}</select></label>` : ''}
                 </article>`;
-            }).join('')}${tarjetaFinal(fin, sesiones, local, pasan)}</div>${admin ? '<div class="fe-acciones"><button type="button" class="fe-btn oro" data-guardar-horarios><i class="fa-solid fa-floppy-disk"></i> Guardar horarios y resultados</button></div>' : ''}`;
+            }).join('')}${rep ? tarjetaRepechaje(rep, sesiones, local) : ''}${tarjetaFinal(fin, sesiones, local, pasan)}</div>${admin ? '<div class="fe-acciones"><button type="button" class="fe-btn oro" data-guardar-horarios><i class="fa-solid fa-floppy-disk"></i> Guardar horarios y resultados</button></div>' : ''}`;
         },
         async tablas(caja) {
             const bl = await bloquesVivos(), filas = bl.flatMap(b => b.filas), gr = nombreGrupoDe(), alias = E.datos.alias || {};
@@ -275,14 +310,17 @@
             const cerrado = bl.every(b => E.datos.horarios?.[b.k]?.sesion && b.filas.length), vivas = !cerrado;
             const previas = enJuego && vivas ? bl.flatMap(b => b === enJuego ? sinUltima(b.filas) : b.filas) : [];
             const antes = (lista, f) => f.length ? T.tabla(lista, f, alias).filas : null, general = antes(equipos(), previas);
-            const corte = Math.min(Number(E.datos.clasifican) || 0, r.filas.length);
-            const ajuste = (admin ? `<label class="fe-clasifican">Cuántos pasan en la general<input type="number" id="feClasifican" min="0" max="${r.filas.length}" inputmode="numeric" value="${corte || ''}" placeholder="0"></label>` : '')
+            const R = E.f.repechaje, corte = R ? [R.directos, R.directos + R.juegan] : Math.min(Number(E.datos.clasifican) || 0, r.filas.length);
+            const ajuste = R ? `<p class="fe-zonas"><span class="pasa">1 a ${R.directos}: a la final</span><span class="repe">${R.directos + 1} a ${R.directos + R.juegan}: repechaje</span><span class="fuera">${R.directos + R.juegan + 1} a ${E.cupo.cupos_totales}: eliminados</span></p>`
+                + (cerrado ? '<p class="fe-nota">Tabla cerrada con todos los resultados.</p>' : '') : (admin ? `<label class="fe-clasifican">Cuántos pasan en la general<input type="number" id="feClasifican" min="0" max="${r.filas.length}" inputmode="numeric" value="${corte || ''}" placeholder="0"></label>` : '')
                 + (corte ? `<p class="fe-nota">Pasan los primeros ${corte}.</p>` : '')
                 + (cerrado ? '<p class="fe-nota">Tabla cerrada con los tres resultados.</p>' : '');
             const tipo = tipoTabla || (await cruceFinal() ? 'final' : 'general');
             const deFinal = tipo === 'final' ? await tablaDeFinal(gr) : '';
+            const rep = tipo === 'repechaje' ? await repechaje() : null;
             const cuerpo = {
                 final: () => deFinal,
+                repechaje: () => `<h2>Repechaje · ${R.juegan} equipos · ${R.salas} salas</h2><p class="fe-nota">${rep.juegan.length ? `Puntos desde cero. Pasan los primeros ${R.pasan} a la final.` : `Juegan del ${R.directos + 1} al ${R.directos + R.juegan} de la general cuando estén todos los cruces.`}</p>${rep.juegan.length ? tablaHTML(rep.tabla, null, null, R.pasan, undefined, false) : ''}`,
                 general: () => `<h2>General · ${r.filas.length} equipos</h2>${ajuste}${tablaHTML(r.filas, cerrado ? null : gr, general, corte, undefined, vivas)}`,
                 grupo: () => `<div class="fe-por-grupo">${T.GRUPOS.map(k => `<section><h2>Grupo ${k}</h2>${tablaHTML(r.filas.filter(f => gr.get(String(f.id)) === k), null, general?.filter(f => gr.get(String(f.id)) === k), 0, undefined, vivas)}</section>`).join('')}</div>`,
                 versus: () => `<div class="fe-por-grupo">${bl.map(b => {
@@ -290,7 +328,7 @@
                     return `<section><h2>${b.nombre}</h2>${b.filas.length ? '' : '<p class="fe-nota">Todavía sin resultado.</p>'}${tablaHTML(T.tabla(juegan, b.filas, alias).filas, cerrado ? null : gr, vivas ? antes(juegan, sinUltima(b.filas)) : null, 0, undefined, vivas)}</section>`;
                 }).join('')}</div>`
             };
-            caja.innerHTML = `${chapaVivo(bl)}${enlazar}${ojo}<div class="fe-acciones">${[['final', 'Final'], ['general', 'General'], ['grupo', 'Por grupo'], ['versus', 'Por versus']].map(([k, n]) =>
+            caja.innerHTML = `${chapaVivo(bl)}${enlazar}${ojo}<div class="fe-acciones">${[['final', 'Final'], ...(R ? [['repechaje', 'Repechaje']] : []), ['general', 'General'], ['grupo', 'Por grupo'], ['versus', 'Por versus']].map(([k, n]) =>
                 `<button type="button" class="fe-btn${tipo === k ? ' oro' : ''}" data-tipo-tabla="${k}" aria-pressed="${tipo === k}">${n}</button>`).join('')}</div>${cuerpo[tipo]()}`;
         },
         async destacados(caja) {
@@ -358,12 +396,17 @@
 
     /* La final: con los tres cruces ya con resultado, juegan los que pasan según la general */
     async function cruceFinal() {
-        const n = Number(E.datos.clasifican) || 0, bl = await bloquesVivos();
-        if (!n || !bl.every(b => b.filas.length)) return null;
-        const lista = T.tabla(equipos(), bl.flatMap(b => b.filas), E.datos.alias).filas.slice(0, n).map(f => equipos().find(e => String(e.id) === String(f.id)));
-        const antes = {};
-        cruces().forEach(c => Object.entries(c.letra).forEach(([id, l]) => { antes[id] = antes[id] || l; }));
-        return { k: 'final', nombre: 'Final', lados: [{ equipos: lista }], letra: T.letras(lista, antes) };
+        let lista;
+        if (E.f.repechaje) {                                    // 10 directos + 5 del repechaje
+            const r = await repechaje();
+            if (!r.listo) return null;
+            lista = [...r.directos, ...r.tabla.slice(0, E.f.repechaje.pasan).map(inscrito)];
+        } else {
+            const n = Number(E.datos.clasifican) || 0, bl = await bloquesVivos();
+            if (!n || !bl.every(b => b.filas.length)) return null;
+            lista = T.tabla(equipos(), bl.flatMap(b => b.filas), E.datos.alias).filas.slice(0, n).map(inscrito);
+        }
+        return { k: 'final', nombre: 'Final', lados: [{ equipos: lista }], letra: letrasDe(lista) };
     }
     function textoFinal(c, f) {
         const d = f?.fecha && new Date(f.fecha);
@@ -389,6 +432,7 @@
             <form id="feVip"><label>Equipos asegurados por staff (uno por línea)<textarea id="feStaffNombres" rows="4" placeholder="Pumas Squad&#10;Team Alpha"></textarea></label>
             <label>Cupos VIP (uno por línea)<textarea id="feVipNombres" rows="4" placeholder="Team Alpha"></textarea></label>
             <button class="fe-btn oro" type="submit">Anotar equipos</button></form>
+            <button type="button" class="fe-btn" data-nuevo><i class="fa-solid fa-plus"></i> Crear otro bloque</button>
             ${lista.length ? `<ul>${lista.map(v => `<li><b>${esc(v.nombre)}</b><small>${v.tipo} · ${v.listo ? 'ya cargó logo y datos' : 'falta su logo'}</small><button type="button" class="fe-btn" data-copiar="${esc(v.link)}">Copiar link</button></li>`).join('')}</ul>
             <button type="button" class="fe-btn" data-copiar="${esc(lista.map(v => v.nombre + ': ' + v.link).join('\n'))}">Copiar todos los links</button>` : ''}</details>`;
         caja.querySelector('details').ontoggle = e => { vipAbierto = e.target.open; };
@@ -453,12 +497,14 @@
     async function pintar() {
         const caja = $('feCaja');
         pintarVip();
-        if (!E.cupo) {
-            caja.innerHTML = admin ? `<form class="fe-crear" id="feCrear"><h2>Crear el bloque</h2><p class="fe-nota">21 equipos, sin hora. Los horarios se ponen por cruce.</p><label>Título<input id="feNuevoTitulo" maxlength="90" value="Formato Especial" required></label><label>Abrir inscripciones a las (vacío = ya)<input id="feNuevoAbre" type="datetime-local"></label><label>Link del grupo de WhatsApp<input id="feNuevoLink" type="url" placeholder="https://chat.whatsapp.com/..."></label><label>Equipos asegurados por staff (uno por línea)<textarea id="feNuevoStaff" rows="4" placeholder="Pumas Squad&#10;Team Alpha"></textarea></label><label>Cupos VIP (uno por línea)<textarea id="feNuevoVip" rows="4" placeholder="Team Alpha"></textarea></label><button class="fe-btn oro" type="submit">Abrir inscripciones</button></form>` : vacio('Pronto abrimos el Formato Especial.');
+        if (!E.cupo || creando) {
+            caja.innerHTML = admin ? `<form class="fe-crear" id="feCrear"><h2>Crear el bloque</h2><label>Formato<select id="feNuevoFormato"><option value="abc">A × B × C · 21 equipos</option><option value="abcd">A × B × C × D · 28 equipos, con repechaje</option></select></label><label>Día del evento (A×B×C×D: deja puestos sus horarios)<input id="feNuevoDia" type="date"></label><label>Título<input id="feNuevoTitulo" maxlength="90" value="Formato Especial" required></label><label>Abrir inscripciones a las (vacío = ya)<input id="feNuevoAbre" type="datetime-local"></label><label>Link del grupo de WhatsApp<input id="feNuevoLink" type="url" placeholder="https://chat.whatsapp.com/..."></label><label>Equipos asegurados por staff (uno por línea)<textarea id="feNuevoStaff" rows="4" placeholder="Pumas Squad&#10;Team Alpha"></textarea></label><label>Cupos VIP (uno por línea)<textarea id="feNuevoVip" rows="4" placeholder="Team Alpha"></textarea></label><button class="fe-btn oro" type="submit">Abrir inscripciones</button>${creando ? ' <button type="button" class="fe-btn" data-nuevo>Volver</button>' : ''}</form>` : vacio('Pronto abrimos el Formato Especial.');
             $('feTitulo').textContent = 'Formato Especial'; return;
         }
         $('feTitulo').textContent = E.cupo.titulo;
-        $('feSub').textContent = `${E.equipos.length} / ${E.cupo.cupos_totales} equipos · A × B × C`;
+        $('feSub').textContent = `${E.equipos.length} / ${E.cupo.cupos_totales} equipos · ${E.f.nombre}`;
+        const duelos = document.querySelector('.fe-duelos');
+        if (duelos) duelos.innerHTML = T.CRUCES.map(c => `<span>${c.grupos[0]} <b>vs</b> ${c.grupos[1]}</span>`).join('');
         $('feBarra')?.style.setProperty('--lleno', Math.min(1, E.equipos.length / E.cupo.cupos_totales));
         const sel = $('feCupo');
         sel.hidden = !(admin && E.cupos.length > 1);
@@ -478,7 +524,8 @@
         const b = ev.target.closest('button, a.fe-btn');
         if (!b || !E) return;
         try {
-            if (b.dataset.vista) { vista = b.dataset.vista; aviso(''); await pintar(); }
+            if (b.hasAttribute('data-nuevo')) { creando = !creando; await pintar(); $('feCaja').scrollIntoView({ behavior: 'smooth' }); }
+            else if (b.dataset.vista) { creando = false; vista = b.dataset.vista; aviso(''); await pintar(); }
             else if (b.hasAttribute('data-ver')) { $('feLienzo').scrollIntoView({ behavior: 'smooth', block: 'center' }); await video.reproducir(); }
             else if (b.hasAttribute('data-bajar')) { b.disabled = true; aviso('Grabando el video, no cambies de pestaña…'); try { await video.grabar(); aviso('Video descargado.'); } finally { b.disabled = false; } }
             else if (b.hasAttribute('data-sortear')) {
@@ -499,7 +546,14 @@
                 const finalD = { fecha: $('feFinalFecha').value ? new Date($('feFinalFecha').value).toISOString() : null, meta: Number($('feFinalMeta').value) || null,
                     sesion: $('feFinalSesion').value || null, campeon: $('feFinalCampeon').value || null };
                 if (finalD.sesion && usadas.includes(finalD.sesion)) { aviso('La final necesita su propio resultado.'); return; }
-                await guardar({ ...E.datos, horarios, final: finalD }, 'Horarios guardados.');
+                const extra = {};
+                if (E.f.repechaje) {
+                    const rf = $('feRepFecha').value;
+                    extra.repechaje = { fecha: rf ? new Date(rf).toISOString() : null, sesion: $('feRepSesion').value || null };
+                    const todas = [...usadas, extra.repechaje.sesion, finalD.sesion].filter(Boolean);
+                    if (new Set(todas).size !== todas.length) { aviso('Cada bloque, el repechaje y la final necesitan su propio resultado.'); return; }
+                }
+                await guardar({ ...E.datos, horarios, final: finalD, ...extra }, 'Horarios guardados.');
             }
             else if (b.dataset.edit) { window.FormatoEdits.descargar(b.querySelector('canvas'), b.textContent.trim()); }
             else if (b.hasAttribute('data-exportar')) {
@@ -557,8 +611,14 @@
         ev.preventDefault();
         try {
             const staff = $('feNuevoStaff').value, vips = $('feNuevoVip').value;
-            await rpc('formato_especial_crear', { p_token: P.sesion()?.token, p_titulo: $('feNuevoTitulo').value, p_link: $('feNuevoLink').value, p_abre: isoDe($('feNuevoAbre').value) });
-            await cargar(); aviso('Bloque creado.'); await pintar();
+            const F = T.FORMATOS[$('feNuevoFormato').value], dia = $('feNuevoDia').value;
+            const hecho = await rpc('formato_especial_crear', { p_token: P.sesion()?.token, p_titulo: $('feNuevoTitulo').value, p_link: $('feNuevoLink').value, p_abre: isoDe($('feNuevoAbre').value), ...(F.cupos === 28 ? { p_cupos: 28 } : {}) });
+            if (F.k === 'abcd') {                      // formato y cronograma quedan guardados desde el principio
+                const hora = k => ({ fecha: dia ? new Date(`${dia}T${F.horas[k]}:00-05:00`).toISOString() : null, sesion: null });
+                await rpc('formato_especial_guardar', { p_token: P.sesion()?.token, p_cupo: hecho.id, p_datos: { formato: F.k,
+                    horarios: Object.fromEntries(F.cruces.map(k => [k, hora(k)])), repechaje: hora('repechaje'), final: { ...hora('final'), meta: null, sesion: null, campeon: null } } });
+            }
+            creando = false; await cargar(hecho.id); aviso('Bloque creado.'); await pintar();
             if ((staff + vips).trim()) await anotar(staff, vips);
         } catch (e) { aviso(e.message); }
     });

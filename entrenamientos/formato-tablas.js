@@ -2,14 +2,28 @@
 /* Cálculo puro del bloque especial A×B×C: reparto de grupos y tablas. Sin red ni DOM. */
 (function (raiz) {
     'use strict';
-    const GRUPOS = ['A', 'B', 'C'];
-    const CRUCES = [{ k: 'AB', nombre: 'A vs B', grupos: ['A', 'B'] }, { k: 'BC', nombre: 'B vs C', grupos: ['B', 'C'] }, { k: 'CA', nombre: 'C vs A', grupos: ['C', 'A'] }];
+    /* Los dos formatos del bloque. usar() deja GRUPOS y CRUCES listos para el que toque (se cambian en el sitio). */
+    const FORMATOS = {
+        abc: { k: 'abc', nombre: 'A × B × C', cupos: 21, grupos: 'ABC', cruces: ['AB', 'BC', 'CA'] },
+        abcd: { k: 'abcd', nombre: 'A × B × C × D', cupos: 28, grupos: 'ABCD', cruces: ['AB', 'CD', 'AC', 'BD', 'AD', 'BC'],
+            salas: 3, repechaje: { directos: 10, juegan: 12, pasan: 5, salas: 4 },
+            horas: { AB: '11:35', CD: '12:55', AC: '14:15', BD: '15:35', AD: '16:55', BC: '18:15', repechaje: '20:00', final: '22:00' } }
+    };
+    const GRUPOS = [], CRUCES = [];
+    let actual = null;
+    function usar(k) {
+        actual = FORMATOS[k] || FORMATOS.abc;
+        GRUPOS.splice(0, GRUPOS.length, ...actual.grupos);
+        CRUCES.splice(0, CRUCES.length, ...actual.cruces.map(c => ({ k: c, nombre: c[0] + ' vs ' + c[1], grupos: [c[0], c[1]] })));
+        return actual;
+    }
+    usar('abc');
     const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
     /* equipos: [{id, nombre}] en orden de inscripción. guardados: {A:[id], B:[id], C:[id]} del sorteo (o nada).
        Quien sale deja su casilla libre y la ocupa el siguiente que se inscriba. */
     function repartir(equipos, guardados, total) {
-        const porGrupo = Math.ceil((total || 21) / GRUPOS.length);
+        const porGrupo = Math.ceil((total || actual.cupos) / GRUPOS.length);
         const porId = new Map(equipos.map(e => [String(e.id), e])), puestos = new Set(), out = {};
         GRUPOS.forEach(g => {
             out[g] = Array.from({ length: porGrupo }, (_, i) => {
@@ -27,8 +41,8 @@
     function sortear(equipos, azar) {
         const l = equipos.slice();
         for (let i = l.length - 1; i > 0; i--) { const j = azar(i + 1); [l[i], l[j]] = [l[j], l[i]]; }
-        const grupos = { A: [], B: [], C: [] };
-        l.forEach((e, i) => grupos[GRUPOS[i % 3]].push(e.id));
+        const grupos = Object.fromEntries(GRUPOS.map(g => [g, []]));
+        l.forEach((e, i) => grupos[GRUPOS[i % GRUPOS.length]].push(e.id));
         return { grupos, orden: l.map(e => e.id) };
     }
 
@@ -145,6 +159,6 @@
         return { salas: (datos.salas || []).length, filas };
     }
 
-    const api = { vivoFinal, GRUPOS, CRUCES, norm, repartir, sortear, resolver, sinRepetir, tabla, ordenar, booyahOro, letras, vivo };
+    const api = { FORMATOS, usar, vivoFinal, GRUPOS, CRUCES, norm, repartir, sortear, resolver, sinRepetir, tabla, ordenar, booyahOro, letras, vivo };
     if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.FormatoTablas = api;
 })(typeof window !== 'undefined' ? window : globalThis);
