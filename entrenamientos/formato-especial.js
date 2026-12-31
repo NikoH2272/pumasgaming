@@ -153,7 +153,7 @@
             : f.meta && e.puntos >= f.meta ? '<span class="fe-oro">Por Booyah</span>' : '';
         return `${x && salaViva.enVivo ? `<p class="fe-envivo">En vivo · Final · ${x.salas} sala${x.salas === 1 ? '' : 's'} · se actualiza solo</p>` : ''}<h2>Final · ${juegan.length} equipos</h2>
             <p class="fe-nota">${f.meta ? `Meta ${f.meta} puntos: desde ahí, el primer Booyah gana.` : 'Gana el Booyah de Oro.'}${filas.length ? '' : ' Todavía sin salas.'}</p>
-            ${tablaHTML(lista, gr, antes.length ? T.tabla(juegan, antes, E.datos.alias).filas : null, 0, chip)}`;
+            ${tablaHTML(lista, null, antes.length ? T.tabla(juegan, antes, E.datos.alias).filas : null, 0, chip)}`;
     }
 
     /* ---------------- Vistas ---------------- */
@@ -175,8 +175,8 @@
     const vida = x => !x ? '' : x.vivos
         ? `<span class="fe-vida">${Array.from({ length: x.de }, (_, i) => `<i class="${i < x.vivos ? 'on' : ''}"></i>`).join('')} ${x.vivos} vivo${x.vivos === 1 ? '' : 's'}</span>`
         : '<span class="fe-vida fuera">Eliminado</span>';
-    function tablaHTML(filas, conGrupo, previas, corte = 0, chip = () => '') {   // corte: cuántos pasan
-        const antes = previas && new Map(previas.map((f, i) => [String(f.id), i + 1])), estado = estadoSala();
+    function tablaHTML(filas, conGrupo, previas, corte = 0, chip = () => '', vivas = true) {   // corte: cuántos pasan
+        const antes = previas && new Map(previas.map((f, i) => [String(f.id), i + 1])), estado = vivas ? estadoSala() : new Map();
         return `<div class="fe-scroll"><table class="fe-tabla"><thead><tr><th>#</th><th>Equipo</th>${conGrupo ? '<th class="fe-gr">Grupo</th>' : ''}<th>Salas</th><th>Booyah</th><th>Kills</th><th>Puntos</th></tr></thead><tbody>${filas.map((f, i) =>
             `<tr${corte ? ` class="${i < corte ? 'pasa' : 'fuera'}${i === corte - 1 ? ' corte' : ''}"` : ''} style="animation-delay:${Math.min(i, 20) * 25}ms"><td>${i + 1}${flecha(antes?.get(String(f.id)), i)}</td><td>${eq(f.nombre)}${chip(f)}${vida(estado.get(String(f.id)))}</td>${conGrupo ? `<td class="fe-gr">${conGrupo.get(String(f.id)) || '—'}</td>` : ''}<td>${f.salas}</td><td>${f.booyahs}</td><td>${f.kills}</td><td><b>${f.puntos}</b></td></tr>`).join('')}</tbody></table></div>`;
     }
@@ -246,20 +246,23 @@
                 ${vinculos.length ? `<details><summary>Nombres enlazados (${vinculos.length})</summary>${vinculos.map(([k, e]) => `<p>${esc(k)} → ${esc(e.nombre)} <button type="button" class="fe-btn" data-quitar-alias="${esc(k)}">Quitar</button></p>`).join('')}</details>` : ''}</div>` : '';
             const ojo = admin ? bl.filter(b => b.deOtroGrupo?.length).map(b => `<p class="fe-nota">Ojo: en ${b.nombre} aparecen equipos de otro grupo (${b.deOtroGrupo.map(esc).join(', ')}). Revisa que el resultado elegido sea el de ese bloque.</p>`).join('') : '';
             const enJuego = bl.find(b => b.vivo) || [...bl].reverse().find(b => b.filas.length);
-            const previas = enJuego ? bl.flatMap(b => b === enJuego ? sinUltima(b.filas) : b.filas) : [];
+            // con los tres resultados cargados, general, grupos y versus quedan cerradas: nada de la sala en vivo
+            const cerrado = bl.every(b => E.datos.horarios?.[b.k]?.sesion && b.filas.length), vivas = !cerrado;
+            const previas = enJuego && vivas ? bl.flatMap(b => b === enJuego ? sinUltima(b.filas) : b.filas) : [];
             const antes = (lista, f) => f.length ? T.tabla(lista, f, alias).filas : null, general = antes(equipos(), previas);
             const corte = Math.min(Number(E.datos.clasifican) || 0, r.filas.length);
             const ajuste = (admin ? `<label class="fe-clasifican">Cuántos pasan en la general<input type="number" id="feClasifican" min="0" max="${r.filas.length}" inputmode="numeric" value="${corte || ''}" placeholder="0"></label>` : '')
-                + (corte ? `<p class="fe-nota">Pasan los primeros ${corte}.</p>` : '');
+                + (corte ? `<p class="fe-nota">Pasan los primeros ${corte}.</p>` : '')
+                + (cerrado ? '<p class="fe-nota">Tabla cerrada con los tres resultados.</p>' : '');
             const tipo = tipoTabla || (await cruceFinal() ? 'final' : 'general');
             const deFinal = tipo === 'final' ? await tablaDeFinal(gr) : '';
             const cuerpo = {
                 final: () => deFinal,
-                general: () => `<h2>General · ${r.filas.length} equipos</h2>${ajuste}${tablaHTML(r.filas, gr, general, corte)}`,
-                grupo: () => `<div class="fe-por-grupo">${T.GRUPOS.map(k => `<section><h2>Grupo ${k}</h2>${tablaHTML(r.filas.filter(f => gr.get(String(f.id)) === k), null, general?.filter(f => gr.get(String(f.id)) === k))}</section>`).join('')}</div>`,
+                general: () => `<h2>General · ${r.filas.length} equipos</h2>${ajuste}${tablaHTML(r.filas, cerrado ? null : gr, general, corte, undefined, vivas)}`,
+                grupo: () => `<div class="fe-por-grupo">${T.GRUPOS.map(k => `<section><h2>Grupo ${k}</h2>${tablaHTML(r.filas.filter(f => gr.get(String(f.id)) === k), null, general?.filter(f => gr.get(String(f.id)) === k), 0, undefined, vivas)}</section>`).join('')}</div>`,
                 versus: () => `<div class="fe-por-grupo">${bl.map(b => {
                     const juegan = b.grupos.flatMap(k => g[k]).filter(Boolean);
-                    return `<section><h2>${b.nombre}</h2>${b.filas.length ? '' : '<p class="fe-nota">Todavía sin resultado.</p>'}${tablaHTML(T.tabla(juegan, b.filas, alias).filas, gr, antes(juegan, sinUltima(b.filas)))}</section>`;
+                    return `<section><h2>${b.nombre}</h2>${b.filas.length ? '' : '<p class="fe-nota">Todavía sin resultado.</p>'}${tablaHTML(T.tabla(juegan, b.filas, alias).filas, cerrado ? null : gr, vivas ? antes(juegan, sinUltima(b.filas)) : null, 0, undefined, vivas)}</section>`;
                 }).join('')}</div>`
             };
             caja.innerHTML = `${chapaVivo(bl)}${enlazar}${ojo}<div class="fe-acciones">${[['final', 'Final'], ['general', 'General'], ['grupo', 'Por grupo'], ['versus', 'Por versus']].map(([k, n]) =>
