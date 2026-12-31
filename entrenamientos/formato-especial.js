@@ -43,6 +43,15 @@
     }
 
     // Resultados y estadísticas de cada cruce que ya tenga su entreno elegido
+    async function estadisticas(sesion, filas) {
+        await P.cargarKit('completos.js');
+        const C = window.PumasCompletos, db = P.db(), de = T.resolver(equipos(), E.datos.alias), nombre = n => de(n)?.nombre || n;
+        const stats = await C.traerTodo(() => db.from('stats_jugadores').select('*').eq('portal', 'entrenamientos').eq('sesion_id', sesion).order('id'));
+        const propias = T.sinRepetir(stats.filter(j => de(j.equipo)).map(j => ({ ...j, equipo: nombre(j.equipo) })), j => [j.sala, j.equipo, j.account_id || j.jugador].join('|'));
+        if (!propias.length) return { jugadores: [], escuadra: null };
+        const x = C.calcular(C.salasDesdeBD(propias), puntosLog(filas.map(f => ({ ...f, equipo_nombre: nombre(f.equipo_nombre) }))));
+        return { jugadores: x.jugadores.sort((a, b) => b.kills - a.kills || b.dano - a.dano || b.headshots - a.headshots), escuadra: x.escuadra };
+    }
     async function bloques() {
         if (E.bloques) return E.bloques;
         await P.cargarKit('completos.js');
@@ -52,17 +61,10 @@
             if (!sesion) return { ...c, filas: [], jugadores: [], escuadra: null };
             const r = await db.from('salas_resultados').select('equipo_nombre,numero_sala,kill_score,rank_score,total_score,es_booyah').eq('sesion_id', sesion).limit(2000);
             if (r.error) throw r.error;
-            const stats = await C.traerTodo(() => db.from('stats_jugadores').select('*').eq('portal', 'entrenamientos').eq('sesion_id', sesion).order('id'));
             // todo con el nombre de la inscripción: así alias, logos, MVP y escuadra hablan del mismo equipo
             const de = T.resolver(equipos(), E.datos.alias), nombre = n => de(n)?.nombre || n;
             const filas = T.sinRepetir(r.data, f => f.numero_sala + '|' + T.norm(nombre(f.equipo_nombre)));
-            const propias = T.sinRepetir(stats.filter(j => de(j.equipo)).map(j => ({ ...j, equipo: nombre(j.equipo) })), j => [j.sala, j.equipo, j.account_id || j.jugador].join('|'));
-            let jugadores = [], escuadra = null;
-            if (propias.length) {
-                const x = C.calcular(C.salasDesdeBD(propias), puntosLog(filas.map(f => ({ ...f, equipo_nombre: nombre(f.equipo_nombre) }))));
-                jugadores = x.jugadores.sort((a, b) => b.kills - a.kills || b.dano - a.dano || b.headshots - a.headshots);
-                escuadra = x.escuadra;
-            }
+            const { jugadores, escuadra } = await estadisticas(sesion, filas);
             const g = grupos(), juegan = new Set(c.grupos.flatMap(k => g[k]).filter(Boolean).map(e => e.nombre));
             const deOtroGrupo = [...new Set(filas.map(f => de(f.equipo_nombre)?.nombre).filter(n => n && !juegan.has(n)))];
             return { ...c, filas, jugadores, escuadra, deOtroGrupo };
@@ -109,7 +111,14 @@
             sinDatos = !filas.length;
         }
         if (x.campeon) { campeon = x.campeon; sala = null; }
+        const primero = f => String(f.id) === String(campeon);
+        tablaFinal = [...tablaFinal.filter(primero), ...tablaFinal.filter(f => !primero(f))];
         return { ...x, filas, sinDatos, sala, tabla: tablaFinal, campeon: tablaFinal.find(f => String(f.id) === String(campeon)) || equipos().find(e => String(e.id) === String(campeon)) || null };
+    }
+    async function finalConJugadores() {
+        const f = await final();
+        const jugadores = E.datos.final?.sesion ? (await estadisticas(E.datos.final.sesion, f.filas)).jugadores : [];
+        return { ...f, jugadores, pasan: await cruceFinal() };
     }
     function puntosLog(filas) {
         const m = new Map();
@@ -287,7 +296,7 @@
         },
         async edits(caja) {
             const bl = await bloques();
-            const lista = window.FormatoEdits.lista(E, bl, grupos(), { ...await final(), pasan: await cruceFinal() });
+            const lista = window.FormatoEdits.lista(E, bl, grupos(), await finalConJugadores());
             caja.innerHTML = `<p class="fe-nota">Imágenes 1080×1350 con el estilo del sorteo. Toca una para descargarla.</p>
                 <div class="fe-edits">${lista.map((x, i) => `<button type="button" data-edit="${i}" ${x.listo ? '' : 'disabled'}><canvas width="1080" height="${x.tipo === 'perfil' ? 1080 : 1350}"></canvas><span>${esc(x.nombre)}${x.listo ? '' : x.tipo === 'matchday' || x.tipo === 'grupo' ? ' · sin equipos' : ' · sin resultados'}</span></button>`).join('')}</div>`;
             const logos = new Map(Object.entries(E.logos).map(([n, u]) => [n, L.legible(u)]));
