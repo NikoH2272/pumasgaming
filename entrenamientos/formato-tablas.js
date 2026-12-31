@@ -128,6 +128,23 @@
         return { k: a.k, salas, filas, jugadores, escuadra: mejor ? { nombre: mejor.nombre } : null };
     }
 
-    const api = { GRUPOS, CRUCES, norm, repartir, sortear, resolver, sinRepetir, tabla, ordenar, booyahOro, letras, vivo };
+    /* La sala en vivo de la final: solo cuentan los clasificados */
+    function vivoFinal(datos, juegan, equipos, alias) {
+        if (!datos?.equipos?.length) return null;
+        const de = resolver(equipos, alias), pasan = new Set(juegan.map(e => String(e.id)));
+        const suyos = datos.equipos.filter(e => pasan.has(String(de(e.nombre)?.id)));
+        if (suyos.length < 5) return null;
+        const filas = suyos.flatMap(e => {
+            let kills = e.bajas || 0;
+            return (e.por || []).map((pts, i) => {
+                if (pts == null) return null;
+                const f = { equipo_nombre: de(e.nombre).nombre, numero_sala: i + 1, total_score: pts, kill_score: kills, es_booyah: !!e.tops?.[i] };
+                kills = 0; return f;
+            }).filter(Boolean);
+        });
+        return { salas: (datos.salas || []).length, filas };
+    }
+
+    const api = { vivoFinal, GRUPOS, CRUCES, norm, repartir, sortear, resolver, sinRepetir, tabla, ordenar, booyahOro, letras, vivo };
     if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.FormatoTablas = api;
 })(typeof window !== 'undefined' ? window : globalThis);
