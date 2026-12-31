@@ -120,7 +120,7 @@
                 if (k < 1) ficha(c, r, null, p.i + 1, null, 0.9, 1, 0);
                 ficha(c, pos, p.e, p.i + 1, logoDe(p.e.id), Math.min(1, k * 2), 1 + (1 - k) * 0.35, 1 - k * 0.8);
             });
-            c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = ORO; c.font = `italic 800 44px ${FUENTE}`; c.fillText('PUMAS GAMING', W / 2, H - 40);
+            c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = ORO; c.font = `italic 800 44px ${FUENTE}`; c.fillText('CRAZY PUMAS  ·  @pumas_e7_gaming', W / 2, H - 52); c.fillStyle = '#c9c4b8'; c.font = `italic 700 24px ${FUENTE}`; c.fillText('IMPULSADO POR PROYECTN', W / 2, H - 18);
             c.textAlign = 'left';
         }
 

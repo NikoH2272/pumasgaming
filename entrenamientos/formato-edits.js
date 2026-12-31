@@ -112,12 +112,12 @@
         if (x.tipo === 'perfil') {                                    // WhatsApp la recorta en círculo: todo va al centro
             c.strokeStyle = S.ORO; c.lineWidth = 18; c.beginPath(); c.arc(W / 2, W / 2, 506, 0, Math.PI * 2); c.stroke();
             c.lineWidth = 3; c.beginPath(); c.arc(W / 2, W / 2, 478, 0, Math.PI * 2); c.stroke();
-            const sello = await S.cargarImagen('../imagenes/LOGO%20PUMAS%20WEB.png');
+            const sello = await S.cargarImagen('../imagenes/crazy-pumas.png');
             if (sello) { const k = Math.min(230 / sello.img.width, 190 / sello.img.height); c.drawImage(sello.img, W / 2 - sello.img.width * k / 2, 185 - sello.img.height * k / 2, sello.img.width * k, sello.img.height * k); }
             texto('GRUPO', W / 2, 340, 110, '#FFFFFF', 560);
             c.save(); c.shadowColor = S.ORO; c.shadowBlur = 60; texto(x.grupo, W / 2, 605, 500, S.ORO, 640); c.restore();
             placa(200, 815, W - 400, 80, S.ORO); texto('FORMATO ESPECIAL', W / 2, 857, 52, '#07100b', W - 470);
-            texto('PUMAS GAMING', W / 2, 945, 40, S.ORO, 420);
+            texto('CRAZY PUMAS', W / 2, 938, 40, S.ORO, 420); texto('@pumas_e7_gaming', W / 2, 978, 28, '#F2F2F2', 360); texto('IMPULSADO POR PROYECTN', W / 2, 1010, 20, '#c9c4b8', 300);
             return;
         }
         texto(x.titulo.toUpperCase(), W / 2, 66, 46, S.ORO, W - 260);
@@ -216,7 +216,8 @@
                 texto(j.kills + ' KILLS', 718, y + 56, 52, S.ORO, 200); texto(num(j.dano) + ' DAÑO', 940, y + 56, 40, '#c9c4b8', 180);
             });
         }
-        texto('PUMAS GAMING', W / 2, H - 44, 48, S.ORO);
+        texto('CRAZY PUMAS  ·  @pumas_e7_gaming', W / 2, H - 56, 36, S.ORO);
+        texto('IMPULSADO POR PROYECTN', W / 2, H - 22, 22, '#c9c4b8');
 
         /* Cartel de clasificados: papel y tinta, sin brillos ni degradados; los logos son el color */
         async function cartel() {
@@ -230,7 +231,7 @@
                 else t(String(f.nombre).slice(0, 2).toUpperCase(), px + lado / 2, py + lado / 2, lado * .5, PAPEL, lado - 16, 'center');
                 c.restore();
             };
-            const sello = await S.cargarImagen('../imagenes/LOGO%20PUMAS%20WEB.png');
+            const sello = await S.cargarImagen('../imagenes/crazy-pumas.png');
             if (sello) { const k = Math.min(170 / sello.img.width, 170 / sello.img.height); c.fillStyle = TINTA; c.fillRect(W - M - 190, 48, 190, 190); c.drawImage(sello.img, W - M - 95 - sello.img.width * k / 2, 143 - sello.img.height * k / 2, sello.img.width * k, sello.img.height * k); }
             t(x.titulo.toUpperCase(), M, 72, 34, VERDE, 760);
             t('CLASIFICADOS', M, 186, 168, TINTA, 750);
@@ -264,8 +265,8 @@
             });
 
             c.fillStyle = TINTA; c.fillRect(0, H - 96, W, 96);
-            t('PUMAS GAMING', M, H - 47, 48, PAPEL, 420);
-            t('NOS VEMOS EN LA FINAL', W - M, H - 47, 40, PAPEL, 520, 'right');
+            t('CRAZY PUMAS', M, H - 62, 40, PAPEL, 420); t('@pumas_e7_gaming', M, H - 26, 30, PAPEL, 420);
+            t('NOS VEMOS EN LA FINAL', W - M, H - 62, 36, PAPEL, 520, 'right'); t('IMPULSADO POR PROYECTN', W - M, H - 26, 24, PAPEL, 520, 'right');
         }
 
         /* Match day de la final: el mismo cartel en negativo, con el oro del Booyah */
@@ -273,7 +274,7 @@
             const FONDO = '#10150F', PAPEL = '#EDE8DC', ORO = '#E0AE3A', M = 56;
             c.fillStyle = FONDO; c.fillRect(0, 0, W, H);
             const t = (s, px, py, tam, color, ancho, lado) => texto(s, px, py, tam, color || PAPEL, ancho, lado || 'left');
-            const sello = await S.cargarImagen('../imagenes/LOGO%20PUMAS%20WEB.png');
+            const sello = await S.cargarImagen('../imagenes/crazy-pumas.png');
             if (sello) { const k = Math.min(150 / sello.img.width, 150 / sello.img.height); c.drawImage(sello.img, W - M - 75 - sello.img.width * k / 2, 165 - sello.img.height * k / 2, sello.img.width * k, sello.img.height * k); }
             t('MATCH DAY FINAL', M, 74, 38, ORO, 760);
             t('BOOYAH', M, 172, 170, PAPEL, 780); t('DE ORO', M, 322, 170, ORO, 780);
@@ -302,8 +303,8 @@
             });
 
             c.fillStyle = PAPEL; c.fillRect(0, H - 96, W, 96);
-            t('PUMAS GAMING', M, H - 47, 48, FONDO, 420);
-            t(x.meta ? `META ${x.meta} PUNTOS + BOOYAH` : 'EL BOOYAH DE ORO DECIDE', W - M, H - 47, 36, FONDO, 520, 'right');
+            t('CRAZY PUMAS', M, H - 62, 40, FONDO, 420); t('@pumas_e7_gaming', M, H - 26, 30, FONDO, 420); t('IMPULSADO POR PROYECTN', W - M, H - 26, 24, FONDO, 520, 'right');
+            t(x.meta ? `META ${x.meta} PUNTOS + BOOYAH` : 'EL BOOYAH DE ORO DECIDE', W - M, H - 62, 34, FONDO, 520, 'right');
         }
     }
 
