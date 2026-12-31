@@ -121,10 +121,13 @@
         return [...m.values()];
     }
 
-    function tarjetaFinal(f, sesiones, local) {
+    function tarjetaFinal(f, sesiones, local, pasan) {
         return `<article class="fe-cruce fe-final"><h3><i class="fa-solid fa-trophy"></i> Final · Booyah de Oro</h3>
             <div class="fe-horas">${f.fecha ? `<small>${esc(new Intl.DateTimeFormat('es', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(f.fecha)))}</small>${horas(f.fecha)}` : '<small>Fecha por confirmar</small>'}</div>
             <p class="fe-nota">${f.meta ? `Con ${f.meta} puntos se activa el Booyah de Oro: gana quien haga booyah después de llegar a la meta.` : 'Gana quien haga el Booyah de Oro.'}</p>
+            ${pasan ? `<ul>${pasan.lados[0].equipos.map(e => `<li>${eq(e.nombre)}<b class="fe-letra" title="Letra que usa">${esc(pasan.letra[e.id] || '?')}</b></li>`).join('')}</ul>
+                ${admin ? `<button type="button" class="fe-btn oro" data-copiar="${esc(`*${E.cupo.titulo.toUpperCase()}*\n\n${textoFinal(pasan, f)}\n\n⚠️ Cada equipo usa la letra indicada.`)}"><i class="fa-solid fa-copy"></i> Copiar texto de la final</button>` : ''}`
+                : E.datos.clasifican ? `<p class="fe-nota">Los ${E.datos.clasifican} que pasan salen aquí cuando estén los tres resultados.</p>` : ''}
             ${f.campeon ? `<p class="fe-campeon">Campeón: ${eq(f.campeon.nombre)}</p>` : ''}
             ${admin ? `<label>Fecha y hora (tu hora)<input type="datetime-local" id="feFinalFecha" value="${local(f.fecha)}"></label>
                 <label>Meta del Booyah de Oro (puntos)<input type="number" id="feFinalMeta" min="1" max="9999" value="${f.meta || ''}"></label>
@@ -160,7 +163,7 @@
 
     const V = {
         async obs(caja) {
-            const lista = cruces();
+            const pasan = await cruceFinal(), lista = [...cruces(), ...(pasan ? [pasan] : [])];
             caja.innerHTML = `<p class="fe-nota">Logos para la transmisión, separados por cruce. Cada ZIP trae <b>codigos</b> (por letra, para el juego), <b>nombres</b> y la lista.</p>
                 <div class="fe-acciones"><button type="button" class="fe-btn oro" data-zip="todo"><i class="fa-solid fa-file-zipper"></i> ZIP de todo, por carpetas</button></div>
                 <div class="fe-cruces">${lista.map(c => {
@@ -197,8 +200,9 @@
                 sesiones = r.data || [];
             }
             const local = iso => { if (!iso) return ''; const d = new Date(iso); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
-            const lista = cruces();
-            caja.innerHTML = `${admin ? `<div class="fe-acciones"><button type="button" class="fe-btn oro" data-copiar="${esc(textoTodo(lista))}"><i class="fa-solid fa-copy"></i> Copiar texto de todo</button></div>` : ''}<div class="fe-cruces">${lista.map(c => {
+            const lista = cruces(), fin = await final(), pasan = await cruceFinal();
+            const todo = textoTodo(lista) + (pasan ? '\n\n➖➖➖➖➖\n\n' + textoFinal(pasan, fin) : '');
+            caja.innerHTML = `${admin ? `<div class="fe-acciones"><button type="button" class="fe-btn oro" data-copiar="${esc(todo)}"><i class="fa-solid fa-copy"></i> Copiar texto de todo</button></div>` : ''}<div class="fe-cruces">${lista.map(c => {
                 const x = h[c.k] || {};
                 return `<article class="fe-cruce"><h3>${c.nombre}</h3>
                     <div class="fe-horas">${x.fecha ? `<small>${esc(new Intl.DateTimeFormat('es', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(x.fecha)))}</small>${horas(x.fecha)}` : '<small>Horario por confirmar</small>'}</div>
@@ -207,7 +211,7 @@
                     ${admin ? `<label>Fecha y hora (tu hora)<input type="datetime-local" data-fecha="${c.k}" value="${local(x.fecha)}"></label>
                         <label>Resultado de este bloque<select data-sesion="${c.k}"><option value="">Sin cargar</option>${sesiones.map(s => `<option value="${esc(s.id)}"${s.id === x.sesion ? ' selected' : ''}>${esc(s.titulo)} · ${esc(new Date(s.fecha).toLocaleString('es', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }))}</option>`).join('')}</select></label>` : ''}
                 </article>`;
-            }).join('')}${tarjetaFinal(await final(), sesiones, local)}</div>${admin ? '<div class="fe-acciones"><button type="button" class="fe-btn oro" data-guardar-horarios><i class="fa-solid fa-floppy-disk"></i> Guardar horarios y resultados</button></div>' : ''}`;
+            }).join('')}${tarjetaFinal(fin, sesiones, local, pasan)}</div>${admin ? '<div class="fe-acciones"><button type="button" class="fe-btn oro" data-guardar-horarios><i class="fa-solid fa-floppy-disk"></i> Guardar horarios y resultados</button></div>' : ''}`;
         },
         async tablas(caja) {
             const bl = await bloquesVivos(), filas = bl.flatMap(b => b.filas), gr = nombreGrupoDe(), alias = E.datos.alias || {};
@@ -257,7 +261,7 @@
         },
         async edits(caja) {
             const bl = await bloques();
-            const lista = window.FormatoEdits.lista(E, bl, grupos(), await final());
+            const lista = window.FormatoEdits.lista(E, bl, grupos(), { ...await final(), pasan: await cruceFinal() });
             caja.innerHTML = `<p class="fe-nota">Imágenes 1080×1350 con el estilo del sorteo. Toca una para descargarla.</p>
                 <div class="fe-edits">${lista.map((x, i) => `<button type="button" data-edit="${i}" ${x.listo ? '' : 'disabled'}><canvas width="1080" height="${x.tipo === 'perfil' ? 1080 : 1350}"></canvas><span>${esc(x.nombre)}${x.listo ? '' : x.tipo === 'matchday' || x.tipo === 'grupo' ? ' · sin equipos' : ' · sin resultados'}</span></button>`).join('')}</div>`;
             const logos = new Map(Object.entries(E.logos).map(([n, u]) => [n, L.legible(u)]));
@@ -301,6 +305,24 @@
     }
     const textoTodo = lista => `*${E.cupo.titulo.toUpperCase()}*\n\n${lista.map(textoCruce).join('\n\n➖➖➖➖➖\n\n')}\n\n⚠️ Cada equipo usa la letra indicada.`;
 
+    /* La final: con los tres cruces ya con resultado, juegan los que pasan según la general */
+    async function cruceFinal() {
+        const n = Number(E.datos.clasifican) || 0, bl = await bloquesVivos();
+        if (!n || !bl.every(b => b.filas.length)) return null;
+        const lista = T.tabla(equipos(), bl.flatMap(b => b.filas), E.datos.alias).filas.slice(0, n).map(f => equipos().find(e => String(e.id) === String(f.id)));
+        const antes = {};
+        cruces().forEach(c => Object.entries(c.letra).forEach(([id, l]) => { antes[id] = antes[id] || l; }));
+        return { k: 'final', nombre: 'Final', lados: [{ equipos: lista }], letra: T.letras(lista, antes) };
+    }
+    function textoFinal(c, f) {
+        const d = f?.fecha && new Date(f.fecha);
+        const cuando = d ? `📅 ${new Intl.DateTimeFormat('es', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).format(d)}\n🕐 `
+            + ZONAS.map(([l, z]) => `${l} ${new Intl.DateTimeFormat('es', { timeZone: z, hour: '2-digit', minute: '2-digit', hour12: false }).format(d)}`).join(' · ') : '🕐 Horario por confirmar';
+        const lista = c.lados[0].equipos;
+        return `🏆 *MATCH DAY FINAL · BOOYAH DE ORO*\n${cuando}${f?.meta ? `\n🎯 Meta: ${f.meta} puntos, después gana el que haga Booyah` : ''}\n\n*CLASIFICADOS (${lista.length})*\n`
+            + lista.map((e, i) => `${i + 1}. ${e.nombre} → ${c.letra[e.id] ? 'Letra *' + c.letra[e.id] + '*' : 'letra por confirmar'}`).join('\n');
+    }
+
     const isoDe = v => v ? new Date(v).toISOString() : null;
     /* Staff y VIP: igual que en Cupos (uno por línea). Cada equipo recibe su link para subir logo y datos. */
     async function pintarVip() {
@@ -323,7 +345,7 @@
     /* Cancelaciones: se fija dónde está cada uno para que el sorteo no se mueva */
     const puestos = () => { const g = grupos(); return Object.fromEntries(T.GRUPOS.map(k => [k, g[k].map(e => e ? e.id : null)])); };
     async function bajarZip(b) {
-        const todo = b.dataset.zip === 'todo', lista = cruces().filter(c => todo || c.k === b.dataset.zip), archivos = [], faltan = new Set();
+        const pasan = await cruceFinal(), todo = b.dataset.zip === 'todo', lista = [...cruces(), ...(pasan ? [pasan] : [])].filter(c => todo || c.k === b.dataset.zip), archivos = [], faltan = new Set();
         b.disabled = true; aviso('Preparando logos…');
         try {
             for (const c of lista) {

@@ -31,7 +31,10 @@
         // foto de perfil 1:1 de cada grupo de WhatsApp (salen aunque el grupo aún no tenga equipos)
         const perfiles = T.GRUPOS.map(g => ({ nombre: 'Perfil grupo ' + g, tipo: 'perfil', listo: true, grupo: g }));
         const corte = Math.min(Number(E.datos.clasifican) || 0, general.length);
-        return [{ nombre: 'Clasificados', tipo: 'clasificados', listo: corte > 0, filas: general.slice(0, corte), total: general.length, fin }, ...perfiles, ...antes, ...deFinal,
+        const pasan = fin?.pasan;
+        const diaFinal = { nombre: 'Match day Final', tipo: 'mdfinal', listo: !!pasan, fecha: fin?.fecha, meta: fin?.meta,
+            equipos: pasan ? pasan.lados[0].equipos.map(e => ({ nombre: e.nombre, letra: pasan.letra[e.id] })) : [] };
+        return [diaFinal, { nombre: 'Clasificados', tipo: 'clasificados', listo: corte > 0, filas: general.slice(0, corte), total: general.length, fin }, ...perfiles, ...antes, ...deFinal,
             { nombre: 'Campeón', tipo: 'campeon', listo: completo && general.length > 0, e: general[0] },
             { nombre: 'Podio', tipo: 'podio', listo: general.length > 2, top: general.slice(0, 3) },
             { nombre: 'Tabla general', tipo: 'tabla', listo: general.length > 0, filas: general },
@@ -69,6 +72,7 @@
         const num = v => Math.round(v || 0).toLocaleString('es');
 
         if (x.tipo === 'clasificados') return cartel();
+        if (x.tipo === 'mdfinal') return diaDeFinal();
         S.fondo(c, 2400);
         if (x.tipo === 'perfil') {                                    // WhatsApp la recorta en círculo: todo va al centro
             c.strokeStyle = S.ORO; c.lineWidth = 18; c.beginPath(); c.arc(W / 2, W / 2, 506, 0, Math.PI * 2); c.stroke();
@@ -208,6 +212,44 @@
             c.fillStyle = TINTA; c.fillRect(0, H - 96, W, 96);
             t('PUMAS GAMING', M, H - 47, 48, PAPEL, 420);
             t('NOS VEMOS EN LA FINAL', W - M, H - 47, 40, PAPEL, 520, 'right');
+        }
+
+        /* Match day de la final: el mismo cartel en negativo, con el oro del Booyah */
+        async function diaDeFinal() {
+            const FONDO = '#10150F', PAPEL = '#EDE8DC', ORO = '#E0AE3A', M = 56;
+            c.fillStyle = FONDO; c.fillRect(0, 0, W, H);
+            const t = (s, px, py, tam, color, ancho, lado) => texto(s, px, py, tam, color || PAPEL, ancho, lado || 'left');
+            const sello = await S.cargarImagen('../imagenes/LOGO%20PUMAS%20WEB.png');
+            if (sello) { const k = Math.min(150 / sello.img.width, 150 / sello.img.height); c.drawImage(sello.img, W - M - 75 - sello.img.width * k / 2, 165 - sello.img.height * k / 2, sello.img.width * k, sello.img.height * k); }
+            t('MATCH DAY FINAL', M, 74, 38, ORO, 760);
+            t('BOOYAH', M, 172, 170, PAPEL, 780); t('DE ORO', M, 322, 170, ORO, 780);
+
+            const d = x.fecha && new Date(x.fecha), f = o => new Intl.DateTimeFormat('es', o).format(d);
+            c.fillStyle = ORO; c.fillRect(0, 420, W, 128);
+            t(d ? f({ timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase() : 'FECHA POR CONFIRMAR', M, 460, 46, FONDO, W - M * 2);
+            t(d ? [['COL', 'America/Bogota'], ['MEX', 'America/Mexico_City'], ['ARG', 'America/Argentina/Buenos_Aires']]
+                .map(([p, z]) => p + ' ' + f({ timeZone: z, hour: '2-digit', minute: '2-digit', hour12: false })).join('    ') : 'Horario por confirmar', M, 514, 40, FONDO, W - M * 2);
+
+            const hueco = 20, ancho = (W - M * 2 - hueco * 2) / 3, filas = Math.max(1, Math.ceil(x.equipos.length / 3));
+            const y0 = 580, alto = Math.min(130, (1232 - y0) / filas), lado = alto - 30;
+            x.equipos.forEach((e, i) => {
+                const px = M + (i % 3) * (ancho + hueco), y = y0 + Math.floor(i / 3) * alto, izq = px + lado + 14, cabe = ancho - lado - 14;
+                c.fillStyle = 'rgba(237,232,220,.18)'; c.fillRect(px, y, ancho, 2);
+                c.fillStyle = PAPEL; c.fillRect(px, y + 14, lado, lado);
+                c.fillStyle = FONDO; c.fillRect(px + 3, y + 17, lado - 6, lado - 6);
+                logo(e.nombre, px + lado / 2, y + 14 + lado / 2, lado - 6, lado - 6);
+                c.fillStyle = ORO; c.fillRect(izq, y + 14, 40, 36);
+                t(e.letra || '?', izq + 20, y + 33, 30, FONDO, 36, 'center');
+                const nombre = e.nombre.toUpperCase(), medio = y + 14 + lado * .76;
+                c.font = letra(30);
+                const partes = c.measureText(nombre).width > cabe ? nombre.split(' ') : [nombre], mitad = Math.ceil(partes.length / 2);
+                if (partes.length > 1) [partes.slice(0, mitad), partes.slice(mitad)].forEach((l, n) => t(l.join(' '), izq, medio - 14 + n * 24, 24, PAPEL, cabe));
+                else t(nombre, izq, medio, 30, PAPEL, cabe);
+            });
+
+            c.fillStyle = PAPEL; c.fillRect(0, H - 96, W, 96);
+            t('PUMAS GAMING', M, H - 47, 48, FONDO, 420);
+            t(x.meta ? `META ${x.meta} PUNTOS + BOOYAH` : 'EL BOOYAH DE ORO DECIDE', W - M, H - 47, 36, FONDO, 520, 'right');
         }
     }
 
