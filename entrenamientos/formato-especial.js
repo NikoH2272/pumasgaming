@@ -145,6 +145,22 @@
         </article>`;
     }
 
+    /* Los 15 con más kills de la final: del resultado guardado o, mientras, de la sala en vivo */
+    let letalesDe = null;
+    async function topFinal(f, juegan, enVivo) {
+        let lista = [];
+        if (f.sesion) {
+            if (letalesDe?.sesion !== f.sesion) letalesDe = { sesion: f.sesion, j: (await estadisticas(f.sesion, f.filas)).jugadores };
+            lista = letalesDe.j;
+        } else if (enVivo) {
+            const de = T.resolver(equipos(), E.datos.alias), pasan = new Set(juegan.map(e => String(e.id)));
+            lista = (salaViva.jugadores || []).filter(j => pasan.has(String(de(j.equipo)?.id)))
+                .map(j => ({ jugador: j.nombre, equipo: de(j.equipo).nombre, kills: j.k || 0, dano: j.dano || 0 }));
+        }
+        const top = [...lista].sort((a, b) => b.kills - a.kills || b.dano - a.dano).slice(0, 15);
+        return top.length ? `<h2>Top ${top.length} letales de la final</h2><div class="fe-scroll"><table class="fe-tabla fe-letales"><thead><tr><th>#</th><th>Jugador</th><th>Kills</th><th>Daño</th></tr></thead><tbody>${top.map((j, i) =>
+            `<tr><td>${i + 1}</td><td><b>${esc(j.jugador)}</b><small class="fe-de">${esc(j.equipo)}</small></td><td><b>${j.kills}</b></td><td>${Math.round(j.dano || 0).toLocaleString('es')}</td></tr>`).join('')}</tbody></table></div>` : '';
+    }
     /* Tabla de la final: con el resultado elegido en Horarios o, mientras, con la sala en vivo */
     async function tablaDeFinal(gr) {
         const pasan = await cruceFinal();
@@ -162,7 +178,7 @@
             : f.meta && e.puntos >= f.meta ? '<span class="fe-oro">Por Booyah</span>' : '';
         return `${x && salaViva.enVivo ? `<p class="fe-envivo">En vivo · Final · ${x.salas} sala${x.salas === 1 ? '' : 's'} · se actualiza solo</p>` : ''}<h2>Final · ${juegan.length} equipos</h2>
             <p class="fe-nota">${f.meta ? `Meta ${f.meta} puntos: desde ahí, el primer Booyah gana.` : 'Gana el Booyah de Oro.'}${filas.length ? '' : ' Todavía sin salas.'}</p>
-            ${tablaHTML(lista, null, antes.length ? T.tabla(juegan, antes, E.datos.alias).filas : null, 0, chip)}`;
+            ${tablaHTML(lista, null, antes.length ? T.tabla(juegan, antes, E.datos.alias).filas : null, 0, chip)}${await topFinal(f, juegan, !!x)}`;
     }
 
     /* ---------------- Vistas ---------------- */

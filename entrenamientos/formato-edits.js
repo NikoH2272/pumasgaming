@@ -62,7 +62,11 @@
             cuadra('Escuadra más letal', letal, r => `${r.kills} KILLS EN ${r.puntos.length} SALAS`),
             cuadra('Escuadra más constante', constante, r => `${r.media.toFixed(1)} PUNTOS POR SALA EN ${r.puntos.length} SALAS`)
         ];
-        return [...destacadas, diaFinal, { nombre: 'Clasificados', tipo: 'clasificados', listo: corte > 0, filas: general.slice(0, corte), total: general.length, fin }, ...perfiles, ...antes, ...deFinal,
+        const letales = [...(fin?.jugadores || [])].sort((a, b) => b.kills - a.kills || b.dano - a.dano).slice(0, 15)
+            .map(j => ({ nombre: de(j.equipo)?.nombre || j.equipo, jugador: j.jugador, kills: j.kills, dano: j.dano }));
+        const topLetales = { nombre: 'Top 15 letales de la final', tipo: 'letales', listo: letales.length > 0, filas: letales };
+        const podioFinal = { nombre: 'Podio de la final', tipo: 'podio', listo: (fin?.tabla?.length || 0) > 2, top: (fin?.tabla || []).slice(0, 3), oro: fin?.campeon?.id };
+        return [podioFinal, topLetales, ...destacadas, diaFinal, { nombre: 'Clasificados', tipo: 'clasificados', listo: corte > 0, filas: general.slice(0, corte), total: general.length, fin }, ...perfiles, ...antes, ...deFinal,
             { nombre: 'Campeón', tipo: 'campeon', listo: completo && general.length > 0, e: general[0] },
             { nombre: 'Podio', tipo: 'podio', listo: general.length > 2, top: general.slice(0, 3) },
             { nombre: 'Tabla general', tipo: 'tabla', listo: general.length > 0, filas: general },
@@ -165,6 +169,20 @@
                 texto(f.booyahs, 725, y + h / 2, Math.min(36, h * .62), tinta); texto(f.kills, 855, y + h / 2, Math.min(36, h * .62), tinta);
                 texto(f.puntos, 978, y + h / 2, Math.min(46, h * .76), deOro ? tinta : S.ORO);
             });
+        } else if (x.tipo === 'letales') {
+            const gris = '#959595', n = x.filas.length, alto = Math.min(86, Math.floor(975 / Math.max(n, 1)));
+            texto('JUGADOR', 215, 262, 28, gris, 300, 'left'); texto('KILLS', 830, 262, 28, gris); texto('DAÑO', 968, 262, 28, gris);
+            x.filas.forEach((f, i) => {
+                const y = 288 + i * alto, h = alto - 10;
+                c.fillStyle = 'rgba(255,255,255,.055)'; c.fillRect(30, y, W - 60, h);
+                c.fillStyle = S.ORO; c.fillRect(30, y, 68, h);
+                texto(i + 1, 64, y + h / 2, Math.min(40, h * .7), '#141414');
+                logo(f.nombre, 156, y + h / 2, 68, h - 8);
+                texto(f.jugador, 215, y + h * .36, Math.min(38, h * .55), '#F2F2F2', 540, 'left');
+                texto(f.nombre.toUpperCase(), 215, y + h * .76, 24, gris, 540, 'left');
+                texto(f.kills, 830, y + h / 2, Math.min(52, h * .8), S.ORO);
+                texto(num(f.dano), 968, y + h / 2, 32, '#F2F2F2', 140);
+            });
         } else if (x.tipo === 'campeon') {
             logo(x.e.nombre, W / 2, 560, 620, 500);
             placa(60, 860, W - 120, 160, S.ORO); texto(x.e.nombre.toUpperCase(), W / 2, 944, 120, '#141414', W - 220);
@@ -177,6 +195,7 @@
                 texto(k + 1, cx, base + 90, 140, k === 0 ? '#141414' : S.ORO);
                 texto(e.nombre.toUpperCase(), cx, base + 200, 46, k === 0 ? '#141414' : '#F2F2F2', 320);
                 texto(e.puntos + ' PTS', cx, base + 260, 44, k === 0 ? '#141414' : S.ORO, 320);
+                if (x.oro != null && String(e.id) === String(x.oro)) texto('BOOYAH DE ORO', cx, base + 312, 36, '#141414', 320);
             });
         } else if (x.tipo === 'mvp') {
             logo(x.j.equipo, W / 2, 520, 460, 400);
