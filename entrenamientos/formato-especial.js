@@ -39,12 +39,22 @@
             } catch (_) { /* sin logos se ven las iniciales */ }
         }
     }
+    const objeto = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+    const igual = (a, b) => a === b || (a !== null && b !== null && typeof a === 'object' && typeof b === 'object'
+        && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => k in b && igual(a[k], b[k])));
+    function mezclar(antes, nuevo, actual) {
+        if (igual(antes, nuevo)) return actual;
+        if (!objeto(antes) || !objeto(nuevo) || !objeto(actual)) return nuevo;
+        const r = {};
+        new Set([...Object.keys(actual), ...Object.keys(nuevo)]).forEach(k => {
+            if (k in nuevo) { const v = mezclar(antes[k], nuevo[k], actual[k]); if (v !== undefined) r[k] = v; }
+            else if (!(k in antes)) r[k] = actual[k];
+        });
+        return r;
+    }
     async function guardar(datos, texto) {
-        // el grupo que marcó un VIP después de abrir esta página no se pisa
-        if (datos.elegidos === E.datos.elegidos) {
-            const actual = (await rpc('formato_especial_ver', { p_cupo: E.cupo.id })).datos || {};
-            if (actual.elegidos) datos = { ...datos, elegidos: actual.elegidos };
-        }
+        // solo se guarda lo que se cambió en esta página: lo demás queda como está en la base
+        datos = mezclar(E.datos, datos, (await rpc('formato_especial_ver', { p_cupo: E.cupo.id })).datos || {});
         await rpc('formato_especial_guardar', { p_token: P.sesion()?.token, p_cupo: E.cupo.id, p_datos: datos });
         E.datos = datos; E.bloques = null; aviso(texto || 'Guardado.'); pintar();
     }
@@ -290,7 +300,7 @@
                 <div class="fe-sorteo"><canvas id="feLienzo" aria-label="Animación del sorteo de grupos"></canvas>
                 <div class="fe-grupos">${T.GRUPOS.map(k => `<div class="fe-grupo"><h3>Grupo ${k}</h3><ol>${g[k].map((e, i) => `<li>${admin ? `<button type="button" class="fe-mover" data-mover="${k}:${i}" aria-pressed="false">${nombre(e)}</button>` : nombre(e)}</li>`).join('')}</ol>
                     ${admin ? `<div class="fe-acciones"><button type="button" class="fe-btn" data-copiar="${esc(textoDescripcion(k))}"><i class="fa-solid fa-copy"></i> Descripción</button>
-                    <button type="button" class="fe-btn oro" data-copiar="${esc(textoLista(k))}"><i class="fa-solid fa-list-ol"></i> Lista</button></div>` : ''}</div>`).join('')}</div></div>`;
+                    <button type="button" class="fe-btn oro" data-copiar="${esc(textoLista(k))}"><i class="fa-solid fa-list-ol"></i> Lista</button><button type="button" class="fe-btn" data-copiar="${esc(g[k].filter(Boolean).map((e, i) => `${i + 1}. ${e.nombre}`).join('\n'))}"><i class="fa-solid fa-copy"></i> Solo nombres</button></div>` : ''}</div>`).join('')}</div></div>`;
             video?.parar();
             video = await window.FormatoVideo.montar($('feLienzo'), {
                 titulo: E.cupo.titulo, grupos: g, orden: E.datos.sorteo?.orden, marca: localStorage.getItem('feMarca'),
