@@ -293,7 +293,7 @@
                     <button type="button" class="fe-btn oro" data-copiar="${esc(textoLista(k))}"><i class="fa-solid fa-list-ol"></i> Lista</button></div>` : ''}</div>`).join('')}</div></div>`;
             video?.parar();
             video = await window.FormatoVideo.montar($('feLienzo'), {
-                titulo: E.cupo.titulo, grupos: g, orden: E.datos.sorteo?.orden,
+                titulo: E.cupo.titulo, grupos: g, orden: E.datos.sorteo?.orden, marca: localStorage.getItem('feMarca'),
                 logos: new Map(E.equipos.filter(e => logoUrl(e.nombre)).map(e => [e.id, paraVideo(logoUrl(e.nombre))]))
             });
         },
