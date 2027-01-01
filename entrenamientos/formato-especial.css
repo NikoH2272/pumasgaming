@@ -176,3 +176,11 @@ body .fe-grupo li button.fe-mover.on { outline: 2px solid var(--oro); outline-of
 @media (min-width: 821px) { .fe-grupos:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .fe-edit-mvp { display: grid; gap: 8px; align-content: start; }
 .c-tema .fe-edits .fe-edit-mvp button.fe-btn { display: inline-flex; padding: 0 18px; }
+.fe-bien { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 16px; align-items: start; margin: 14px 0; }
+.fe-bien ul { margin: 0; padding: 0; list-style: none; max-height: 450px; overflow: auto; border: 1px solid var(--linea); }
+.fe-bien li { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-top: 1px solid var(--linea); }
+.fe-bien label { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; min-height: 44px; cursor: pointer; }
+.fe-bien input { width: 20px; height: 20px; accent-color: var(--oro); }
+.fe-bien canvas { width: 100%; height: auto; }
+.fe-bien-extra { display: grid; gap: 6px; } .fe-bien-extra textarea { padding: 10px; border: 1px solid var(--linea); background: var(--s1); color: var(--piel); font: 15px var(--f-txt); }
+@media (max-width: 820px) { .fe-bien { grid-template-columns: minmax(0, 1fr); } }

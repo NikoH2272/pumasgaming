@@ -274,6 +274,19 @@
                 t(P.NOMBRE, W / 2, 928, 38, ORO, { max: 420, esp: 4 }); t('@pumas_e7_gaming', W / 2, 968, 28, BLANCO, { max: 360 });
                 t('IMPULSADO POR PROYECTN', W / 2, 1002, 19, GRIS, { max: 300 });
             },
+            bienvenida() {
+                fondo();
+                if (sello) dibujar(sello, W / 2, 96, 150, 140);
+                t(x.titulo.toUpperCase(), W / 2, 196, 30, GRIS, { max: 760, esp: 6 });
+                titular('BIENVENIDOS', W / 2, 300, 168);
+                poli([[W / 2 - 220, 386], [W / 2 + 226, 386], [W / 2 + 220, 395], [W / 2 - 226, 395]], ACENTO);
+                rayos(W / 2, 680, 520, .2); luzRadial(W / 2, 680, 360, RGB2, .5);
+                logo(x.equipo, W / 2, 680, 500, 50);
+                panel(M, 958, ANCHO, 150, { color: `rgba(${RGB},.6)`, franja: ACENTO });
+                conSombra(() => t(limpio(x.equipo).toUpperCase(), W / 2, 1038, 92, BLANCO, { max: ANCHO - 60, it: true }));
+                pastilla(x.grupo ? 'GRUPO ' + x.grupo : 'EQUIPO CONFIRMADO', W / 2, 1166, 36);
+                pie();
+            },
             matchday() {
                 cabecera(x.nombre.replace(/^Match day /i, '').toUpperCase(), 'MATCH DAY');
                 cartelFecha(x.fecha, 310);

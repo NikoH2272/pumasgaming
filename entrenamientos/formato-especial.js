@@ -8,7 +8,8 @@
     const LINK = 'https://pumasgaming.com/entrenamientos/formato-inscripcion.html';
     const L = window.FormatoLogo;
     const ZONAS = [['COL', 'America/Bogota'], ['MX', 'America/Mexico_City'], ['ARG', 'America/Argentina/Buenos_Aires']];
-    let E = null, admin = false, video = null, vista = 'sorteo', vipAbierto = false, origen = null, salaViva = null, vivoDesde = null, tipoTabla = null, verHist = null;
+    let E = null, admin = false, video = null, vista = 'sorteo', vipAbierto = false, origen = null, salaViva = null, vivoDesde = null, tipoTabla = null, verHist = null, bienExtra = '';
+    const bienSel = new Set();                         // equipos marcados para su bienvenida
 
     const rpc = async (n, a) => { const { data, error } = await P.db().rpc(n, a); if (error) throw new Error(error.message); return data; };
     const aviso = t => { $('feAviso').textContent = t || ''; };
@@ -349,6 +350,16 @@
             caja.innerHTML = `${chapaVivo(bl)}${enlazar}${ojo}<div class="fe-acciones">${[['final', 'Final'], ...(R ? [['repechaje', 'Repechaje']] : []), ['general', 'General'], ['grupo', 'Por grupo'], ['versus', 'Por versus']].map(([k, n]) =>
                 `<button type="button" class="fe-btn${tipo === k ? ' oro' : ''}" data-tipo-tabla="${k}" aria-pressed="${tipo === k}">${n}</button>`).join('')}</div>${cuerpo[tipo]()}`;
         },
+        async bienvenidas(caja) {
+            const nombres = nombresBien();
+            caja.innerHTML = `${selectorMarca()}<p class="fe-nota">Marca los equipos: si es uno baja la imagen; si son varios, un ZIP.</p>
+                <div class="fe-acciones"><button type="button" class="fe-btn" data-bien-todos="1">Marcar todos</button><button type="button" class="fe-btn" data-bien-todos="">Ninguno</button>
+                <button type="button" class="fe-btn oro" id="feBienBajar" data-bien-bajar disabled>Descargar</button></div>
+                <div class="fe-bien"><ul>${nombres.map(n => `<li><label><input type="checkbox" data-bien="${esc(n)}"${bienSel.has(n) ? ' checked' : ''}>${logo(n)}<span>${esc(n)}</span></label><button type="button" class="fe-btn" data-bien-una="${esc(n)}" aria-label="Descargar la de ${esc(n)}"><i class="fa-solid fa-download"></i></button></li>`).join('') || '<li class="fe-nota">Todavía no hay inscritos: escríbelos abajo.</li>'}</ul>
+                <canvas id="feBienMuestra" width="1080" height="1350" hidden></canvas></div>
+                <label class="fe-bien-extra">Otros equipos (uno por línea)<textarea id="feBienExtra" rows="3">${esc(bienExtra)}</textarea></label>`;
+            await estadoBien();
+        },
         async historial(caja) {
             const lista = await rpc('formato_especial_historial', {});
             const guardarlo = admin && E.cupo ? `<div class="fe-acciones"><button type="button" class="fe-btn oro" data-historial-guardar><i class="fa-solid fa-box-archive"></i> Guardar «${esc(E.cupo.titulo)}» en el historial</button></div>` : '';
@@ -603,13 +614,58 @@
         } });
         aviso(`«${nombre}» quedó en el historial.`);
     }
+    /* ---------------- Bienvenidas ---------------- */
+    const marcaEdit = () => localStorage.getItem('feMarca') === 'pumas' ? 'pumas' : 'crazy';
+    const selectorMarca = () => `<div class="fe-acciones">${[['crazy', 'Crazy Pumas'], ['pumas', 'Pumas Gaming']].map(([k, n]) => `<button type="button" class="fe-btn${marcaEdit() === k ? ' oro' : ''}" data-marca="${k}" aria-pressed="${marcaEdit() === k}">${n}</button>`).join('')}</div>`;
+    // inscritos del bloque y, aparte, los que se escriban a mano
+    function nombresBien() {
+        const vistos = new Map();
+        [...equipos().map(e => e.nombre), ...bienExtra.split('\n').map(s => s.trim())].forEach(n => { if (n && !vistos.has(T.norm(n) || n)) vistos.set(T.norm(n) || n, n); });
+        return [...vistos.values()];
+    }
+    async function lienzoBien(nombre, lienzo = document.createElement('canvas')) {
+        if (!(nombre in E.logos)) {
+            const r = await rpc('salas_logos', { p_seccion: 'crazy', p_nombres: [nombre] }).catch(() => ({}));
+            E.logos[nombre] = r.logos?.[nombre]?.url || '';
+        }
+        const inscrito = equipos().find(e => e.nombre === nombre);
+        lienzo.width = 1080; lienzo.height = 1350;
+        await window.FormatoEdits.pintar(lienzo, { tipo: 'bienvenida', equipo: nombre, titulo: E.cupo?.titulo || 'Formato Especial', marca: marcaEdit(),
+            grupo: inscrito && E.datos.sorteo ? nombreGrupoDe().get(String(inscrito.id)) : '' }, new Map(E.logos[nombre] ? [[nombre, L.legible(E.logos[nombre])]] : []));
+        return lienzo;
+    }
+    async function estadoBien() {
+        const marcados = nombresBien().filter(n => bienSel.has(n)), b = $('feBienBajar');
+        b.disabled = !marcados.length;
+        b.innerHTML = marcados.length > 1 ? `<i class="fa-solid fa-file-zipper"></i> Descargar ZIP (${marcados.length})` : '<i class="fa-solid fa-download"></i> Descargar imagen';
+        const muestra = marcados[0] || nombresBien()[0], lienzo = $('feBienMuestra');
+        lienzo.hidden = !muestra;
+        if (muestra) await lienzoBien(muestra, lienzo);
+    }
+    async function bajarBien(nombres, b) {
+        if (nombres.length === 1) return window.FormatoEdits.descargar(await lienzoBien(nombres[0]), 'bienvenida ' + nombres[0]);
+        b.disabled = true;
+        try {
+            const archivos = [], usados = new Set();
+            for (const [i, n] of nombres.entries()) {
+                aviso(`Creando bienvenidas… ${i + 1} de ${nombres.length}`);
+                const blob = await new Promise(async r => (await lienzoBien(n)).toBlob(r, 'image/png'));
+                let archivo = n.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').replace(/[. ]+$/, '') || 'equipo';
+                while (usados.has(archivo.toLowerCase())) archivo += ' (2)';
+                usados.add(archivo.toLowerCase());
+                archivos.push({ nombre: archivo + '.png', datos: new Uint8Array(await blob.arrayBuffer()) });
+            }
+            window.FormatoZip.bajar(archivos, 'bienvenidas-formato-especial.zip');
+            aviso('ZIP descargado.');
+        } finally { b.disabled = false; }
+    }
     async function pintar() {
         const caja = $('feCaja');
         pintarVip();
-        if (!E.cupo && vista === 'historial' && !creando) {
+        if (!E.cupo && (vista === 'historial' || vista === 'bienvenidas') && !creando) {
             $('feTitulo').textContent = 'Formato Especial';
             document.querySelectorAll('[data-vista]').forEach(b => { const on = b.dataset.vista === vista; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-            await V.historial(caja); return;
+            await V[vista](caja); return;
         }
         if (!E.cupo || creando) {
             caja.innerHTML = admin ? `<form class="fe-crear" id="feCrear"><h2>Crear el bloque</h2><label>Formato<select id="feNuevoFormato"><option value="abc">A × B × C · 21 equipos</option><option value="abcd">A × B × C × D · 28 equipos, con repechaje</option></select></label><label>Día del evento (A×B×C×D: deja puestos sus horarios)<input id="feNuevoDia" type="date"></label><label>Título<input id="feNuevoTitulo" maxlength="90" value="Formato Especial" required></label><label>Abrir inscripciones a las (vacío = ya)<input id="feNuevoAbre" type="datetime-local"></label><label>Primera tanda del link público (vacío = todos los cupos)<input id="feNuevoTanda" type="number" min="0" max="28" placeholder="5"></label><label>Link del grupo de WhatsApp<input id="feNuevoLink" type="url" placeholder="https://chat.whatsapp.com/..."></label><label>Equipos asegurados por staff (uno por línea)<textarea id="feNuevoStaff" rows="4" placeholder="Pumas Squad&#10;Team Alpha"></textarea></label><label>Cupos VIP (uno por línea)<textarea id="feNuevoVip" rows="4" placeholder="Team Alpha"></textarea></label><button class="fe-btn oro" type="submit">Abrir inscripciones</button>${creando ? ' <button type="button" class="fe-btn" data-nuevo>Volver</button>' : ''}</form>` : vacio('Pronto abrimos el Formato Especial.');
@@ -696,7 +752,10 @@
                 const abiertos = b.dataset.tanda === 'abrir' ? Math.min(total, dentro + n) : b.dataset.tanda === 'cerrar' ? dentro : null;
                 await guardar({ ...E.datos, abiertos }, abiertos === null ? 'Abiertos todos los cupos.' : abiertos > dentro ? `Abiertos ${abiertos - dentro} cupos.` : 'Link público cerrado por ahora.');
             }
-            else if (b.dataset.marca) { localStorage.setItem('feMarca', b.dataset.marca); await V.edits($('feCaja')); }
+            else if (b.dataset.marca) { localStorage.setItem('feMarca', b.dataset.marca); await V[vista]($('feCaja')); }
+            else if (b.dataset.bienTodos !== undefined) { bienSel.clear(); if (b.dataset.bienTodos) nombresBien().forEach(n => bienSel.add(n)); await V.bienvenidas($('feCaja')); }
+            else if (b.dataset.bienUna) await bajarBien([b.dataset.bienUna], b);
+            else if (b.hasAttribute('data-bien-bajar')) await bajarBien(nombresBien().filter(n => bienSel.has(n)), b);
             else if (b.dataset.vetoQuitar) await pintarVetos({ p_quitar: b.dataset.vetoQuitar });
             else if (b.hasAttribute('data-veto-tabla')) await noClasificados();
             else if (b.dataset.copiar) { await navigator.clipboard.writeText(b.dataset.copiar); aviso('Copiado.'); }
@@ -771,6 +830,8 @@
         const t = ev.target;
         try {
             if (t.dataset.fotoMvp && t.files[0]) { await guardarFotoMvp(t.dataset.fotoMvp, t.files[0]); await pintar(); return; }
+            if (t.dataset.bien !== undefined) { bienSel[t.checked ? 'add' : 'delete'](t.dataset.bien); await estadoBien(); return; }
+            if (t.id === 'feBienExtra') { bienExtra = t.value; await V.bienvenidas($('feCaja')); return; }
             if (t.id === 'feCupo') { await cargar(+t.value); await pintar(); }
             else if (t.id === 'feClasifican') { const n = Math.max(0, Math.floor(Number(t.value) || 0)); await guardar({ ...E.datos, clasifican: n || null }, n ? `Pasan ${n}.` : 'Sin clasificados.'); }
             else if (t.dataset.alias && t.value) await guardar({ ...E.datos, alias: { ...(E.datos.alias || {}), [t.dataset.alias]: +t.value } }, 'Nombre vinculado.');
