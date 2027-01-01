@@ -8,7 +8,7 @@
     const LINK = 'https://pumasgaming.com/entrenamientos/formato-inscripcion.html';
     const L = window.FormatoLogo;
     const ZONAS = [['COL', 'America/Bogota'], ['MX', 'America/Mexico_City'], ['ARG', 'America/Argentina/Buenos_Aires']];
-    let E = null, admin = false, video = null, vista = 'sorteo', vipAbierto = false, origen = null, salaViva = null, vivoDesde = null, tipoTabla = null;
+    let E = null, admin = false, video = null, vista = 'sorteo', vipAbierto = false, origen = null, salaViva = null, vivoDesde = null, tipoTabla = null, verHist = null;
 
     const rpc = async (n, a) => { const { data, error } = await P.db().rpc(n, a); if (error) throw new Error(error.message); return data; };
     const aviso = t => { $('feAviso').textContent = t || ''; };
@@ -51,7 +51,23 @@
         const propias = T.sinRepetir(stats.filter(j => de(j.equipo)).map(j => ({ ...j, equipo: nombre(j.equipo) })), j => [j.sala, j.equipo, j.account_id || j.jugador].join('|'));
         if (!propias.length) return { jugadores: [], escuadra: null };
         const x = C.calcular(C.salasDesdeBD(propias), puntosLog(filas.map(f => ({ ...f, equipo_nombre: nombre(f.equipo_nombre) }))));
+        // foto por defecto del jugador: el personaje de la habilidad activa que más llevó
+        const HAB_EXTRA = { 4706: 'Maro', 5506: 'Dimitri', 6706: 'Thiva' }, veces = new Map();
+        propias.forEach(j => { const h = C.habilidadDe(j); if (!h) return; const k = claveJugador(j), v = veces.get(k) || {}; v[h.activa] = (v[h.activa] || 0) + 1; veces.set(k, v); });
+        x.jugadores.forEach(j => {
+            const id = Object.entries(veces.get(claveJugador(j)) || {}).sort((a, b) => b[1] - a[1])[0]?.[0];
+            j.foto = id ? C.fotoHabilidad(id) || (HAB_EXTRA[id] ? `../imagenes/personajes/${HAB_EXTRA[id]}.png` : '') : '';
+        });
         return { jugadores: x.jugadores.sort((a, b) => b.kills - a.kills || b.dano - a.dano || b.headshots - a.headshots), escuadra: x.escuadra };
+    }
+    const claveJugador = j => T.norm(j.jugador) + '|' + T.norm(j.equipo);
+    const claveFoto = j => 'feFotoMvp:' + claveJugador(j);
+    // La foto que subes para un MVP queda en este equipo, achicada para que quepa en el navegador
+    async function guardarFotoMvp(clave, archivo) {
+        const img = await createImageBitmap(archivo), k = Math.min(1, 900 / Math.max(img.width, img.height));
+        const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        localStorage.setItem(clave, c.toDataURL('image/webp', .9));
     }
     async function bloques() {
         if (E.bloques) return E.bloques;
@@ -333,6 +349,25 @@
             caja.innerHTML = `${chapaVivo(bl)}${enlazar}${ojo}<div class="fe-acciones">${[['final', 'Final'], ...(R ? [['repechaje', 'Repechaje']] : []), ['general', 'General'], ['grupo', 'Por grupo'], ['versus', 'Por versus']].map(([k, n]) =>
                 `<button type="button" class="fe-btn${tipo === k ? ' oro' : ''}" data-tipo-tabla="${k}" aria-pressed="${tipo === k}">${n}</button>`).join('')}</div>${cuerpo[tipo]()}`;
         },
+        async historial(caja) {
+            const lista = await rpc('formato_especial_historial', {});
+            const guardarlo = admin && E.cupo ? `<div class="fe-acciones"><button type="button" class="fe-btn oro" data-historial-guardar><i class="fa-solid fa-box-archive"></i> Guardar «${esc(E.cupo.titulo)}» en el historial</button></div>` : '';
+            if (!lista.length) { caja.innerHTML = guardarlo + vacio('Todavía no hay bloques en el historial.'); return; }
+            const x = lista.find(h => h.id === verHist) || lista[0], d = x.datos;
+            const usados = [...new Set([...(d.tabla || []), ...(d.general || [])].map(f => f.nombre).concat(Object.values(d.grupos || {}).flat()))];
+            const faltan = usados.filter(n => !E.logos[n]);
+            if (faltan.length) {
+                const r = await rpc('salas_logos', { p_seccion: 'crazy', p_nombres: faltan }).catch(() => ({}));
+                Object.entries(r.logos || {}).forEach(([n, l]) => { if (l && l.url) E.logos[n] = l.url; });
+            }
+            const tabla = (titulo, filas) => filas?.length ? `<h2>${titulo}</h2><div class="fe-scroll"><table class="fe-tabla"><thead><tr><th>#</th><th>Equipo</th><th>Booyah</th><th>Kills</th><th>Puntos</th></tr></thead><tbody>${filas.map((f, i) => `<tr><td>${i + 1}</td><td>${eq(f.nombre)}</td><td>${f.booyahs}</td><td>${f.kills}</td><td><b>${f.puntos}</b></td></tr>`).join('')}</tbody></table></div>` : '';
+            caja.innerHTML = `${guardarlo}<div class="fe-acciones">${lista.map(h => `<button type="button" class="fe-btn${h.id === x.id ? ' oro' : ''}" data-historial="${h.id}" aria-pressed="${h.id === x.id}">${esc(h.nombre)}</button>`).join('')}</div>
+                ${d.campeon ? `<div class="fe-mvps"><article class="fe-mvp">${logo(d.campeon, true)}<small>CAMPEÓN</small><h3>${esc(d.campeon)}</h3></article></div>` : ''}
+                ${tabla('Tabla de la final', d.tabla)}${tabla('Tabla general', d.general)}
+                ${d.jugadores?.length ? `<h2>Los más letales</h2><div class="fe-scroll"><table class="fe-tabla"><thead><tr><th>#</th><th>Jugador</th><th>Equipo</th><th>Kills</th><th>Daño</th></tr></thead><tbody>${d.jugadores.map((j, i) => `<tr><td>${i + 1}</td><td>${esc(j.jugador)}</td><td>${eq(j.equipo)}</td><td><b>${j.kills}</b></td><td>${Math.round(j.dano).toLocaleString('es')}</td></tr>`).join('')}</tbody></table></div>` : ''}
+                ${d.grupos ? `<h2>Grupos</h2><div class="fe-grupos">${Object.entries(d.grupos).map(([g, l]) => `<div class="fe-grupo"><h3>Grupo ${esc(g)}</h3><ol>${l.map(n => `<li>${eq(n)}</li>`).join('')}</ol></div>`).join('')}</div>` : ''}
+                ${admin ? `<div class="fe-acciones"><button type="button" class="fe-btn" data-historial-quitar="${esc(x.nombre)}">Quitar «${esc(x.nombre)}» del historial</button></div>` : ''}`;
+        },
         async destacados(caja) {
             const bl = await bloquesVivos(), todos = new Map();
             bl.forEach(b => b.jugadores.forEach(j => {
@@ -354,10 +389,12 @@
             const bl = await bloques();
             const lista = window.FormatoEdits.lista(E, bl, grupos(), await finalConJugadores());
             const marca = localStorage.getItem('feMarca') === 'pumas' ? 'pumas' : 'crazy';
-            lista.forEach(x => { x.marca = marca; });
+            lista.forEach(x => { x.marca = marca; if (x.tipo === 'mvp' && x.j) x.j = { ...x.j, propia: localStorage.getItem(claveFoto(x.j)) || '' }; });
             caja.innerHTML = `<div class="fe-acciones">${[['crazy', 'Crazy Pumas'], ['pumas', 'Pumas Gaming']].map(([k, n]) => `<button type="button" class="fe-btn${marca === k ? ' oro' : ''}" data-marca="${k}" aria-pressed="${marca === k}">${n}</button>`).join('')}</div>
                 <p class="fe-nota">Elige el modelo y toca una imagen para descargarla.</p>
-                <div class="fe-edits">${lista.map((x, i) => `<button type="button" data-edit="${i}" ${x.listo ? '' : 'disabled'}><canvas width="1080" height="${x.tipo === 'perfil' ? 1080 : 1350}"></canvas><span>${esc(x.nombre)}${x.listo ? '' : x.tipo === 'matchday' || x.tipo === 'grupo' ? ' · sin equipos' : ' · sin resultados'}</span></button>`).join('')}</div>`;
+                <div class="fe-edits">${lista.map((x, i) => { const boton = `<button type="button" data-edit="${i}" ${x.listo ? '' : 'disabled'}><canvas width="1080" height="${x.tipo === 'perfil' ? 1080 : 1350}"></canvas><span>${esc(x.nombre)}${x.listo ? '' : x.tipo === 'matchday' || x.tipo === 'grupo' ? ' · sin equipos' : ' · sin resultados'}</span></button>`;
+                    if (x.tipo !== 'mvp' || !x.j) return boton;
+                    return `<div class="fe-edit-mvp">${boton}<label class="fe-btn"><i class="fa-solid fa-camera"></i> ${x.j.propia ? 'Cambiar foto' : 'Subir foto'}<input type="file" accept="image/*" data-foto-mvp="${esc(claveFoto(x.j))}" hidden></label>${x.j.propia ? `<button type="button" class="fe-btn" data-sin-foto="${esc(claveFoto(x.j))}">Quitar foto</button>` : ''}</div>`; }).join('')}</div>`;
             const logos = new Map(Object.entries(E.logos).map(([n, u]) => [n, L.legible(u)]));
             const lienzos = caja.querySelectorAll('.fe-edits canvas');
             for (let i = 0; i < lista.length; i++) if (lista[i].listo) await window.FormatoEdits.pintar(lienzos[i], lista[i], logos);
@@ -474,6 +511,9 @@
         const abre = E.cupo.publicar_en ? new Date(E.cupo.publicar_en) : null, p2 = n => String(n).padStart(2, '0');
         const valor = abre ? `${abre.getFullYear()}-${p2(abre.getMonth() + 1)}-${p2(abre.getDate())}T${p2(abre.getHours())}:${p2(abre.getMinutes())}` : '';
         caja.innerHTML = `<details${vipAbierto ? ' open' : ''}><summary><i class="fa-solid fa-crown"></i> Inscripciones, staff y VIP</summary><form id="feAbre"><label>Las inscripciones abren a las (vacío = ya)<input id="feAbreHora" type="datetime-local" value="${valor}"></label><button class="fe-btn" type="submit">Guardar hora</button></form>
+            <div class="fe-acciones"><span>${E.datos.abiertos == null ? `Link público: abiertos los ${E.cupo.cupos_totales} cupos` : `Link público: quedan ${Math.max(0, E.datos.abiertos - E.equipos.length)} de esta tanda`} · ${E.equipos.length} / ${E.cupo.cupos_totales} inscritos</span>
+            <label>Abrir <input id="feTanda" type="number" min="1" max="${E.cupo.cupos_totales}" value="5"></label>
+            <button type="button" class="fe-btn oro" data-tanda="abrir">Abrir tanda</button><button type="button" class="fe-btn" data-tanda="cerrar">Cerrar por ahora</button><button type="button" class="fe-btn" data-tanda="todos">Abrir todos</button></div>
             <form id="feVip"><label>Equipos asegurados por staff (uno por línea)<textarea id="feStaffNombres" rows="4" placeholder="Pumas Squad&#10;Team Alpha"></textarea></label>
             <label>Cupos VIP (uno por línea)<textarea id="feVipNombres" rows="4" placeholder="Team Alpha"></textarea></label>
             <button class="fe-btn oro" type="submit">Anotar equipos</button></form>
@@ -541,11 +581,38 @@
         aviso(`Equipos anotados: ${todos.length - fallos.length}.${fallos.length ? ' No entraron: ' + fallos.join(' · ') : ''}`);
     }
 
+    // Copia fija de los resultados del bloque: se ve aunque después se borre
+    async function guardarHistorial(preguntar) {
+        const bl = await bloques(), fin = await finalConJugadores(), g = grupos(), filas = bl.flatMap(b => b.filas);
+        if (!filas.length && !fin.tabla.length) { if (preguntar) aviso('Este bloque todavía no tiene resultados.'); return; }
+        const fecha = (E.datos.final?.fecha || Object.values(E.datos.horarios || {})[0]?.fecha || new Date().toISOString());
+        const dia = new Date(fecha).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+        const sugerido = `Bloque ${new Date(fecha).toLocaleDateString('es', { timeZone: 'America/Bogota', day: 'numeric', month: 'long' })}`;
+        const nombre = preguntar ? prompt('¿Con qué nombre lo guardo?', sugerido) : sugerido;
+        if (!nombre) return;
+        const fila = f => ({ nombre: f.nombre, puntos: f.puntos, kills: f.kills, booyahs: f.booyahs }), jug = new Map();
+        [...bl.flatMap(b => b.jugadores), ...fin.jugadores].forEach(j => {
+            const k = claveJugador(j), r = jug.get(k) || { jugador: j.jugador, equipo: j.equipo, kills: 0, dano: 0 };
+            r.kills += j.kills; r.dano += j.dano; jug.set(k, r);
+        });
+        await rpc('formato_especial_historial_guardar', { p_token: P.sesion()?.token, p_nombre: nombre, p_fecha: dia, p_datos: {
+            formato: E.datos.formato || 'abc', campeon: fin.campeon?.nombre || null,
+            grupos: Object.fromEntries(T.GRUPOS.map(k => [k, g[k].filter(Boolean).map(e => e.nombre)])),
+            tabla: fin.tabla.map(fila), general: filas.length ? T.tabla(equipos(), filas, E.datos.alias).filas.map(fila) : [],
+            jugadores: [...jug.values()].sort((a, b) => b.kills - a.kills || b.dano - a.dano).slice(0, 15)
+        } });
+        aviso(`«${nombre}» quedó en el historial.`);
+    }
     async function pintar() {
         const caja = $('feCaja');
         pintarVip();
+        if (!E.cupo && vista === 'historial' && !creando) {
+            $('feTitulo').textContent = 'Formato Especial';
+            document.querySelectorAll('[data-vista]').forEach(b => { const on = b.dataset.vista === vista; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+            await V.historial(caja); return;
+        }
         if (!E.cupo || creando) {
-            caja.innerHTML = admin ? `<form class="fe-crear" id="feCrear"><h2>Crear el bloque</h2><label>Formato<select id="feNuevoFormato"><option value="abc">A × B × C · 21 equipos</option><option value="abcd">A × B × C × D · 28 equipos, con repechaje</option></select></label><label>Día del evento (A×B×C×D: deja puestos sus horarios)<input id="feNuevoDia" type="date"></label><label>Título<input id="feNuevoTitulo" maxlength="90" value="Formato Especial" required></label><label>Abrir inscripciones a las (vacío = ya)<input id="feNuevoAbre" type="datetime-local"></label><label>Link del grupo de WhatsApp<input id="feNuevoLink" type="url" placeholder="https://chat.whatsapp.com/..."></label><label>Equipos asegurados por staff (uno por línea)<textarea id="feNuevoStaff" rows="4" placeholder="Pumas Squad&#10;Team Alpha"></textarea></label><label>Cupos VIP (uno por línea)<textarea id="feNuevoVip" rows="4" placeholder="Team Alpha"></textarea></label><button class="fe-btn oro" type="submit">Abrir inscripciones</button>${creando ? ' <button type="button" class="fe-btn" data-nuevo>Volver</button>' : ''}</form>` : vacio('Pronto abrimos el Formato Especial.');
+            caja.innerHTML = admin ? `<form class="fe-crear" id="feCrear"><h2>Crear el bloque</h2><label>Formato<select id="feNuevoFormato"><option value="abc">A × B × C · 21 equipos</option><option value="abcd">A × B × C × D · 28 equipos, con repechaje</option></select></label><label>Día del evento (A×B×C×D: deja puestos sus horarios)<input id="feNuevoDia" type="date"></label><label>Título<input id="feNuevoTitulo" maxlength="90" value="Formato Especial" required></label><label>Abrir inscripciones a las (vacío = ya)<input id="feNuevoAbre" type="datetime-local"></label><label>Primera tanda del link público (vacío = todos los cupos)<input id="feNuevoTanda" type="number" min="0" max="28" placeholder="5"></label><label>Link del grupo de WhatsApp<input id="feNuevoLink" type="url" placeholder="https://chat.whatsapp.com/..."></label><label>Equipos asegurados por staff (uno por línea)<textarea id="feNuevoStaff" rows="4" placeholder="Pumas Squad&#10;Team Alpha"></textarea></label><label>Cupos VIP (uno por línea)<textarea id="feNuevoVip" rows="4" placeholder="Team Alpha"></textarea></label><button class="fe-btn oro" type="submit">Abrir inscripciones</button>${creando ? ' <button type="button" class="fe-btn" data-nuevo>Volver</button>' : ''}</form>` : vacio('Pronto abrimos el Formato Especial.');
             $('feTitulo').textContent = 'Formato Especial'; return;
         }
         $('feTitulo').textContent = E.cupo.titulo;
@@ -602,6 +669,7 @@
                 }
                 await guardar({ ...E.datos, horarios, final: finalD, ...extra }, 'Horarios guardados.');
             }
+            else if (b.dataset.sinFoto) { localStorage.removeItem(b.dataset.sinFoto); await pintar(); }
             else if (b.dataset.edit) { window.FormatoEdits.descargar(b.querySelector('canvas'), b.textContent.trim()); }
             else if (b.hasAttribute('data-exportar')) {
                 const celda = v => '"' + String(v ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"', g = nombreGrupoDe();
@@ -612,8 +680,21 @@
             }
             else if (b.hasAttribute('data-borrar-bloque')) {
                 if (!confirm(`¿Borrar «${E.cupo.titulo}» con sus ${E.equipos.length} equipos? No se puede deshacer.`)) return;
+                await guardarHistorial(false);                       // sus resultados no se pierden
                 await rpc('formato_especial_borrar', { p_token: P.sesion()?.token, p_cupo: E.cupo.id });
                 await cargar(); vista = 'sorteo'; aviso('Bloque borrado.'); await pintar();
+            }
+            else if (b.dataset.historial) { verHist = +b.dataset.historial; await V.historial($('feCaja')); }
+            else if (b.hasAttribute('data-historial-guardar')) { await guardarHistorial(true); await V.historial($('feCaja')); }
+            else if (b.dataset.historialQuitar) {
+                if (!confirm(`¿Quitar «${b.dataset.historialQuitar}» del historial? No se puede deshacer.`)) return;
+                await rpc('formato_especial_historial_guardar', { p_token: P.sesion()?.token, p_nombre: b.dataset.historialQuitar });
+                verHist = null; await V.historial($('feCaja'));
+            }
+            else if (b.dataset.tanda) {
+                const dentro = E.equipos.length, total = E.cupo.cupos_totales, n = Math.max(1, Math.floor(+$('feTanda').value || 5));
+                const abiertos = b.dataset.tanda === 'abrir' ? Math.min(total, dentro + n) : b.dataset.tanda === 'cerrar' ? dentro : null;
+                await guardar({ ...E.datos, abiertos }, abiertos === null ? 'Abiertos todos los cupos.' : abiertos > dentro ? `Abiertos ${abiertos - dentro} cupos.` : 'Link público cerrado por ahora.');
             }
             else if (b.dataset.marca) { localStorage.setItem('feMarca', b.dataset.marca); await V.edits($('feCaja')); }
             else if (b.dataset.vetoQuitar) await pintarVetos({ p_quitar: b.dataset.vetoQuitar });
@@ -668,7 +749,10 @@
                 await rpc('formato_especial_guardar', { p_token: P.sesion()?.token, p_cupo: hecho.id, p_datos: { formato: F.k,
                     horarios: Object.fromEntries(F.cruces.map(k => [k, hora(k)])), repechaje: hora('repechaje'), final: { ...hora('final'), meta: null, sesion: null, campeon: null } } });
             }
-            creando = false; await cargar(hecho.id); aviso('Bloque creado.'); await pintar();
+            const tanda = $('feNuevoTanda').value.trim();
+            creando = false; await cargar(hecho.id);
+            if (tanda !== '') await guardar({ ...E.datos, abiertos: Math.max(0, +tanda || 0) }, 'Bloque creado.');
+            aviso('Bloque creado.'); await pintar();
             if ((staff + vips).trim()) await anotar(staff, vips);
         } catch (e) { aviso(e.message); }
     });
@@ -686,6 +770,7 @@
         }
         const t = ev.target;
         try {
+            if (t.dataset.fotoMvp && t.files[0]) { await guardarFotoMvp(t.dataset.fotoMvp, t.files[0]); await pintar(); return; }
             if (t.id === 'feCupo') { await cargar(+t.value); await pintar(); }
             else if (t.id === 'feClasifican') { const n = Math.max(0, Math.floor(Number(t.value) || 0)); await guardar({ ...E.datos, clasifican: n || null }, n ? `Pasan ${n}.` : 'Sin clasificados.'); }
             else if (t.dataset.alias && t.value) await guardar({ ...E.datos, alias: { ...(E.datos.alias || {}), [t.dataset.alias]: +t.value } }, 'Nombre vinculado.');

@@ -174,3 +174,5 @@ body .fe-grupo li button.fe-mover.on { outline: 2px solid var(--oro); outline-of
 .fe-repe { border-color: #f59e0b; }
 .fe-duelos { flex-wrap: wrap; }
 @media (min-width: 821px) { .fe-grupos:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.fe-edit-mvp { display: grid; gap: 8px; align-content: start; }
+.c-tema .fe-edits .fe-edit-mvp button.fe-btn { display: inline-flex; padding: 0 18px; }

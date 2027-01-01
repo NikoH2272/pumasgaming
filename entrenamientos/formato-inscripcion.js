@@ -50,8 +50,10 @@
             setTimeout(() => pintarEstado().catch(console.error), Math.min(abre - Date.now() + 1000, 60000));
             return;
         }
-        const abierto = cupo && cupo.estado === 'ABIERTO' && n < cupo.cupos_totales;
-        $('fiEstado').textContent = !cupo ? 'Pronto abrimos las inscripciones.' : abierto ? `Quedan ${cupo.cupos_totales - n} de ${cupo.cupos_totales} cupos · el horario de tu grupo sale después del sorteo` : 'Cupos agotados.';
+        const tope = Math.min(cupo?.cupos_totales || 0, data.datos?.abiertos ?? cupo?.cupos_totales ?? 0);   // por tandas
+        const abierto = cupo && cupo.estado === 'ABIERTO' && n < tope;
+        if (cupo && !abierto && n < cupo.cupos_totales && !inscrito) setTimeout(() => pintarEstado().catch(console.error), 30000);   // se abre sola
+        $('fiEstado').textContent = !cupo ? 'Pronto abrimos las inscripciones.' : abierto ? `Quedan ${tope - n} ${tope < cupo.cupos_totales ? 'cupos en esta tanda' : `de ${cupo.cupos_totales} cupos`} · el horario de tu grupo sale después del sorteo` : n < cupo.cupos_totales ? 'Esta tanda ya se llenó. En un rato abrimos más cupos.' : 'Cupos agotados.';
         if (!inscrito) $('fiForm').hidden = !abierto;
     }
 

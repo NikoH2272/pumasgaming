@@ -12,7 +12,7 @@
         const todos = new Map();
         bloques.forEach(b => b.jugadores.forEach(j => {
             const k = T.norm(j.jugador) + '|' + T.norm(j.equipo), r = todos.get(k) || { jugador: j.jugador, equipo: j.equipo, kills: 0, dano: 0, salas: 0 };
-            r.kills += j.kills; r.dano += j.dano; r.salas += j.salas; todos.set(k, r);
+            r.kills += j.kills; r.dano += j.dano; r.salas += j.salas; r.foto = r.foto || j.foto; todos.set(k, r);
         }));
         const top = [...todos.values()].sort((a, b) => b.kills - a.kills || b.dano - a.dano);
         const completo = bloques.every(b => b.filas.length);
@@ -137,6 +137,7 @@
             ...(x.top || []).map(e => e.nombre), ...(x.filas || []).map(e => e.nombre)].filter(Boolean);
         await Promise.all(usa.map(async n => imgs.set(n, await S.cargarImagen(logos.get(n)))));
         const sello = await S.cargarImagen(P.SELLO);
+        const foto = x.tipo === 'mvp' && (x.j?.propia || x.j?.foto) ? await S.cargarImagen(x.j.propia || x.j.foto) : null;
 
         /* ——— herramientas ——— */
         const limpio = s => String(s ?? '').replace(/[\u3164\uFFA0\u2800]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -456,7 +457,17 @@
                 const j = x.j;
                 cabecera('MVP', limpio(x.nombre.replace(/^MVP /i, '')).toUpperCase());
                 rayos(W / 2, 520, 430, .18); luzRadial(W / 2, 520, 300, RGB2, .5);
-                hexagono(W / 2, 530, 222, ORO, 8); logo(j.equipo, W / 2, 530, 300, 30);
+                if (foto?.limpia && j.propia) {                                   // foto subida: llena un marco
+                    const w = 470, h = 440, px = (W - w) / 2, py = 306, i = foto.img, k = Math.max(w / i.width, h / i.height);
+                    conSombra(() => caja(px, py, w, h, NEGRO, 24), 40);
+                    c.save(); c.beginPath(); c.roundRect(px, py, w, h, 24); c.clip();
+                    c.drawImage(i, px + (w - i.width * k) / 2, py + (h - i.height * k) / 2, i.width * k, i.height * k); c.restore();
+                    borde(px, py, w, h, ORO, 6, 24); logo(j.equipo, px + w, py + h - 60, 150, 30);
+                } else if (foto?.limpia) {                                        // personaje de su habilidad activa
+                    const h = 452, w = h * foto.img.width / foto.img.height;
+                    conSombra(() => c.drawImage(foto.img, (W - w) / 2, 300, w, h), 40);
+                    logo(j.equipo, W / 2 + 290, 640, 170, 30);
+                } else { hexagono(W / 2, 530, 222, ORO, 8); logo(j.equipo, W / 2, 530, 300, 30); }
                 pastilla('EL MÁS LETAL', W / 2, 778, 30);
                 panel(M, 826, ANCHO, 176, { color: `rgba(${RGB},.5)` });
                 conSombra(() => t(j.jugador, W / 2, 896, 104, BLANCO, { max: ANCHO - 60, it: true }));
