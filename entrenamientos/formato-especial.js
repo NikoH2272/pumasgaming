@@ -541,7 +541,9 @@
         const lista = E.equipos.filter(e => datos[e.id]?.codigo).map(e => ({ nombre: e.nombre, tipo: datos[e.id].vip ? 'VIP' : 'Staff', listo: !!e.letras, link: LINK + '?vip=' + datos[e.id].codigo }));
         const abre = E.cupo.publicar_en ? new Date(E.cupo.publicar_en) : null, p2 = n => String(n).padStart(2, '0');
         const valor = abre ? `${abre.getFullYear()}-${p2(abre.getMonth() + 1)}-${p2(abre.getDate())}T${p2(abre.getHours())}:${p2(abre.getMinutes())}` : '';
+        const grupo = await rpc('formato_especial_link', { p_token: P.sesion()?.token, p_cupo: E.cupo.id }).catch(() => ({}));
         caja.innerHTML = `<details${vipAbierto ? ' open' : ''}><summary><i class="fa-solid fa-crown"></i> Inscripciones, staff y VIP</summary><form id="feAbre"><label>Las inscripciones abren a las (vacío = ya)<input id="feAbreHora" type="datetime-local" value="${valor}"></label><button class="fe-btn" type="submit">Guardar hora</button></form>
+            <form id="feLinkGrupo"><label>Link del grupo de WhatsApp (el que reciben al inscribirse)<input id="feLinkUrl" type="url" required value="${esc(grupo.link || '')}" placeholder="https://chat.whatsapp.com/..."></label><button class="fe-btn" type="submit">Cambiar link</button></form>
             <div class="fe-acciones"><span>${E.datos.abiertos == null ? `Link público: abiertos los ${E.cupo.cupos_totales} cupos` : `Link público: quedan ${Math.max(0, E.datos.abiertos - E.equipos.length)} de esta tanda`} · ${E.equipos.length} / ${E.cupo.cupos_totales} inscritos</span>
             <label>Abrir <input id="feTanda" type="number" min="1" max="${E.cupo.cupos_totales}" value="5"></label>
             <button type="button" class="fe-btn oro" data-tanda="abrir">Abrir tanda</button><button type="button" class="fe-btn" data-tanda="cerrar">Cerrar por ahora</button><button type="button" class="fe-btn" data-tanda="todos">Abrir todos</button></div>
@@ -802,6 +804,14 @@
         } catch (e) { aviso(e.message || 'No se pudo.'); }
     });
     document.addEventListener('submit', async ev => {
+        if (ev.target.id === 'feLinkGrupo') {
+            ev.preventDefault();
+            try {
+                await rpc('formato_especial_link', { p_token: P.sesion()?.token, p_cupo: E.cupo.id, p_link: $('feLinkUrl').value.trim() });
+                aviso('Link del grupo actualizado.');
+            } catch (e) { aviso(e.message); }
+            return;
+        }
         if (ev.target.id === 'feAbre') {
             ev.preventDefault();
             try {
