@@ -1,3 +1,4 @@
+/*! © PROYECTN. Código propietario, no se permite copiarlo ni reproducirlo. */
 ﻿/* =====================================================================
    PUMAS GAMING · Kit compartido de portales
    - Sesión de admin (login por usuario, sin @)
@@ -944,7 +945,7 @@ html.pg-verificando body{visibility:hidden}
 
     // Créditos del creador en el pie de página (todas las páginas; las que no tienen pie, menos el login, reciben uno)
     // Página hecha por PROYECTN (logo en imagenes/proyectn.png, blanco sobre transparente)
-    const CREADOR = { marca: 'PROYECTN', logo: KIT + '../imagenes/proyectn.png', usuario: '@coach_nikoh', url: 'https://www.instagram.com/coach_nikoh/' };
+    const CREADOR = { marca: 'PROYECTN', logo: KIT + '../imagenes/proyectn.png', usuario: '@coach.nikoh', url: 'https://www.instagram.com/coach.nikoh/' };
     function montarCreditos() {
         if (document.querySelector('.pg-creditos')) return;
         let pie = document.querySelector('footer');
