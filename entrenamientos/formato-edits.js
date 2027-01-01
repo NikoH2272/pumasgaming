@@ -89,8 +89,7 @@
         return [podioFinal, topLetales, ...destacadas, diaFinal, { nombre: 'Clasificados', tipo: 'clasificados', listo: clasificados.length > 0, filas: clasificados, total: general.length, fin }, ...perfiles, ...antes, ...deFinal,
             { nombre: 'Campeón', tipo: 'campeon', listo: completo && general.length > 0, e: general[0] },
             { nombre: 'Podio', tipo: 'podio', listo: general.length > 2, top: general.slice(0, 3) },
-            ...(general.length > 14 ? [{ nombre: `Tabla general 1 a 14`, tipo: 'tabla', listo: true, filas: general.slice(0, 14) }, { nombre: `Tabla general 15 a ${general.length}`, tipo: 'tabla', listo: true, filas: general.slice(14), desde: 14 }]
-                : [{ nombre: 'Tabla general', tipo: 'tabla', listo: general.length > 0, filas: general }]),
+            { nombre: 'Tabla general', tipo: 'tablah', listo: general.length > 0, filas: general },   // horizontal: caben los 28
             ...T.GRUPOS.map(resultadoDeGrupo),
             mvp('MVP general', top[0]),
             ...bloques.map(b => mvp('MVP ' + b.nombre, b.jugadores[0])),
@@ -191,13 +190,14 @@
             t(limpio(n).replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase(), cx, cy, lado * .4, ORO, { max: lado * .8 });
         };
         const fondo = () => {
-            c.fillStyle = NEGRO; c.fillRect(0, 0, W, lienzo.height);
-            const l = c.createRadialGradient(W / 2, 420, 40, W / 2, 420, 900); l.addColorStop(0, P.LUZ); l.addColorStop(1, NEGRO); c.fillStyle = l; c.fillRect(0, 0, W, lienzo.height);
-            if (sello) dibujar(sello, W / 2, 760, 940, 940, .035);
+            const AW = lienzo.width;                                     // la tabla general es horizontal
+            c.fillStyle = NEGRO; c.fillRect(0, 0, AW, lienzo.height);
+            const l = c.createRadialGradient(AW / 2, 420, 40, AW / 2, 420, 900); l.addColorStop(0, P.LUZ); l.addColorStop(1, NEGRO); c.fillStyle = l; c.fillRect(0, 0, AW, lienzo.height);
+            if (sello) dibujar(sello, AW / 2, lienzo.height * .56, 940, 940, .035);
             const zarpas = () => [[0, 300], [56, 352], [112, 396]].forEach(([dx, y]) => poli([[-40 + dx, y], [190 + dx, y - 620], [-6 + dx, y - 20]], ACENTO));
-            c.save(); c.globalAlpha = .9; zarpas(); c.translate(W, lienzo.height); c.rotate(Math.PI); zarpas(); c.restore();
+            c.save(); c.globalAlpha = .9; zarpas(); c.translate(AW, lienzo.height); c.rotate(Math.PI); zarpas(); c.restore();
             let s = 31; const az = () => (s = (s * 16807) % 2147483647) / 2147483647;
-            for (let i = 0; i < 110; i++) { c.save(); c.globalAlpha = .12 + az() * .3; c.fillStyle = i % 3 ? ORO : ACENTO; c.translate(az() * W, az() * lienzo.height); c.rotate(az() * 6); c.fillRect(-2, -6 - az() * 5, 4, 14); c.restore(); }
+            for (let i = 0; i < 110; i++) { c.save(); c.globalAlpha = .12 + az() * .3; c.fillStyle = i % 3 ? ORO : ACENTO; c.translate(az() * AW, az() * lienzo.height); c.rotate(az() * 6); c.fillRect(-2, -6 - az() * 5, 4, 14); c.restore(); }
         };
         const cabecera = (titulo, sub) => {
             fondo();
@@ -367,6 +367,38 @@
                 });
                 if (conMvp) tiraMvp(x.mvp, 1140, 'GENERAL');
                 pie();
+            },
+            tablah() {                                    // 1920×1080: dos columnas, hasta 28 equipos
+                const AW = lienzo.width, M2 = 60, cw = (AW - M2 * 2 - 40) / 2, mitad = Math.ceil(x.filas.length / 2);
+                fondo();
+                if (sello) dibujar(sello, 150, 100, 150, 140);
+                t(x.titulo.toUpperCase(), AW / 2, 40, 28, GRIS, { max: 900, esp: 6 });
+                titular('TABLA GENERAL', AW / 2, 112, 108, 'oro', { max: 900 });
+                t(x.corte ? `CLASIFICAN LOS PRIMEROS ${x.corte}` : 'ASÍ VA LA TABLA', AW / 2, 178, 26, BLANCO, { max: 900, esp: 7 });
+                if (x.mvp) {
+                    t('MVP GENERAL', AW - M2, 60, 24, ORO, { lado: 'right', esp: 5 });
+                    t(x.mvp.jugador, AW - M2, 104, 52, BLANCO, { lado: 'right', max: 420, it: true });
+                    t(`${limpio(x.mvp.equipo).toUpperCase()} · ${x.mvp.kills} KILLS`, AW - M2, 148, 24, GRIS, { lado: 'right', max: 420, esp: 2 });
+                }
+                const y0 = 214, paso = Math.min(74, Math.floor((1000 - y0 - 46) / Math.max(mitad, 1))), h = paso - 5;
+                [x.filas.slice(0, mitad), x.filas.slice(mitad)].forEach((col, n) => {
+                    const px = M2 + n * (cw + 40), xB = px + cw - 270, xK = px + cw - 170, xP = px + cw - 60;
+                    if (!col.length) return;
+                    caja(px, y0, cw, 40, ACENTO, 6);
+                    [['#', px + 40], ['EQUIPO', px + 152, 'left'], ['BOOYAH', xB], ['KILLS', xK], ['PUNTOS', xP]].forEach(([s, cx, lado]) => t(s, cx, y0 + 21, 21, SOBRE, { max: 100, lado: lado || 'center', esp: 1 }));
+                    col.forEach((f, i) => {
+                        const y = y0 + 46 + i * paso, m = y + h / 2 + 1, pasa = !!f.pasa;
+                        caja(px, y, cw, h, FILA, 6); caja(px, y, 78, h, pasa ? '#2d2a2b' : '#1d1a1b', 6); caja(px, y, 6, h, pasa ? ORO : '#5a5254', 3);
+                        t(n * mitad + i + 1, px + 42, m, Math.min(38, h * .78), pasa ? BLANCO : GRIS, { max: 56, it: true });
+                        logo(f.nombre, px + 112, y + h / 2, h - 6);
+                        t(limpio(f.nombre).toUpperCase(), px + 152, m, Math.min(34, h * .72), BLANCO, { max: xB - px - 220, lado: 'left' });
+                        t(f.booyahs, xB, m, Math.min(32, h * .68), f.booyahs ? BLANCO : '#77716f'); t(f.kills, xK, m, Math.min(32, h * .68));
+                        t(f.puntos, xP, m, Math.min(42, h * .85), ORO, { max: 100, it: true });
+                    });
+                });
+                c.fillStyle = LINEA; c.fillRect(M2, 1012, AW - M2 * 2, 2);
+                t(P.NOMBRE, M2, 1046, 34, BLANCO, { lado: 'left', esp: 4 }); t('@pumas_e7_gaming', AW - M2, 1046, 28, GRIS, { lado: 'right' });
+                t('IMPULSADO POR PROYECTN', AW / 2, 1046, 20, GRIS, { esp: 5 });
             },
             tablaFinal() {
                 cabecera('TABLA DE LA FINAL');
