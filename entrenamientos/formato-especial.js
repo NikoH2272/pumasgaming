@@ -264,7 +264,9 @@
                 <p class="fe-nota">${hecho ? 'Grupos sorteados.' : 'Todavía no hay sorteo: mientras tanto los grupos van por orden de inscripción.'}</p>
                 ${admin ? '<p class="fe-nota"><i class="fa-solid fa-right-left"></i> Para cambiar de grupo: toca un equipo y luego el equipo o puesto libre con el que se cambia.</p>' : ''}
                 <div class="fe-sorteo"><canvas id="feLienzo" aria-label="Animación del sorteo de grupos"></canvas>
-                <div class="fe-grupos">${T.GRUPOS.map(k => `<div class="fe-grupo"><h3>Grupo ${k}</h3><ol>${g[k].map((e, i) => `<li>${admin ? `<button type="button" class="fe-mover" data-mover="${k}:${i}" aria-pressed="false">${nombre(e)}</button>` : nombre(e)}</li>`).join('')}</ol></div>`).join('')}</div></div>`;
+                <div class="fe-grupos">${T.GRUPOS.map(k => `<div class="fe-grupo"><h3>Grupo ${k}</h3><ol>${g[k].map((e, i) => `<li>${admin ? `<button type="button" class="fe-mover" data-mover="${k}:${i}" aria-pressed="false">${nombre(e)}</button>` : nombre(e)}</li>`).join('')}</ol>
+                    ${admin ? `<div class="fe-acciones"><button type="button" class="fe-btn" data-copiar="${esc(textoDescripcion(k))}"><i class="fa-solid fa-copy"></i> Descripción</button>
+                    <button type="button" class="fe-btn oro" data-copiar="${esc(textoLista(k))}"><i class="fa-solid fa-list-ol"></i> Lista</button></div>` : ''}</div>`).join('')}</div></div>`;
             video?.parar();
             video = await window.FormatoVideo.montar($('feLienzo'), {
                 titulo: E.cupo.titulo, grupos: g, orden: E.datos.sorteo?.orden,
@@ -351,7 +353,10 @@
         async edits(caja) {
             const bl = await bloques();
             const lista = window.FormatoEdits.lista(E, bl, grupos(), await finalConJugadores());
-            caja.innerHTML = `<p class="fe-nota">Imágenes 1080×1350 con el estilo del sorteo. Toca una para descargarla.</p>
+            const marca = localStorage.getItem('feMarca') === 'pumas' ? 'pumas' : 'crazy';
+            lista.forEach(x => { x.marca = marca; });
+            caja.innerHTML = `<div class="fe-acciones">${[['crazy', 'Crazy Pumas'], ['pumas', 'Pumas Gaming']].map(([k, n]) => `<button type="button" class="fe-btn${marca === k ? ' oro' : ''}" data-marca="${k}" aria-pressed="${marca === k}">${n}</button>`).join('')}</div>
+                <p class="fe-nota">Elige el modelo y toca una imagen para descargarla.</p>
                 <div class="fe-edits">${lista.map((x, i) => `<button type="button" data-edit="${i}" ${x.listo ? '' : 'disabled'}><canvas width="1080" height="${x.tipo === 'perfil' ? 1080 : 1350}"></canvas><span>${esc(x.nombre)}${x.listo ? '' : x.tipo === 'matchday' || x.tipo === 'grupo' ? ' · sin equipos' : ' · sin resultados'}</span></button>`).join('')}</div>`;
             const logos = new Map(Object.entries(E.logos).map(([n, u]) => [n, L.legible(u)]));
             const lienzos = caja.querySelectorAll('.fe-edits canvas');
@@ -364,6 +369,7 @@
             caja.innerHTML = `<p class="fe-nota">${equipos().length} inscritos · ${faltan} sin logo. El cuadriculado deja ver si el logo trae fondo.</p>
                 <div class="fe-acciones"><button type="button" class="fe-btn" data-copiar="${LINK}"><i class="fa-solid fa-link"></i> Copiar link de inscripción</button>
                 <button type="button" class="fe-btn" data-exportar><i class="fa-solid fa-file-export"></i> Datos para Producción (CSV)</button></div>
+                <div id="feVetos"></div>
                 <div class="fe-logos">${equipos().map(e => `<article class="${logoUrl(e.nombre) ? '' : 'sin'}"><div class="fe-muestra">${logo(e.nombre, true)}</div>
                     <h3>${esc(e.nombre)}</h3><small data-fondo="${e.id}">${logoUrl(e.nombre) ? 'Revisando fondo…' : 'Falta el logo'}</small>
                     <ul><li>Letras <b>${e.letras === '*' ? 'Todas' : esc(e.letras || '—')}</b></li><li>${esc(e.pais || 'Sin país')}</li>
@@ -374,12 +380,31 @@
                     <button type="button" class="fe-btn" data-otro="${e.id}" ${logoUrl(e.nombre) ? '' : 'disabled'}>Pedir otro logo</button>
                     <button type="button" class="fe-btn" data-cambiar="${e.id}"><i class="fa-solid fa-right-left"></i> Reemplazar</button>
                     <button type="button" class="fe-btn rojo" data-liberar="${e.id}">Cancelar cupo</button></article>`).join('') || vacio('Aún no hay inscritos.')}</div>`;
+            if (admin) pintarVetos().catch(() => { });           // sin el SQL 300 la sección no sale
             equipos().filter(e => logoUrl(e.nombre)).forEach(async e => {
                 const con = await L.tieneFondo(logoUrl(e.nombre)), n = caja.querySelector(`[data-fondo="${e.id}"]`);
                 if (n) { n.textContent = con === null ? 'No se pudo revisar el fondo' : con ? 'Tiene fondo' : 'Sin fondo'; n.className = con ? 'mal' : 'bien'; }
             });
         }
     };
+
+    /* Bloqueados por bajo rendimiento: no entran por el link público (VIP e invitados sí, porque los anota el staff) */
+    async function pintarVetos(cambio) {
+        const lista = await rpc('formato_especial_vetos', { p_token: P.sesion()?.token, ...cambio }), caja = $('feVetos');
+        if (!caja) return;
+        caja.innerHTML = `<details class="fe-vetos"${cambio ? ' open' : ''}><summary>Bloqueados por bajo rendimiento (${lista.length})</summary>
+            <p class="fe-nota">No pueden inscribirse con el link público. Si invitas a uno, anótalo como VIP o invitado.</p>
+            <ul>${lista.map(v => `<li><b>${esc(v.nombre)}</b> <button type="button" class="fe-btn" data-veto-quitar="${esc(v.clave)}">Quitar</button></li>`).join('')}</ul>
+            <div class="fe-acciones"><button type="button" class="fe-btn oro" data-veto-tabla><i class="fa-solid fa-ban"></i> Bloquear los que no clasificaron</button></div></details>`;
+    }
+    async function noClasificados() {
+        const pasan = await cruceFinal();
+        if (!pasan) return aviso('Primero tienen que estar todos los resultados y cuántos clasifican.');
+        const dentro = new Set(pasan.lados[0].equipos.map(e => String(e.id))), fuera = equipos().filter(e => !dentro.has(String(e.id))).map(e => e.nombre);
+        if (!fuera.length || !confirm(`Bloquear en el próximo registro a:\n\n${fuera.join('\n')}`)) return;
+        await pintarVetos({ p_agregar: fuera });
+        aviso(`${fuera.length} equipos bloqueados.`);
+    }
 
     /* Texto listo para pegar en WhatsApp: horario, grupos y la letra que usa cada equipo en esa partida */
     function cruces() {
@@ -393,6 +418,26 @@
         return `*MATCH DAY ${c.nombre}*\n${cuando}\n\n` + c.lados.map(l => `*GRUPO ${l.g}*\n` + (l.equipos.map((e, i) => `${i + 1}. ${e.nombre} → ${c.letra[e.id] ? 'Letra *' + c.letra[e.id] + '*' : 'letra por confirmar'}`).join('\n') || 'Sin equipos')).join('\n\n');
     }
     const textoTodo = lista => `*${E.cupo.titulo.toUpperCase()}*\n\n${lista.map(textoCruce).join('\n\n➖➖➖➖➖\n\n')}\n\n⚠️ Cada equipo usa la letra indicada.`;
+
+    /* Por grupo: descripción del chat (horarios) y lista de equipos con la letra de cada partida */
+    function cuandoDe(iso) {
+        if (!iso) return '🕐 Horario por confirmar';
+        const d = new Date(iso);
+        return `📅 ${new Intl.DateTimeFormat('es', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).format(d)}\n🕐 `
+            + ZONAS.map(([l, z]) => `${l} ${new Intl.DateTimeFormat('es', { timeZone: z, hour: '2-digit', minute: '2-digit', hour12: false }).format(d)}`).join(' · ');
+    }
+    function textoDescripcion(k) {
+        const partidas = cruces().filter(c => c.grupos.includes(k)).map(c => `🎮 *MATCH DAY ${c.nombre}*\n${cuandoDe(E.datos.horarios?.[c.k]?.fecha)}`);
+        const fin = E.datos.final?.fecha ? `\n\n🏆 *FINAL · BOOYAH DE ORO*\n${cuandoDe(E.datos.final.fecha)}` : '';
+        return `*${E.cupo.titulo.toUpperCase()}*\n*GRUPO ${k}*\n\n${partidas.join('\n\n')}${fin}\n\n⚠️ Cada equipo usa la letra indicada en la lista.\n⏰ Estar en sala antes de la hora.`;
+    }
+    function textoLista(k) {
+        const partidas = cruces().filter(c => c.grupos.includes(k)).map(c => {
+            const eqs = c.lados.find(l => l.g === k).equipos;
+            return `*MATCH DAY ${c.nombre}*\n${cuandoDe(E.datos.horarios?.[c.k]?.fecha)}\n` + (eqs.map((e, i) => `${i + 1}. ${e.nombre} → ${c.letra[e.id] ? 'Letra *' + c.letra[e.id] + '*' : 'letra por confirmar'}`).join('\n') || 'Sin equipos');
+        });
+        return `*LISTA GRUPO ${k} · ${E.cupo.titulo.toUpperCase()}*\n\n${partidas.join('\n\n➖➖➖➖➖\n\n')}`;
+    }
 
     /* La final: con los tres cruces ya con resultado, juegan los que pasan según la general */
     async function cruceFinal() {
@@ -457,7 +502,9 @@
         if (origen === b.dataset.mover) { origen = null; marcar(false); return aviso(''); }
         const g = puestos(), [ga, ia] = origen.split(':'), [gb, ib] = b.dataset.mover.split(':');
         [g[ga][ia], g[gb][ib]] = [g[gb][ib], g[ga][ia]];
-        await guardar({ ...E.datos, grupos: g }, 'Cambio guardado. Vuelve a descargar el video, los edits y el texto.');
+        const elegidos = { ...E.datos.elegidos };          // si el staff lo mueve, vale su nuevo grupo
+        Object.entries(g).forEach(([k, l]) => l.forEach(id => { if (elegidos[id]) elegidos[id] = k; }));
+        await guardar({ ...E.datos, grupos: g, elegidos }, 'Cambio guardado. Vuelve a descargar el video, los edits y el texto.');
     }
     async function reemplazar(sale) {
         const nombre = (prompt(`«${sale.nombre}» cancela. ¿Qué equipo entra? Toma su mismo grupo y puesto.`) || '').trim().replace(/\s+/g, ' ');
@@ -531,7 +578,7 @@
             else if (b.hasAttribute('data-sortear')) {
                 if (E.equipos.length < E.cupo.cupos_totales && !confirm(`Solo hay ${E.equipos.length} de ${E.cupo.cupos_totales} equipos. ¿Sortear igual?`)) return;
                 if (E.datos.sorteo && !confirm('Ya hay un sorteo guardado. ¿Reemplazarlo?')) return;
-                const s = T.sortear(E.equipos, azar);
+                const s = T.sortear(E.equipos, azar, E.datos.elegidos);
                 await guardar({ ...E.datos, grupos: s.grupos, sorteo: { orden: s.orden, fecha: new Date().toISOString() } }, 'Sorteo guardado.');
                 setTimeout(() => video?.reproducir(), 300);
             }
@@ -568,6 +615,9 @@
                 await rpc('formato_especial_borrar', { p_token: P.sesion()?.token, p_cupo: E.cupo.id });
                 await cargar(); vista = 'sorteo'; aviso('Bloque borrado.'); await pintar();
             }
+            else if (b.dataset.marca) { localStorage.setItem('feMarca', b.dataset.marca); await V.edits($('feCaja')); }
+            else if (b.dataset.vetoQuitar) await pintarVetos({ p_quitar: b.dataset.vetoQuitar });
+            else if (b.hasAttribute('data-veto-tabla')) await noClasificados();
             else if (b.dataset.copiar) { await navigator.clipboard.writeText(b.dataset.copiar); aviso('Copiado.'); }
             else if (b.dataset.tipoTabla) { tipoTabla = b.dataset.tipoTabla; await V.tablas($('feCaja')); }
             else if (b.dataset.quitarAlias) { const alias = { ...E.datos.alias }; delete alias[b.dataset.quitarAlias]; await guardar({ ...E.datos, alias }, 'Enlace quitado.'); }

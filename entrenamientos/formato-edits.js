@@ -89,7 +89,7 @@
         return [podioFinal, topLetales, ...destacadas, diaFinal, { nombre: 'Clasificados', tipo: 'clasificados', listo: clasificados.length > 0, filas: clasificados, total: general.length, fin }, ...perfiles, ...antes, ...deFinal,
             { nombre: 'Campeón', tipo: 'campeon', listo: completo && general.length > 0, e: general[0] },
             { nombre: 'Podio', tipo: 'podio', listo: general.length > 2, top: general.slice(0, 3) },
-            ...(general.length > 18 ? [{ nombre: `Tabla general 1 a 14`, tipo: 'tabla', listo: true, filas: general.slice(0, 14) }, { nombre: `Tabla general 15 a ${general.length}`, tipo: 'tabla', listo: true, filas: general.slice(14), desde: 14 }]
+            ...(general.length > 14 ? [{ nombre: `Tabla general 1 a 14`, tipo: 'tabla', listo: true, filas: general.slice(0, 14) }, { nombre: `Tabla general 15 a ${general.length}`, tipo: 'tabla', listo: true, filas: general.slice(14), desde: 14 }]
                 : [{ nombre: 'Tabla general', tipo: 'tabla', listo: general.length > 0, filas: general }]),
             ...T.GRUPOS.map(resultadoDeGrupo),
             mvp('MVP general', top[0]),
@@ -98,320 +98,439 @@
                 const n = b.escuadra && (b.escuadra.nombre || b.escuadra.equipo);
                 return { nombre: 'Escuadra ' + b.nombre, tipo: 'escuadra', listo: !!n, equipo: n, jugadores: b.jugadores.filter(j => T.norm(j.equipo) === T.norm(n)).slice(0, 4) };
             })
-        ].map(x => ({ ...x, titulo: E.cupo.titulo }));
+        ].map(x => {
+            const extra = {};
+            if (x.tipo === 'campeon' && x.e) extra.jugadores = porKills.filter(j => j.equipo === x.e.nombre).slice(0, 4);
+            if (x.tipo === 'oro' && x.e) extra.jugadores = [...gente.values()].filter(j => j.equipo === x.e.nombre).sort((a, b) => b.kills - a.kills || b.dano - a.dano).slice(0, 4);
+            if (x.nombre === 'Tabla de la final') extra.deFinal = true;
+            if (x.nombre.startsWith('Tabla general')) {
+                extra.filas = x.filas.map((f, i) => ({ ...f, pasa: finalistas ? finalistas.has(String(f.id)) : i + (x.desde || 0) < cupos }));
+                extra.corte = finalistas ? 0 : cupos;
+                extra.mvp = porKills[0];
+            }
+            return { ...x, ...extra, titulo: E.cupo.titulo };
+        });
     }
+
+    /* Un solo diseño para todas las piezas, en dos modelos: Crazy Pumas (rojo y oro) y Pumas Gaming (negro y champaña) */
+    const BLANCO = '#F7F5F2', GRIS = '#A9A6A3', TINTA = '#140d02', LINEA = '#2b2527', FILA = 'rgba(22,19,20,.95)';
+    const MARCAS = {
+        crazy: { NOMBRE: 'CRAZY PUMAS', SELLO: '../imagenes/crazy-pumas.png', ACENTO: '#E1101A', SOBRE: '#F7F5F2', ORO: '#F2BE2E', NEGRO: '#060505', LUZ: '#34080b', LIDER: ['#5a0b10', '#150d0d'], MVP: '#170b0c', RGB: '242,190,46', RGB2: '225,16,26',
+            METAL: ['#FFF3B8', '#F7CB45', '#B97F0E', '#FFE184', '#C58B14'] },
+        pumas: { NOMBRE: 'PUMAS GAMING', SELLO: '../imagenes/LOGO%20PUMAS%20WEB.png', ACENTO: '#D8C395', SOBRE: '#141210', ORO: '#D8C395', NEGRO: '#0A0A0A', LUZ: '#2a2519', LIDER: ['#3d3522', '#14120e'], MVP: '#17150f', RGB: '216,195,149', RGB2: '216,195,149',
+            METAL: ['#FFFBEF', '#E8D6A8', '#9C8552', '#F4E7C4', '#AD955C'] }
+    };
+    const M = 72, ANCHO = W - M * 2;
+    const METAL = {
+        plata: ['#FFFFFF', '#D5DAE0', '#858C96', '#EEF1F4', '#9097A1'],
+        bronce: ['#FFD9B5', '#D88A4E', '#86461D', '#EFAE78', '#9C5626']
+    };
+    const LUCES = { plata: '200,210,225', bronce: '216,138,78' };
 
     async function pintar(lienzo, x, logos) {
         const S = window.FormatoEstilo, c = lienzo.getContext('2d');
-        const letra = (tam, peso) => `italic ${peso || 800} ${tam}px ${S.FUENTE}`;
-        await document.fonts?.load(letra(40)).catch(() => { });
+        const P = MARCAS[x.marca] || MARCAS.crazy, { ACENTO, SOBRE, ORO, NEGRO, RGB, RGB2 } = P;
+        const METALES = { ...METAL, oro: P.METAL }, HALO = { ...LUCES, oro: RGB };
+        await Promise.all([`italic 800 40px ${S.FUENTE}`, `700 40px ${S.FUENTE}`].map(f => document.fonts?.load(f))).catch(() => { });
         const imgs = new Map();
-        const usa = [...(x.equipos || []).map(e => e.nombre), ...(x.lados || []).flatMap(l => l.equipos.map(e => e.nombre)), x.e?.nombre, x.fin?.campeon?.nombre, x.equipo, x.j?.equipo, ...(x.top || []).map(e => e.nombre), ...(x.filas || []).map(e => e.nombre)].filter(Boolean);
+        const usa = [...(x.equipos || []).map(e => e.nombre), ...(x.lados || []).flatMap(l => l.equipos.map(e => e.nombre)), x.e?.nombre, x.equipo, x.j?.equipo, x.mvp?.equipo,
+            ...(x.top || []).map(e => e.nombre), ...(x.filas || []).map(e => e.nombre)].filter(Boolean);
         await Promise.all(usa.map(async n => imgs.set(n, await S.cargarImagen(logos.get(n)))));
-        const logo = (n, cx, cy, w, h) => {
+        const sello = await S.cargarImagen(P.SELLO);
+
+        /* ——— herramientas ——— */
+        const limpio = s => String(s ?? '').replace(/[\u3164\uFFA0\u2800]/g, ' ').replace(/\s+/g, ' ').trim();
+        const num = v => Math.round(v || 0).toLocaleString('es', { useGrouping: 'always' });
+        const t = (s, px, py, tam, color = BLANCO, { max = ANCHO, lado = 'center', it = false, esp = 0 } = {}) => {
+            c.save(); c.textAlign = lado; c.textBaseline = 'middle'; c.fillStyle = color; c.letterSpacing = esp + 'px';
+            const f = n => `${it ? 'italic 800' : '700'} ${n}px ${S.FUENTE}`, v = limpio(s);
+            c.font = f(tam); const m = c.measureText(v).width; if (m > max) c.font = f(Math.floor(tam * max / m));
+            c.fillText(v, px, py); c.restore();
+        };
+        const caja = (px, py, w, h, color, r = 8) => { c.beginPath(); c.roundRect(px, py, w, h, r); c.fillStyle = color; c.fill(); };
+        const borde = (px, py, w, h, color, g = 2, r = 10) => { c.beginPath(); c.roundRect(px, py, w, h, r); c.strokeStyle = color; c.lineWidth = g; c.stroke(); };
+        const poli = (p, color) => { c.fillStyle = color; S.poli(c, p); c.fill(); };
+        const metal = (y0, y1, m = 'oro') => { const l = c.createLinearGradient(0, y0, 0, y1); METALES[m].forEach((k, i) => l.addColorStop([0, .3, .58, .76, 1][i], k)); return l; };
+        const conSombra = (f, blur = 18, color = 'rgba(0,0,0,.75)', dy = 6) => { c.save(); c.shadowColor = color; c.shadowBlur = blur; c.shadowOffsetY = dy; f(); c.restore(); };
+        const titular = (s, px, py, tam, m = 'oro', o = {}) => conSombra(() => t(s, px, py, tam, metal(py - tam * .38, py + tam * .38, m), { it: true, ...o }));
+        const panel = (px, py, w, h, { color = LINEA, franja, r = 14 } = {}) => {
+            const l = c.createLinearGradient(0, py, 0, py + h); l.addColorStop(0, 'rgba(32,25,27,.96)'); l.addColorStop(1, 'rgba(13,11,12,.96)');
+            conSombra(() => caja(px, py, w, h, l, r), 26, 'rgba(0,0,0,.6)', 10);
+            if (franja) { c.save(); c.beginPath(); c.roundRect(px, py, w, h, r); c.clip(); c.fillStyle = franja; c.fillRect(px, py, w, 6); c.restore(); }
+            borde(px, py, w, h, color, 1.5, r);
+        };
+        const luzRadial = (cx, cy, r, color = HALO.oro, a = .3) => {
+            const l = c.createRadialGradient(cx, cy, 0, cx, cy, r); l.addColorStop(0, `rgba(${color},${a})`); l.addColorStop(1, `rgba(${color},0)`);
+            c.fillStyle = l; c.fillRect(cx - r, cy - r, r * 2, r * 2);
+        };
+        const rayos = (cx, cy, r, a = .16) => {
+            c.save(); c.translate(cx, cy);
+            const l = c.createRadialGradient(0, 0, r * .2, 0, 0, r); l.addColorStop(0, `rgba(${RGB},${a})`); l.addColorStop(1, `rgba(${RGB},0)`); c.fillStyle = l;
+            for (let i = 0; i < 28; i++) { c.rotate(Math.PI / 14); c.beginPath(); c.moveTo(0, 0); c.lineTo(r, -r * .045); c.lineTo(r, r * .045); c.fill(); }
+            c.restore();
+        };
+        const pastilla = (s, cx, cy, tam = 32) => {
+            c.save(); c.font = `700 ${tam}px ${S.FUENTE}`; c.letterSpacing = '7px'; const w = Math.min(ANCHO, c.measureText(s).width + 72); c.restore();
+            const h = tam + 22, px = cx - w / 2;
+            conSombra(() => poli([[px + 16, cy - h / 2], [px + w, cy - h / 2], [px + w - 16, cy + h / 2], [px, cy + h / 2]], metal(cy - h / 2, cy + h / 2)), 30, `rgba(${RGB},.45)`, 0);
+            t(s, cx + 3, cy + 1, tam, '#1c1203', { max: w - 40, esp: 7 });
+        };
+        const dibujar = (i, cx, cy, w, h, alfa = 1) => {
+            const k = Math.min(w / i.img.width, h / i.img.height);
+            c.save(); c.globalAlpha = alfa; c.drawImage(i.img, cx - i.img.width * k / 2, cy - i.img.height * k / 2, i.img.width * k, i.img.height * k); c.restore();
+        };
+        const hexagono = (cx, cy, r, color = ORO, g = 5) => {
+            c.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i - Math.PI / 2; c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } c.closePath();
+            c.fillStyle = '#0b0a0a'; c.fill(); c.strokeStyle = color; c.lineWidth = g; c.stroke();
+        };
+        const logo = (n, cx, cy, lado, brillo = 0) => {
             const i = imgs.get(n);
-            if (i && i.limpia) { const k = Math.min(w / i.img.width, h / i.img.height); c.drawImage(i.img, cx - i.img.width * k / 2, cy - i.img.height * k / 2, i.img.width * k, i.img.height * k); return; }
-            c.save(); c.strokeStyle = S.ORO; c.lineWidth = 3;
-            const r = Math.min(w, h) / 2;
-            S.poli(c, [[cx - r, cy - r], [cx + r, cy - r], [cx + r, cy + r * .4], [cx, cy + r], [cx - r, cy + r * .4]]); c.stroke();
-            c.fillStyle = S.ORO; c.font = letra(r); c.textAlign = 'center'; c.textBaseline = 'middle';
-            c.fillText(String(n).replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase(), cx, cy); c.restore();
+            if (i && i.limpia) { c.save(); if (brillo) { c.shadowColor = 'rgba(0,0,0,.8)'; c.shadowBlur = brillo; } dibujar(i, cx, cy, lado, lado); c.restore(); return; }
+            hexagono(cx, cy, lado / 2, ORO, Math.max(2, lado / 40));
+            t(limpio(n).replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase(), cx, cy, lado * .4, ORO, { max: lado * .8 });
         };
-        const texto = (t, px, py, tam, color, ancho, lado) => {
-            c.textAlign = lado || 'center'; c.textBaseline = 'middle'; c.fillStyle = color || '#F2F2F2';
-            const s = S.ajustar(c, String(t).replace(/\s+/g, ' '), ancho || W - 80, tam, Math.min(24, tam)); c.fillText(s, px, py);
+        const fondo = () => {
+            c.fillStyle = NEGRO; c.fillRect(0, 0, W, lienzo.height);
+            const l = c.createRadialGradient(W / 2, 420, 40, W / 2, 420, 900); l.addColorStop(0, P.LUZ); l.addColorStop(1, NEGRO); c.fillStyle = l; c.fillRect(0, 0, W, lienzo.height);
+            if (sello) dibujar(sello, W / 2, 760, 940, 940, .035);
+            const zarpas = () => [[0, 300], [56, 352], [112, 396]].forEach(([dx, y]) => poli([[-40 + dx, y], [190 + dx, y - 620], [-6 + dx, y - 20]], ACENTO));
+            c.save(); c.globalAlpha = .9; zarpas(); c.translate(W, lienzo.height); c.rotate(Math.PI); zarpas(); c.restore();
+            let s = 31; const az = () => (s = (s * 16807) % 2147483647) / 2147483647;
+            for (let i = 0; i < 110; i++) { c.save(); c.globalAlpha = .12 + az() * .3; c.fillStyle = i % 3 ? ORO : ACENTO; c.translate(az() * W, az() * lienzo.height); c.rotate(az() * 6); c.fillRect(-2, -6 - az() * 5, 4, 14); c.restore(); }
         };
-        const placa = (px, py, w, h, color) => { c.fillStyle = color; S.poli(c, [[px + h * .3, py], [px + w, py], [px + w - h * .3, py + h], [px, py + h]]); c.fill(); };
-        const num = v => Math.round(v || 0).toLocaleString('es');
-
-        if (x.tipo === 'clasificados') return cartel();
-        if (x.tipo === 'mdfinal') return diaDeFinal();
-        if (x.tipo === 'resgrupo') return resultadoGrupo();
-        S.fondo(c, 2400);
-        if (x.tipo === 'perfil') {                                    // WhatsApp la recorta en círculo: todo va al centro
-            c.strokeStyle = S.ORO; c.lineWidth = 18; c.beginPath(); c.arc(W / 2, W / 2, 506, 0, Math.PI * 2); c.stroke();
-            c.lineWidth = 3; c.beginPath(); c.arc(W / 2, W / 2, 478, 0, Math.PI * 2); c.stroke();
-            const sello = await S.cargarImagen('../imagenes/crazy-pumas.png');
-            if (sello) { const k = Math.min(230 / sello.img.width, 190 / sello.img.height); c.drawImage(sello.img, W / 2 - sello.img.width * k / 2, 185 - sello.img.height * k / 2, sello.img.width * k, sello.img.height * k); }
-            texto('GRUPO', W / 2, 340, 110, '#FFFFFF', 560);
-            c.save(); c.shadowColor = S.ORO; c.shadowBlur = 60; texto(x.grupo, W / 2, 605, 500, S.ORO, 640); c.restore();
-            placa(200, 815, W - 400, 80, S.ORO); texto('FORMATO ESPECIAL', W / 2, 857, 52, '#07100b', W - 470);
-            texto('CRAZY PUMAS', W / 2, 938, 40, S.ORO, 420); texto('@pumas_e7_gaming', W / 2, 978, 28, '#F2F2F2', 360); texto('IMPULSADO POR PROYECTN', W / 2, 1010, 20, '#c9c4b8', 300);
-            return;
-        }
-        texto(x.titulo.toUpperCase(), W / 2, 66, 46, S.ORO, W - 260);
-        texto(x.nombre.toUpperCase(), W / 2, 168, 130, '#F2F2F2', W - 100);
-
-        const horasDe = iso => [['COL', 'America/Bogota'], ['MEX', 'America/Mexico_City'], ['ARG', 'America/Argentina/Buenos_Aires']]
-            .map(([p, z]) => p + ' ' + new Intl.DateTimeFormat('es', { timeZone: z, hour: 'numeric', minute: '2-digit' }).format(new Date(iso))).join('   ·   ').toUpperCase();
-        const fila = (e, px, y, w, h, tam) => {
-            c.fillStyle = 'rgba(255,255,255,.07)'; c.fillRect(px, y, w, h); c.fillStyle = S.ORO; c.fillRect(px, y, 8, h);
-            logo(e.nombre, px + 20 + h * .65, y + h / 2, h * 1.15, h - 12);
-            texto(e.nombre.toUpperCase(), px + 34 + h * 1.3, y + h / 2, tam, '#F2F2F2', w - h * 1.3 - 46, 'left');
+        const cabecera = (titulo, sub) => {
+            fondo();
+            if (sello) dibujar(sello, W / 2, 66, 100, 90);
+            t(x.titulo.toUpperCase(), W / 2, 128, 27, GRIS, { max: 720, esp: 6 });
+            titular(titulo, W / 2, 206, 118);
+            if (sub) t(sub, W / 2, 278, 28, BLANCO, { esp: 7 });
+            else poli([[W / 2 - 190, 268], [W / 2 + 196, 268], [W / 2 + 190, 276], [W / 2 - 196, 276]], ACENTO);
         };
-
-        if (x.tipo === 'matchday') {
-            const d = x.fecha && new Date(x.fecha);
-            placa(60, 248, W - 120, 92, S.ORO);
-            texto(d ? new Intl.DateTimeFormat('es', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).format(d).toUpperCase() : 'FECHA POR CONFIRMAR', W / 2, 296, 58, '#141414', W - 200);
-            if (d) texto(horasDe(x.fecha), W / 2, 376, 44);
-            x.lados.forEach((l, i) => {
-                const px = 30 + i * 520;
-                texto('GRUPO ' + l.g, px + 250, 448, 66, S.ORO, 480);
-                l.equipos.slice(0, 7).forEach((e, n) => fila(e, px, 492 + n * 108, 500, 98, 48));
-            });
-        } else if (x.tipo === 'grupo') {
-            x.equipos.slice(0, 7).forEach((e, n) => fila(e, 60, 262 + n * 140, W - 120, 126, 72));
-        } else if (x.tipo === 'final') {                              // anuncio de la final
-            const d = x.fin?.fecha ? new Date(x.fin.fecha) : null, f = o => new Intl.DateTimeFormat('es', o).format(d);
-            c.save(); c.shadowColor = S.ORO; c.shadowBlur = 60; texto('BOOYAH', W / 2, 500, 280); texto('DE ORO', W / 2, 740, 280, S.ORO); c.restore();
-            placa(60, 900, W - 120, 140, S.ORO);
-            texto(d ? f({ timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase() : 'FECHA POR CONFIRMAR', W / 2, 972, 80, '#141414', W - 220);
-            if (d) texto([['COL', 'America/Bogota'], ['MEX', 'America/Mexico_City'], ['ARG', 'America/Argentina/Buenos_Aires']]
-                .map(([p, z]) => p + ' ' + f({ timeZone: z, hour: 'numeric', minute: '2-digit' })).join('   ·   ').toUpperCase(), W / 2, 1110, 52);
-            texto(x.fin?.meta ? `META ${x.fin.meta} PUNTOS · DESPUÉS GANA EL BOOYAH` : 'EL BOOYAH DE ORO DECIDE AL CAMPEÓN', W / 2, 1200, 46, '#c9c4b8');
-        } else if (x.tipo === 'oro') {
-            c.save(); c.shadowColor = S.ORO; c.shadowBlur = 70; logo(x.e.nombre, W / 2, 520, 600, 460); c.restore();
-            texto('CAMPEÓN', W / 2, 830, 90, S.ORO);
-            placa(60, 900, W - 120, 170, S.ORO); texto(x.e.nombre.toUpperCase(), W / 2, 989, 130, '#141414', W - 220);
-            if (x.e.salas) [['PUNTOS', x.e.puntos], ['KILLS', x.e.kills], ['BOOYAH', x.e.booyahs]].forEach(([t, v], i) => { texto(v, 220 + i * 320, 1145, 100, S.ORO, 280); texto(t, 220 + i * 320, 1212, 34, '#c9c4b8'); });
-        } else if (x.tipo === 'tabla') {
-            const n = x.filas.length, alto = Math.min(116, Math.floor(975 / Math.max(n, 1))), aire = Math.max(10, Math.round(alto * .18));
-            texto('EQUIPO', 215, 262, 28, '#959595', 300, 'left'); texto('BOOYAH', 725, 262, 28, '#959595'); texto('KILLS', 855, 262, 28, '#959595'); texto('PTS', 978, 262, 28, '#959595');
-            x.filas.forEach((f, i) => {
-                const y = 288 + i * alto, h = alto - aire;
-                const deOro = x.oro != null && String(f.id) === String(x.oro), tinta = deOro ? '#141414' : '#F2F2F2';
-                c.fillStyle = deOro ? S.ORO : i === 0 ? 'rgba(220,204,156,.28)' : 'rgba(255,255,255,.055)'; c.fillRect(30, y, W - 60, h);
-                c.fillStyle = S.ORO; c.fillRect(30, y, 68, h);
-                texto(i + 1 + (x.desde || 0), 64, y + h / 2, Math.min(40, h * .7), '#141414');
-                logo(f.nombre, 156, y + h / 2, 72, h - 8);
-                const rotulo = deOro && h >= 50;
-                texto(f.nombre.toUpperCase(), 215, y + h * (rotulo ? .34 : .5), Math.min(40, h * (rotulo ? .56 : .66)), tinta, 440, 'left');
-                if (rotulo) texto('BOOYAH DE ORO', 215, y + h * .77, Math.min(24, h * .36), tinta, 440, 'left');
-                texto(f.booyahs, 725, y + h / 2, Math.min(36, h * .62), tinta); texto(f.kills, 855, y + h / 2, Math.min(36, h * .62), tinta);
-                texto(f.puntos, 978, y + h / 2, Math.min(46, h * .76), deOro ? tinta : S.ORO);
-            });
-        } else if (x.tipo === 'letales') {
-            const gris = '#959595', n = x.filas.length, alto = Math.min(86, Math.floor(975 / Math.max(n, 1)));
-            texto('JUGADOR', 215, 262, 28, gris, 300, 'left'); texto('KILLS', 830, 262, 28, gris); texto('DAÑO', 968, 262, 28, gris);
-            x.filas.forEach((f, i) => {
-                const y = 288 + i * alto, h = alto - 10;
-                c.fillStyle = 'rgba(255,255,255,.055)'; c.fillRect(30, y, W - 60, h);
-                c.fillStyle = S.ORO; c.fillRect(30, y, 68, h);
-                texto(i + 1, 64, y + h / 2, Math.min(40, h * .7), '#141414');
-                logo(f.nombre, 156, y + h / 2, 68, h - 8);
-                texto(f.jugador, 215, y + h * .36, Math.min(38, h * .55), '#F2F2F2', 540, 'left');
-                texto(f.nombre.toUpperCase(), 215, y + h * .76, 24, gris, 540, 'left');
-                texto(f.kills, 830, y + h / 2, Math.min(52, h * .8), S.ORO);
-                texto(num(f.dano), 968, y + h / 2, 32, '#F2F2F2', 140);
-            });
-        } else if (x.tipo === 'campeon') {
-            logo(x.e.nombre, W / 2, 560, 620, 500);
-            placa(60, 860, W - 120, 160, S.ORO); texto(x.e.nombre.toUpperCase(), W / 2, 944, 120, '#141414', W - 220);
-            [['PUNTOS', x.e.puntos], ['KILLS', x.e.kills], ['BOOYAH', x.e.booyahs]].forEach(([t, v], i) => { texto(v, 220 + i * 320, 1120, 130, S.ORO, 280); texto(t, 220 + i * 320, 1200, 36, '#c9c4b8'); });
-        } else if (x.tipo === 'podio') {
-            [[1, 175, 640, 320], [0, 540, 520, 440], [2, 905, 720, 240]].forEach(([k, cx, base, alto]) => {
-                const e = x.top[k];
-                logo(e.nombre, cx, base - 130, 270, 220);
-                c.fillStyle = k === 0 ? S.ORO : '#2a2823'; c.fillRect(cx - 170, base, 340, alto + 180);
-                texto(k + 1, cx, base + 90, 140, k === 0 ? '#141414' : S.ORO);
-                texto(e.nombre.toUpperCase(), cx, base + 200, 46, k === 0 ? '#141414' : '#F2F2F2', 320);
-                texto(e.puntos + ' PTS', cx, base + 260, 44, k === 0 ? '#141414' : S.ORO, 320);
-                if (x.oro != null && String(e.id) === String(x.oro)) texto('BOOYAH DE ORO', cx, base + 312, 36, '#141414', 320);
-            });
-        } else if (x.tipo === 'mvp') {
-            logo(x.j.equipo, W / 2, 520, 460, 400);
-            placa(60, 770, W - 120, 160, S.ORO); texto(x.j.jugador, W / 2, 852, 120, '#141414', W - 220);
-            texto(x.j.equipo.toUpperCase(), W / 2, 990, 56, '#c9c4b8');
-            [['KILLS', x.j.kills], ['DAÑO', num(x.j.dano)], ['SALAS', x.j.salas]].forEach(([t, v], i) => { texto(v, 220 + i * 320, 1120, 120, S.ORO, 290); texto(t, 220 + i * 320, 1200, 36, '#c9c4b8'); });
-        } else {
-            logo(x.equipo, W / 2, 440, 380, 320);
-            texto(x.equipo.toUpperCase(), W / 2, 660, 100, S.ORO, W - 100);
-            if (x.dato) texto(x.dato, W / 2, 722, 34, '#c9c4b8', W - 100);
-            x.jugadores.forEach((j, i) => {
-                const y = 748 + i * 130;
-                placa(50, y, W - 100, 112, 'rgba(255,255,255,.08)'); c.fillStyle = S.ORO; c.fillRect(50, y + 108, W - 140, 4);
-                texto(j.jugador, 110, y + 56, 60, '#F2F2F2', 500, 'left');
-                texto(j.kills + ' KILLS', 718, y + 56, 52, S.ORO, 200); texto(num(j.dano) + ' DAÑO', 940, y + 56, 40, '#c9c4b8', 180);
-            });
-        }
-        texto('CRAZY PUMAS  ·  @pumas_e7_gaming', W / 2, H - 56, 36, S.ORO);
-        texto('IMPULSADO POR PROYECTN', W / 2, H - 22, 22, '#c9c4b8');
-
-        /* Resultados de un grupo: líder destacado, tabla con puesto en la general y MVP */
-        async function resultadoGrupo() {
-            const ROJO = '#E1101A', ORO = '#F2BE2E', BLANCO = '#F7F5F2', GRIS = '#A9A6A3', NEGRO = '#060505', TINTA = '#140d02', M = 72, ancho = W - M * 2;
-            const sello = await S.cargarImagen('../imagenes/crazy-pumas.png');
-            const t = (s, px, py, tam, color, max, o = {}) => {
-                c.save(); c.textAlign = o.lado || 'center'; c.textBaseline = 'middle'; c.fillStyle = color; c.letterSpacing = (o.espacio || 0) + 'px';
-                const f = n => `${o.italica ? 'italic 800' : '700'} ${n}px ${S.FUENTE}`, v = String(s).replace(/[\u3164\uFFA0\u2800]/g, ' ').replace(/\s+/g, ' ').trim();
-                c.font = f(tam); const m = c.measureText(v).width; if (m > max) c.font = f(Math.floor(tam * max / m));
-                c.fillText(v, px, py); c.restore();
-            };
-            const izq = { lado: 'left' }, cur = { italica: true };
-            const caja = (px, py, w, h, color, r = 8) => { c.beginPath(); c.roundRect(px, py, w, h, r); c.fillStyle = color; c.fill(); };
-            const imagen = (i, cx, cy, lado, alfa) => {
-                if (!i) return;
-                const k = Math.min(lado / i.img.width, lado / i.img.height);
-                c.save(); c.globalAlpha = alfa ?? 1; c.drawImage(i.img, cx - i.img.width * k / 2, cy - i.img.height * k / 2, i.img.width * k, i.img.height * k); c.restore();
-            };
-
-            // fondo: negro con resplandor rojo, sello de agua y zarpazos
-            c.fillStyle = NEGRO; c.fillRect(0, 0, W, H);
-            const luz = c.createRadialGradient(W / 2, 420, 40, W / 2, 420, 900); luz.addColorStop(0, '#34080b'); luz.addColorStop(1, NEGRO); c.fillStyle = luz; c.fillRect(0, 0, W, H);
-            imagen(sello, W / 2, 760, 940, .035);
-            const zarpazos = () => [[0, 300], [56, 352], [112, 396]].forEach(([dx, y]) => { c.fillStyle = ROJO; S.poli(c, [[-40 + dx, y], [190 + dx, y - 620], [-6 + dx, y - 20]]); c.fill(); });
-            c.save(); c.globalAlpha = .9; zarpazos(); c.translate(W, H); c.rotate(Math.PI); zarpazos(); c.restore();
-
-            imagen(sello, W / 2, 66, 96);
-            t(x.titulo.toUpperCase(), W / 2, 128, 26, GRIS, 700, { espacio: 6 });
-            t('GRUPO ' + x.grupo, W / 2, 202, 128, ORO, ancho, cur);
-            t('RESULTADOS' + (x.salas ? ` · ${x.salas} SALAS` : ''), W / 2, 276, 28, BLANCO, ancho, { espacio: 8 });
-
-            // líder del grupo
-            const l = x.filas[0], deg = c.createLinearGradient(M, 304, W - M, 500);
-            deg.addColorStop(0, '#5a0b10'); deg.addColorStop(1, '#150d0d');
-            c.save(); c.shadowColor = 'rgba(242,190,46,.45)'; c.shadowBlur = 30; caja(M, 304, ancho, 300, deg, 14); c.restore();
-            c.strokeStyle = ORO; c.lineWidth = 3; c.beginPath(); c.roundRect(M, 304, ancho, 300, 14); c.stroke();
-            c.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i - Math.PI / 2; c.lineTo(M + 112 + Math.cos(a) * 92, 418 + Math.sin(a) * 92); } c.closePath();
-            c.fillStyle = '#0b0a0a'; c.fill(); c.lineWidth = 5; c.stroke();
-            logo(l.nombre, M + 112, 418, 128, 128);
-            t('LÍDER DEL GRUPO', M + 226, 340, 24, ORO, 400, { lado: 'left', espacio: 5 });
-            t(l.nombre.toUpperCase(), M + 226, 388, 66, BLANCO, ancho - 250, { lado: 'left', italica: true });
+        const pie = () => {
+            const l = c.createLinearGradient(0, H - 132, 0, H - 84); l.addColorStop(0, 'rgba(6,5,5,0)'); l.addColorStop(1, 'rgba(6,5,5,.97)');
+            c.fillStyle = l; c.fillRect(0, H - 132, W, 132); c.fillStyle = LINEA; c.fillRect(M, H - 92, ANCHO, 2);
+            t(P.NOMBRE, M, H - 50, 36, BLANCO, { lado: 'left', esp: 4 }); t('@pumas_e7_gaming', W - M, H - 50, 28, GRIS, { lado: 'right' });
+            t('IMPULSADO POR PROYECTN', W / 2, H - 17, 20, GRIS, { esp: 5 });
+        };
+        const barra = (y, cols) => { caja(M, y, ANCHO, 44, ACENTO, 6); cols.forEach(([n, px, lado]) => t(n, px, y + 23, 22, SOBRE, { max: 110, lado: lado || 'center', esp: 1 })); };
+        const tiraMvp = (j, y, rotulo) => {
+            caja(M, y, ANCHO, 92, P.MVP, 10); caja(M, y, 190, 92, ORO, 10);
+            t('MVP', M + 95, y + 35, 50, TINTA, { it: true }); t(rotulo, M + 95, y + 73, 20, TINTA, { max: 170, esp: 3 });
+            logo(j.equipo, 316, y + 46, 66);
+            t(j.jugador, 364, y + 31, 42, BLANCO, { max: 360, lado: 'left', it: true });
+            t(limpio(j.equipo).toUpperCase(), 364, y + 69, 22, GRIS, { max: 360, lado: 'left', esp: 2 });
+            t(j.kills, 815, y + 37, 56, ORO, { max: 100, it: true }); t('KILLS', 815, y + 75, 18, GRIS, { esp: 3 });
+            t(num(j.dano), 936, y + 37, 44, BLANCO, { max: 130 }); t('DAÑO', 936, y + 75, 18, GRIS, { esp: 3 });
+        };
+        // tarjeta del líder: logo, nombre, puntos, kills, booyah y (si hay sitio) sus jugadores
+        const lider = (l, y, rotulo, jugadores) => {
+            const h = jugadores ? 300 : 206, deg = c.createLinearGradient(M, y, W - M, y + h * .65);
+            deg.addColorStop(0, P.LIDER[0]); deg.addColorStop(1, P.LIDER[1]);
+            conSombra(() => caja(M, y, ANCHO, h, deg, 14), 30, `rgba(${RGB},.45)`, 0);
+            borde(M, y, ANCHO, h, ORO, 3, 14);
+            const cy = y + (jugadores ? 114 : h / 2), r = jugadores ? 92 : 84;
+            hexagono(M + 112, cy, r); logo(l.nombre, M + 112, cy, r * 1.4);
+            t(rotulo, M + 226, y + 34, 24, ORO, { max: 500, lado: 'left', esp: 5 });
+            t(limpio(l.nombre).toUpperCase(), M + 226, y + (jugadores ? 84 : 82), 66, BLANCO, { max: ANCHO - 250, lado: 'left', it: true });
             [['PUNTOS', l.puntos], ['KILLS', l.kills], ['BOOYAH', l.booyahs]].forEach(([n, v], i) => {
-                const px = M + 226 + i * 232; caja(px, 428, 216, 82, 'rgba(0,0,0,.45)');
-                t(v, px + 74, 470, 58, i ? BLANCO : ORO, 120, cur); t(n, px + 162, 470, 22, GRIS, 92, { espacio: 2 });
+                const px = M + 226 + i * 232, py = y + (jugadores ? 124 : 118); caja(px, py, 216, 72, 'rgba(0,0,0,.45)');
+                t(v, px + 74, py + 38, 54, i ? BLANCO : ORO, { max: 120, it: true }); t(n, px + 162, py + 38, 22, GRIS, { max: 92, esp: 2 });
             });
-            if (!x.jugadores.length) t('SIN ESTADÍSTICAS DE JUGADORES', W / 2, 559, 26, GRIS, ancho - 40, { espacio: 4 });
-            x.jugadores.forEach((j, i) => {
-                const w = (ancho - 60) / 4, px = M + 18 + i * (w + 8);
-                caja(px, 530, w, 56, 'rgba(255,255,255,.07)', 6);
-                t(j.jugador, px + 14, 559, 27, BLANCO, w - 88, izq); t(j.kills + ' K', px + w - 14, 559, 27, ORO, 60, { lado: 'right' });
+            if (!jugadores) return;
+            if (!jugadores.length) t('SIN ESTADÍSTICAS DE JUGADORES', W / 2, y + 255, 26, GRIS, { esp: 4 });
+            jugadores.forEach((j, i) => {
+                const w = (ANCHO - 60) / 4, px = M + 18 + i * (w + 8);
+                caja(px, y + 226, w, 56, 'rgba(255,255,255,.07)', 6);
+                t(j.jugador, px + 14, y + 255, 27, BLANCO, { max: w - 88, lado: 'left' }); t(j.kills + ' K', px + w - 14, y + 255, 27, ORO, { max: 60, lado: 'right' });
             });
+        };
+        const fechaDe = (iso, o) => new Intl.DateTimeFormat('es', o).format(new Date(iso));
+        const diaDe = iso => iso ? fechaDe(iso, { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase() : 'FECHA POR CONFIRMAR';
+        const ZONAS = [['COLOMBIA', 'America/Bogota'], ['MÉXICO', 'America/Mexico_City'], ['ARGENTINA', 'America/Argentina/Buenos_Aires']];
+        // banda dorada con el día y las tres horas
+        const cartelFecha = (iso, y) => {
+            conSombra(() => poli([[M + 22, y], [W - M, y], [W - M - 22, y + 76], [M, y + 76]], metal(y, y + 76)), 26, `rgba(${RGB},.35)`, 0);
+            t(diaDe(iso), W / 2, y + 40, 50, TINTA, { max: ANCHO - 80, it: true });
+            ZONAS.forEach(([p, z], i) => {
+                const w = (ANCHO - 24) / 3, px = M + i * (w + 12);
+                panel(px, y + 90, w, 92, { r: 10 });
+                t(iso ? fechaDe(iso, { timeZone: z, hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase() : '—', px + w / 2, y + 124, 44, BLANCO, { max: w - 20, it: true });
+                t(p, px + w / 2, y + 162, 20, GRIS, { esp: 4 });
+            });
+        };
 
-            // tabla del resto del grupo
-            const xB = 622, xK = 724, xP = 832, xG = 956;
-            caja(M, 620, ancho, 44, ROJO, 6);
-            [['#', 112], ['EQUIPO', 228, 'left'], ['BOOYAH', xB], ['KILLS', xK], ['PUNTOS', xP], ['GENERAL', xG]]
-                .forEach(([n, px, lado]) => t(n, px, 643, 22, BLANCO, 96, { lado, espacio: 1 }));
-            x.filas.slice(1, 7).forEach((f, i) => {
-                const y = 672 + i * 76, h = 70, m = y + h / 2;
-                caja(M, y, ancho, h, 'rgba(22,19,20,.95)', 6);
-                caja(M, y, 80, h, i < 2 ? '#2d2a2b' : '#1d1a1b', 6);
-                caja(M, y, 6, h, f.pasa ? ORO : '#5a5254', 3);
-                t(i + 2, 112, m + 1, 42, i < 2 ? BLANCO : GRIS, 60, cur);
-                logo(f.nombre, 190, m, 60, 60);
-                t(f.nombre.toUpperCase(), 232, m + 1, 38, BLANCO, 350, izq);
-                t(f.booyahs, xB, m + 1, 36, f.booyahs ? BLANCO : '#77716f', 90);
-                t(f.kills, xK, m + 1, 36, BLANCO, 90);
-                t(f.puntos, xP, m + 1, 46, ORO, 100, cur);
-                caja(xG - 40, m - 21, 80, 42, f.pasa ? 'rgba(242,190,46,.16)' : 'rgba(255,255,255,.05)', 21);
-                t('#' + f.puesto, xG, m + 1, 28, f.pasa ? ORO : GRIS, 70);
-            });
-
-            if (x.mvp) {
-                caja(M, 1140, ancho, 92, '#170b0c', 10); caja(M, 1140, 190, 92, ORO, 10);
-                t('MVP', M + 95, 1175, 50, TINTA, 170, cur); t('DEL GRUPO', M + 95, 1213, 20, TINTA, 170, { espacio: 3 });
-                logo(x.mvp.equipo, 316, 1186, 70, 66);
-                t(x.mvp.jugador, 364, 1171, 42, BLANCO, 360, { lado: 'left', italica: true });
-                t(x.mvp.equipo.toUpperCase(), 364, 1209, 22, GRIS, 360, { lado: 'left', espacio: 2 });
-                t(x.mvp.kills, 815, 1177, 56, ORO, 100, cur); t('KILLS', 815, 1215, 18, GRIS, 100, { espacio: 3 });
-                t(num(x.mvp.dano), 936, 1177, 44, BLANCO, 130); t('DAÑO', 936, 1215, 18, GRIS, 100, { espacio: 3 });
+        /* ——— piezas ——— */
+        const piezas = {
+            perfil() {                                   // WhatsApp la recorta en círculo: todo va al centro
+                fondo();
+                rayos(W / 2, 590, 480, .2); luzRadial(W / 2, 590, 340, RGB2, .45);
+                c.strokeStyle = metal(40, 1040); c.lineWidth = 20; c.beginPath(); c.arc(W / 2, W / 2, 505, 0, Math.PI * 2); c.stroke();
+                c.strokeStyle = ACENTO; c.lineWidth = 8; c.beginPath(); c.arc(W / 2, W / 2, 476, 0, Math.PI * 2); c.stroke();
+                if (sello) dibujar(sello, W / 2, 188, 240, 200);
+                t('GRUPO', W / 2, 352, 104, BLANCO, { max: 560, it: true, esp: 8 });
+                titular(x.grupo, W / 2, 600, 470);
+                pastilla('FORMATO ESPECIAL', W / 2, 850, 42);
+                t(P.NOMBRE, W / 2, 928, 38, ORO, { max: 420, esp: 4 }); t('@pumas_e7_gaming', W / 2, 968, 28, BLANCO, { max: 360 });
+                t('IMPULSADO POR PROYECTN', W / 2, 1002, 19, GRIS, { max: 300 });
+            },
+            matchday() {
+                cabecera(x.nombre.replace(/^Match day /i, '').toUpperCase(), 'MATCH DAY');
+                cartelFecha(x.fecha, 310);
+                const cw = (ANCHO - 20) / 2;
+                x.lados.forEach((l, i) => {
+                    const px = M + i * (cw + 20);
+                    caja(px, 512, cw, 62, ACENTO, 8); t('GRUPO ' + l.g, px + cw / 2, 545, 44, SOBRE, { it: true });
+                    l.equipos.slice(0, 7).forEach((e, n) => {
+                        const y = 586 + n * 92;
+                        panel(px, y, cw, 84, { r: 8 }); caja(px, y + 16, 5, 52, ORO, 2);
+                        logo(e.nombre, px + 58, y + 42, 68);
+                        t(limpio(e.nombre).toUpperCase(), px + 104, y + 43, 36, BLANCO, { max: cw - 118, lado: 'left' });
+                    });
+                });
+                if (x.lados.every(l => l.equipos.length)) {
+                    const cy = 586 + Math.max(...x.lados.map(l => Math.min(7, l.equipos.length))) * 46;
+                    hexagono(W / 2, cy, 40, ORO, 4); t('VS', W / 2, cy + 2, 36, ORO, { it: true });
+                }
+                pie();
+            },
+            grupo() {
+                cabecera(x.nombre.toUpperCase(), 'EQUIPOS CONFIRMADOS');
+                const lista = x.equipos.slice(0, 7), cw = (ANCHO - 20) / 2, h = 214;
+                lista.forEach((e, i) => {
+                    const solo = i === lista.length - 1 && lista.length % 2 === 1;
+                    const px = solo ? (W - cw) / 2 : M + (i % 2) * (cw + 20), y = 312 + Math.floor(i / 2) * (h + 14);
+                    panel(px, y, cw, h, { franja: ACENTO });
+                    luzRadial(px + cw / 2, y + 88, 90, HALO.oro, .22);
+                    logo(e.nombre, px + cw / 2, y + 90, 138, 22);
+                    t(limpio(e.nombre).toUpperCase(), px + cw / 2, y + 184, 40, BLANCO, { max: cw - 28, it: true });
+                });
+                pie();
+            },
+            final() {
+                cabecera('LA FINAL', 'FORMATO ESPECIAL');
+                rayos(W / 2, 600, 480, .2); luzRadial(W / 2, 600, 360, RGB2, .45);
+                conSombra(() => t('BOOYAH', W / 2, 480, 270, BLANCO, { it: true }), 40);
+                titular('DE ORO', W / 2, 720, 270);
+                cartelFecha(x.fin?.fecha, 880);
+                pastilla(x.fin?.meta ? `META ${x.fin.meta} PUNTOS · DESPUÉS GANA EL BOOYAH` : 'EL BOOYAH DE ORO DECIDE', W / 2, 1135, 30);
+                pie();
+            },
+            resgrupo() {
+                cabecera('GRUPO ' + x.grupo, 'RESULTADOS' + (x.salas ? ` · ${x.salas} SALAS` : ''));
+                lider(x.filas[0], 304, 'LÍDER DEL GRUPO', x.jugadores);
+                const xB = 622, xK = 724, xP = 832, xG = 956;
+                barra(620, [['#', 112], ['EQUIPO', 228, 'left'], ['BOOYAH', xB], ['KILLS', xK], ['PUNTOS', xP], ['GENERAL', xG]]);
+                x.filas.slice(1, 7).forEach((f, i) => {
+                    const y = 672 + i * 76, m = y + 36;
+                    caja(M, y, ANCHO, 70, FILA, 6); caja(M, y, 80, 70, i < 2 ? '#2d2a2b' : '#1d1a1b', 6); caja(M, y, 6, 70, f.pasa ? ORO : '#5a5254', 3);
+                    t(i + 2, 112, m, 42, i < 2 ? BLANCO : GRIS, { max: 60, it: true });
+                    logo(f.nombre, 190, y + 35, 60);
+                    t(limpio(f.nombre).toUpperCase(), 232, m, 38, BLANCO, { max: 350, lado: 'left' });
+                    t(f.booyahs, xB, m, 36, f.booyahs ? BLANCO : '#77716f'); t(f.kills, xK, m, 36); t(f.puntos, xP, m, 46, ORO, { max: 100, it: true });
+                    caja(xG - 40, y + 14, 80, 42, f.pasa ? `rgba(${RGB},.16)` : 'rgba(255,255,255,.05)', 21);
+                    t('#' + f.puesto, xG, m, 28, f.pasa ? ORO : GRIS, { max: 70 });
+                });
+                if (x.mvp) tiraMvp(x.mvp, 1140, 'DEL GRUPO');
+                pie();
+            },
+            tabla() {
+                if (x.deFinal) return this.tablaFinal();
+                const desde = x.desde || 0, primera = !desde, filas = primera ? x.filas.slice(1) : x.filas;
+                cabecera('TABLA GENERAL', desde ? `PUESTOS ${desde + 1} A ${desde + x.filas.length}` : (x.corte ? `CLASIFICAN LOS PRIMEROS ${x.corte}` : 'ASÍ VA LA TABLA'));
+                if (primera) lider(x.filas[0], 304, 'LÍDER DE LA TABLA');
+                const xB = 730, xK = 838, xP = 952, y0 = primera ? 524 : 308;
+                barra(y0, [['#', 112], ['EQUIPO', 228, 'left'], ['BOOYAH', xB], ['KILLS', xK], ['PUNTOS', xP]]);
+                const conMvp = x.mvp && !primera && filas.length <= 10;
+                const paso = Math.min(86, Math.floor(((conMvp ? 1128 : 1238) - y0 - 52) / Math.max(filas.length, 1))), h = paso - Math.max(4, Math.round(paso * .09));
+                filas.forEach((f, i) => {
+                    const y = y0 + 52 + i * paso, m = y + h / 2 + 1, puesto = desde + i + (primera ? 2 : 1), pasa = !!f.pasa;
+                    caja(M, y, ANCHO, h, FILA, 6); caja(M, y, 80, h, pasa ? '#2d2a2b' : '#1d1a1b', 6); caja(M, y, 6, h, pasa ? ORO : '#5a5254', 3);
+                    t(puesto, 112, m, Math.min(42, h * .78), pasa ? BLANCO : GRIS, { max: 60, it: true });
+                    logo(f.nombre, 190, y + h / 2, h - 6);
+                    t(limpio(f.nombre).toUpperCase(), 232, m, Math.min(38, h * .74), BLANCO, { max: 450, lado: 'left' });
+                    t(f.booyahs, xB, m, Math.min(36, h * .7), f.booyahs ? BLANCO : '#77716f'); t(f.kills, xK, m, Math.min(36, h * .7));
+                    t(f.puntos, xP, m, Math.min(48, h * .88), ORO, { max: 100, it: true });
+                });
+                if (conMvp) tiraMvp(x.mvp, 1140, 'GENERAL');
+                pie();
+            },
+            tablaFinal() {
+                cabecera('TABLA DE LA FINAL');
+                const xB = 700, xK = 822, xP = 944, [l, ...resto] = x.filas, deOro = x.oro != null && String(l.id) === String(x.oro);
+                barra(296, [['#', 112], ['EQUIPO', 216, 'left'], ['BOOYAH', xB], ['KILLS', xK], ['PUNTOS', xP]]);
+                const oro = c.createLinearGradient(M, 350, W - M, 468); oro.addColorStop(0, '#FFDF78'); oro.addColorStop(.5, ORO); oro.addColorStop(1, '#D99A12');
+                conSombra(() => caja(M, 352, ANCHO, 118, oro, 10), 34, `rgba(${RGB},.55)`, 0);
+                t('1', 112, 412, 70, TINTA, { it: true }); caja(154, 365, 92, 92, '#0b0a0a', 12); logo(l.nombre, 200, 411, 78);
+                t(limpio(l.nombre).toUpperCase(), 266, deOro ? 392 : 412, 54, TINTA, { max: 370, lado: 'left', it: true });
+                if (deOro) { caja(266, 425, 226, 34, TINTA, 5); t('BOOYAH DE ORO', 379, 443, 25, ORO, { max: 208, esp: 2 }); }
+                [[l.booyahs, xB], [l.kills, xK], [l.puntos, xP]].forEach(([v, px]) => t(v, px, 412, 54, TINTA));
+                const paso = Math.min(66, Math.floor(756 / Math.max(resto.length, 1))), h = paso - 6;
+                resto.forEach((f, i) => {
+                    const puesto = i + 2, y = 482 + i * paso, m = y + h / 2 + 1, medalla = puesto === 2 ? '#D5DAE1' : puesto === 3 ? '#D58A4B' : null;
+                    caja(M, y, ANCHO, h, FILA, 6);
+                    if (medalla) { c.save(); c.globalAlpha = .14; caja(M, y, ANCHO, h, medalla, 6); c.restore(); caja(M, y, 80, h, medalla, 6); }
+                    t(puesto, 112, m, Math.min(34, h * .8), medalla ? '#0b0a0a' : GRIS, { it: true });
+                    logo(f.nombre, 184, y + h / 2, h - 8);
+                    t(limpio(f.nombre).toUpperCase(), 220, m, Math.min(32, h * .75), medalla || BLANCO, { max: 410, lado: 'left' });
+                    t(f.booyahs, xB, m, Math.min(32, h * .75), f.booyahs ? BLANCO : '#77716f'); t(f.kills, xK, m, Math.min(32, h * .75)); t(f.puntos, xP, m, Math.min(36, h * .85), medalla || BLANCO);
+                });
+                pie();
+            },
+            letales() {
+                cabecera('TOP 15 LETALES', 'LA FINAL');
+                const l = x.filas, w = 296, sep = (ANCHO - w * 3) / 2, base = 668;
+                [[0, 1, '#D5DAE1', 320], [1, 0, ORO, 304], [2, 2, '#D58A4B', 320]].forEach(([col, i, color, y]) => {
+                    const j = l[i]; if (!j) return;
+                    const px = M + col * (w + sep), cx = px + w / 2, h = base - y, primero = !i;
+                    const g = c.createLinearGradient(0, y, 0, base); g.addColorStop(0, primero ? '#3a2b08' : '#242022'); g.addColorStop(1, '#100d0e');
+                    conSombra(() => caja(px, y, w, h, g, 12), primero ? 30 : 16, primero ? `rgba(${RGB},.4)` : 'rgba(0,0,0,.6)', 0);
+                    caja(px, y, w, 7, color, 3);
+                    t(i + 1, px + 34, y + 48, 58, color, { it: true });
+                    const lado = primero ? 110 : 94; logo(j.nombre, cx, y + 22 + lado / 2, lado);
+                    const yn = y + lado + 52;
+                    t(j.jugador, cx, yn, primero ? 40 : 36, BLANCO, { max: w - 28 });
+                    t(limpio(j.nombre).toUpperCase(), cx, yn + 36, 22, GRIS, { max: w - 28, esp: 2 });
+                    t(j.kills, cx, yn + 92, primero ? 80 : 68, color, { it: true });
+                    t(`KILLS · ${num(j.dano)} DAÑO`, cx, base - 24, 22, GRIS, { max: w - 20 });
+                });
+                const cw = (ANCHO - 20) / 2;
+                l.slice(3, 15).forEach((j, n) => {
+                    const px = M + Math.floor(n / 6) * (cw + 20), y = 690 + (n % 6) * 91, h = 83, m = y + h / 2;
+                    panel(px, y, cw, h, { r: 8 }); caja(px, y + 18, 5, h - 36, ACENTO, 2);
+                    t(n + 4, px + 32, m + 1, 34, GRIS, { max: 38, it: true });
+                    logo(j.nombre, px + 84, m, 54);
+                    t(j.jugador, px + 122, m - 15, 30, BLANCO, { max: 232, lado: 'left' });
+                    t(limpio(j.nombre).toUpperCase(), px + 122, m + 20, 22, GRIS, { max: 232, lado: 'left' });
+                    t(j.kills, px + cw - 16, m - 13, 42, ORO, { lado: 'right', it: true });
+                    t(num(j.dano), px + cw - 16, m + 23, 22, GRIS, { lado: 'right' });
+                });
+                pie();
+            },
+            // campeón del Booyah de Oro y primero de la general comparten cartel
+            oro() { this.campeon(true); },
+            campeon(deOro) {
+                const e = x.e, jug = (x.jugadores || []).slice(0, 4), hay = e.puntos != null;
+                cabecera('CAMPEÓN');
+                rayos(W / 2, 505, 470); luzRadial(W / 2, 505, 300);
+                logo(e.nombre, W / 2, 490, 330, 46);
+                titular(limpio(e.nombre).toUpperCase(), W / 2, 724, 108);
+                pastilla(deOro ? 'BOOYAH DE ORO' : 'PRIMERO DE LA GENERAL', W / 2, 818);
+                const y = jug.length ? 872 : 940;
+                if (hay) {
+                    panel(M, y, ANCHO, 108, { color: `rgba(${RGB},.45)` });
+                    [[e.puntos, 'PUNTOS'], [e.kills, 'KILLS'], [e.booyahs, 'BOOYAH']].forEach(([v, n], i) => {
+                        const px = M + 156 + i * 312;
+                        titular(v, px, y + 40, 60); t(n, px, y + 84, 24, GRIS, { esp: 6 });
+                        if (i) { c.fillStyle = LINEA; c.fillRect(M + i * 312, y + 20, 2, 68); }
+                    });
+                }
+                const w = 222, x0 = (W - (jug.length * w + (jug.length - 1) * 16)) / 2;
+                jug.forEach((j, i) => {
+                    const px = x0 + i * (w + 16), cx = px + w / 2;
+                    panel(px, 1002, w, 214, { franja: ACENTO });
+                    t(j.jugador, cx, 1042, 32, BLANCO, { max: w - 30 });
+                    titular(j.kills, cx, 1104, 68); t('KILLS', cx, 1147, 24, GRIS, { esp: 4 });
+                    t(`${num(j.dano)} DAÑO`, cx, 1184, 26, BLANCO, { max: w - 30 });
+                });
+                pie();
+            },
+            podio() {
+                cabecera('PODIO', x.oro != null ? 'LA FINAL' : 'TABLA GENERAL');
+                rayos(W / 2, 565, 430, .14);
+                const base = 1190;
+                [{ i: 1, px: M, top: 860, lado: 218, m: 'plata' }, { i: 0, px: M + 320, top: 778, lado: 266, m: 'oro' }, { i: 2, px: M + 640, top: 920, lado: 196, m: 'bronce' }].forEach(k => {
+                    const e = x.top[k.i], w = 296, cx = k.px + w / 2, ly = k.top - 82 - k.lado / 2, alto = !k.i;
+                    luzRadial(cx, ly, k.lado * .8, HALO[k.m], .26);
+                    logo(e.nombre, cx, ly, k.lado, 34);
+                    conSombra(() => t(limpio(e.nombre).toUpperCase(), cx, k.top - 40, 46, BLANCO, { max: w - 8, it: true }));
+                    panel(k.px, k.top, w, base - k.top, { color: METALES[k.m][1], r: 10 });
+                    c.fillStyle = metal(k.top, k.top + 14, k.m); c.fillRect(k.px, k.top, w, 12);
+                    titular(`${k.i + 1}.º`, cx, k.top + (alto ? 100 : 72), alto ? 138 : 98, k.m);
+                    const y = base - (alto ? 116 : 88);
+                    t(`${e.puntos} PTS`, cx, y, alto ? 54 : 46); t(`${e.kills} KILLS`, cx, y + 52, 32, GRIS, { esp: 3 });
+                });
+                if (x.oro != null && String(x.top[0].id) === String(x.oro)) pastilla('BOOYAH DE ORO', W / 2, 340, 28);
+                pie();
+            },
+            mvp() {
+                const j = x.j;
+                cabecera('MVP', limpio(x.nombre.replace(/^MVP /i, '')).toUpperCase());
+                rayos(W / 2, 520, 430, .18); luzRadial(W / 2, 520, 300, RGB2, .5);
+                hexagono(W / 2, 530, 222, ORO, 8); logo(j.equipo, W / 2, 530, 300, 30);
+                pastilla('EL MÁS LETAL', W / 2, 778, 30);
+                panel(M, 826, ANCHO, 176, { color: `rgba(${RGB},.5)` });
+                conSombra(() => t(j.jugador, W / 2, 896, 104, BLANCO, { max: ANCHO - 60, it: true }));
+                t(limpio(j.equipo).toUpperCase(), W / 2, 968, 34, ORO, { esp: 6 });
+                [[j.kills, 'KILLS'], [num(j.dano), 'DAÑO'], [j.salas, 'SALAS']].forEach(([v, n], i) => {
+                    const w = (ANCHO - 32) / 3, px = M + i * (w + 16);
+                    panel(px, 1022, w, 190, { franja: ACENTO });
+                    titular(v, px + w / 2, 1100, 100, 'oro', { max: w - 30 }); t(n, px + w / 2, 1176, 26, GRIS, { esp: 8 });
+                });
+                pie();
+            },
+            escuadra() {
+                const jug = x.jugadores.slice(0, 4), total = k => jug.reduce((s, j) => s + (j[k] || 0), 0), max = Math.max(1, ...jug.map(j => j.kills));
+                cabecera('ESCUADRA', x.nombre.replace(/^Escuadra /i, '').toUpperCase());
+                rayos(260, 515, 300, .18); luzRadial(260, 515, 240, RGB2, .5);
+                logo(x.equipo, 260, 490, 260, 40);
+                conSombra(() => t(limpio(x.equipo).toUpperCase(), 260, 660, 56, BLANCO, { max: 380, it: true }));
+                titular(total('kills'), 746, 450, 220);
+                t('KILLS DE LA ESCUADRA', 746, 578, 32, BLANCO, { max: 500, esp: 3 });
+                t(`${num(total('dano'))} DE DAÑO`, 746, 626, 30, GRIS, { esp: 3 });
+                if (x.dato) t(x.dato, 746, 672, 26, ORO, { max: 500, esp: 2 });
+                jug.forEach((j, i) => {
+                    const y = 720 + i * 126, h = 110;
+                    panel(M, y, ANCHO, h, { color: i ? LINEA : `rgba(${RGB},.6)` });
+                    poli([[M + 20, y + 20], [M + 90, y + 20], [M + 78, y + h - 20], [M + 8, y + h - 20]], i ? ACENTO : metal(y + 20, y + h - 20));
+                    t(i + 1, M + 49, y + h / 2 + 2, 50, i ? SOBRE : '#1c1203', { it: true });
+                    t(j.jugador, M + 116, y + 38, 44, BLANCO, { max: 420, lado: 'left' });
+                    t(`${num(j.dano)} DAÑO`, M + 116, y + 80, 25, GRIS, { lado: 'left', esp: 2 });
+                    c.fillStyle = LINEA; c.fillRect(M + 560, y + h / 2 - 6, 210, 12);
+                    c.fillStyle = metal(y + h / 2 - 6, y + h / 2 + 6); c.fillRect(M + 560, y + h / 2 - 6, 210 * j.kills / max, 12);
+                    titular(j.kills, M + 850, y + 44, 66); t('KILLS', M + 850, y + 87, 24, GRIS, { esp: 4 });
+                });
+                pie();
+            },
+            clasificados() {
+                cabecera('CLASIFICADOS', `${x.filas.length} DE ${x.total} EQUIPOS VAN A LA FINAL`);
+                const cw = (ANCHO - 32) / 3;
+                x.filas.slice(0, 3).forEach((f, i) => {
+                    const px = M + i * (cw + 16), m = ['oro', 'plata', 'bronce'][i];
+                    panel(px, 310, cw, 280, { color: METALES[m][1] });
+                    c.fillStyle = metal(310, 322, m); c.fillRect(px, 310, cw, 10);
+                    luzRadial(px + cw / 2, 432, 100, HALO[m], .28);
+                    titular(i + 1, px + 34, 362, 60, m);
+                    logo(f.nombre, px + cw / 2, 430, 170, 22);
+                    t(limpio(f.nombre).toUpperCase(), px + cw / 2, 532, 36, BLANCO, { max: cw - 22, it: true });
+                    t(f.puntos + ' PTS', px + cw / 2, 568, 28, METALES[m][1]);
+                });
+                const resto = x.filas.slice(3), filas = Math.max(1, Math.ceil(resto.length / 3)), alto = Math.min(150, Math.floor(640 / filas));
+                resto.forEach((f, i) => {
+                    const px = M + (i % 3) * (cw + 16), y = 604 + Math.floor(i / 3) * alto, h = alto - 12, lado = Math.min(84, h - 22);
+                    panel(px, y, cw, h, { r: 10 }); caja(px, y + 16, 5, h - 32, ORO, 2);
+                    logo(f.nombre, px + 18 + lado / 2, y + h / 2, lado);
+                    const ix = px + lado + 30;
+                    t(limpio(f.nombre).toUpperCase(), ix, y + h / 2 - 14, 30, BLANCO, { max: cw - lado - 42, lado: 'left' });
+                    t(`#${i + 4}  ·  ${f.puntos} PTS`, ix, y + h / 2 + 20, 22, ORO, { max: cw - lado - 42, lado: 'left' });
+                });
+                pie();
+            },
+            mdfinal() {
+                cabecera('BOOYAH DE ORO', 'MATCH DAY FINAL');
+                cartelFecha(x.fecha, 310);
+                const cw = (ANCHO - 32) / 3, filas = Math.max(1, Math.ceil(x.equipos.length / 3)), alto = Math.min(150, Math.floor(652 / filas)), h = alto - 10;
+                x.equipos.forEach((e, i) => {
+                    const px = M + (i % 3) * (cw + 16), y = 510 + Math.floor(i / 3) * alto, lado = Math.min(84, h - 36);
+                    panel(px, y, cw, h, { franja: ACENTO, r: 10 });
+                    logo(e.nombre, px + cw / 2, y + 12 + lado / 2, lado);
+                    caja(px + 10, y + 16, 38, 34, ORO, 5); t(e.letra || '?', px + 29, y + 34, 28, TINTA, { max: 32 });
+                    t(limpio(e.nombre).toUpperCase(), px + cw / 2, y + h - 18, 28, BLANCO, { max: cw - 20 });
+                });
+                pastilla(x.meta ? `META ${x.meta} PUNTOS + BOOYAH` : 'EL BOOYAH DE ORO DECIDE', W / 2, 1200, 28);
+                pie();
             }
-
-            const som = c.createLinearGradient(0, H - 130, 0, H - 84); som.addColorStop(0, 'rgba(6,5,5,0)'); som.addColorStop(1, NEGRO); c.fillStyle = som; c.fillRect(0, H - 130, W, 130);
-            c.fillStyle = '#2b2527'; c.fillRect(M, H - 92, ancho, 2);
-            t('CRAZY PUMAS', M, H - 50, 36, BLANCO, 420, { lado: 'left', espacio: 4 }); t('@pumas_e7_gaming', W - M, H - 50, 28, GRIS, 420, { lado: 'right' });
-            t('IMPULSADO POR PROYECTN', W / 2, H - 17, 20, GRIS, 500, { espacio: 5 });
-        }
-
-        /* Cartel de clasificados: papel y tinta, sin brillos ni degradados; los logos son el color */
-        async function cartel() {
-            const PAPEL = '#EDE8DC', TINTA = '#10150F', VERDE = '#8A6516', M = 56;
-            c.fillStyle = PAPEL; c.fillRect(0, 0, W, H);
-            const t = (s, px, py, tam, color, ancho, lado) => texto(s, px, py, tam, color || TINTA, ancho, lado || 'left');
-            const marca = (f, px, py, lado) => {                       // logo recortado en cuadro, como una estampa
-                const i = imgs.get(f.nombre);
-                c.save(); c.beginPath(); c.rect(px, py, lado, lado); c.clip(); c.fillStyle = TINTA; c.fillRect(px, py, lado, lado);
-                if (i && i.limpia) { const k = Math.min(lado / i.img.width, lado / i.img.height); c.drawImage(i.img, px + (lado - i.img.width * k) / 2, py + (lado - i.img.height * k) / 2, i.img.width * k, i.img.height * k); }
-                else t(String(f.nombre).slice(0, 2).toUpperCase(), px + lado / 2, py + lado / 2, lado * .5, PAPEL, lado - 16, 'center');
-                c.restore();
-            };
-            const sello = await S.cargarImagen('../imagenes/crazy-pumas.png');
-            if (sello) { const k = Math.min(170 / sello.img.width, 170 / sello.img.height); c.fillStyle = TINTA; c.fillRect(W - M - 190, 48, 190, 190); c.drawImage(sello.img, W - M - 95 - sello.img.width * k / 2, 143 - sello.img.height * k / 2, sello.img.width * k, sello.img.height * k); }
-            t(x.titulo.toUpperCase(), M, 72, 34, VERDE, 760);
-            t('CLASIFICADOS', M, 186, 168, TINTA, 750);
-            t(`${x.filas.length} de ${x.total} equipos`.toUpperCase(), W - M, 290, 40, TINTA, 300, 'right');
-            c.fillStyle = TINTA; c.fillRect(M, 326, W - M * 2, 8);
-
-            // los tres primeros, grandes
-            const hueco = 20, ancho3 = (W - M * 2 - hueco * 2) / 3;
-            x.filas.slice(0, 3).forEach((f, i) => {
-                const px = M + i * (ancho3 + hueco);
-                marca(f, px, 356, ancho3);
-                c.fillStyle = i === 0 ? VERDE : TINTA; c.fillRect(px, 356, 76, 76);
-                t(i + 1, px + 38, 396, 60, PAPEL, 60, 'center');
-                t(f.nombre.toUpperCase(), px, 356 + ancho3 + 34, 42, TINTA, ancho3);
-                t(f.puntos + ' PTS', px, 356 + ancho3 + 74, 30, VERDE, ancho3);
-            });
-
-            // el resto en lista a tres columnas
-            const resto = x.filas.slice(3), filas = Math.max(1, Math.ceil(resto.length / 3));
-            const y0 = 356 + ancho3 + 108, alto = Math.min(128, (1236 - y0) / filas);
-            resto.forEach((f, i) => {
-                const px = M + (i % 3) * (ancho3 + hueco), y = y0 + Math.floor(i / 3) * alto, lado = alto - 34;
-                c.fillStyle = TINTA; c.fillRect(px, y, ancho3, 2);
-                marca(f, px, y + 16, lado);
-                t(`${String(i + 4).padStart(2, '0')}  ·  ${f.puntos} PTS`, px + lado + 14, y + 30, 24, VERDE, ancho3 - lado - 16);
-                const nombre = f.nombre.toUpperCase(), cabe = ancho3 - lado - 16, medio = y + 16 + lado * .64;
-                c.font = letra(32);
-                const partes = c.measureText(nombre).width > cabe ? nombre.split(' ') : [nombre], mitad = Math.ceil(partes.length / 2);
-                if (partes.length > 1) [partes.slice(0, mitad), partes.slice(mitad)].forEach((l, n) => t(l.join(' '), px + lado + 14, medio - 10 + n * 28, 28, TINTA, cabe));
-                else t(nombre, px + lado + 14, medio, 34, TINTA, cabe);
-            });
-
-            c.fillStyle = TINTA; c.fillRect(0, H - 96, W, 96);
-            t('CRAZY PUMAS', M, H - 62, 40, PAPEL, 420); t('@pumas_e7_gaming', M, H - 26, 30, PAPEL, 420);
-            t('NOS VEMOS EN LA FINAL', W - M, H - 62, 36, PAPEL, 520, 'right'); t('IMPULSADO POR PROYECTN', W - M, H - 26, 24, PAPEL, 520, 'right');
-        }
-
-        /* Match day de la final: el mismo cartel en negativo, con el oro del Booyah */
-        async function diaDeFinal() {
-            const FONDO = '#10150F', PAPEL = '#EDE8DC', ORO = '#E0AE3A', M = 56;
-            c.fillStyle = FONDO; c.fillRect(0, 0, W, H);
-            const t = (s, px, py, tam, color, ancho, lado) => texto(s, px, py, tam, color || PAPEL, ancho, lado || 'left');
-            const sello = await S.cargarImagen('../imagenes/crazy-pumas.png');
-            if (sello) { const k = Math.min(150 / sello.img.width, 150 / sello.img.height); c.drawImage(sello.img, W - M - 75 - sello.img.width * k / 2, 165 - sello.img.height * k / 2, sello.img.width * k, sello.img.height * k); }
-            t('MATCH DAY FINAL', M, 74, 38, ORO, 760);
-            t('BOOYAH', M, 172, 170, PAPEL, 780); t('DE ORO', M, 322, 170, ORO, 780);
-
-            const d = x.fecha && new Date(x.fecha), f = o => new Intl.DateTimeFormat('es', o).format(d);
-            c.fillStyle = ORO; c.fillRect(0, 420, W, 128);
-            t(d ? f({ timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase() : 'FECHA POR CONFIRMAR', M, 460, 46, FONDO, W - M * 2);
-            t(d ? [['COL', 'America/Bogota'], ['MEX', 'America/Mexico_City'], ['ARG', 'America/Argentina/Buenos_Aires']]
-                .map(([p, z]) => p + ' ' + f({ timeZone: z, hour: '2-digit', minute: '2-digit', hour12: false })).join('    ') : 'Horario por confirmar', M, 514, 40, FONDO, W - M * 2);
-
-            const hueco = 20, ancho = (W - M * 2 - hueco * 2) / 3, filas = Math.max(1, Math.ceil(x.equipos.length / 3));
-            const y0 = 580, alto = Math.min(130, (1232 - y0) / filas), lado = alto - 30;
-            x.equipos.forEach((e, i) => {
-                const px = M + (i % 3) * (ancho + hueco), y = y0 + Math.floor(i / 3) * alto, izq = px + lado + 14, cabe = ancho - lado - 14;
-                c.fillStyle = 'rgba(237,232,220,.18)'; c.fillRect(px, y, ancho, 2);
-                c.fillStyle = PAPEL; c.fillRect(px, y + 14, lado, lado);
-                c.fillStyle = FONDO; c.fillRect(px + 3, y + 17, lado - 6, lado - 6);
-                logo(e.nombre, px + lado / 2, y + 14 + lado / 2, lado - 6, lado - 6);
-                c.fillStyle = ORO; c.fillRect(izq, y + 14, 40, 36);
-                t(e.letra || '?', izq + 20, y + 33, 30, FONDO, 36, 'center');
-                const nombre = e.nombre.toUpperCase(), medio = y + 14 + lado * .76;
-                c.font = letra(30);
-                const partes = c.measureText(nombre).width > cabe ? nombre.split(' ') : [nombre], mitad = Math.ceil(partes.length / 2);
-                if (partes.length > 1) [partes.slice(0, mitad), partes.slice(mitad)].forEach((l, n) => t(l.join(' '), izq, medio - 14 + n * 24, 24, PAPEL, cabe));
-                else t(nombre, izq, medio, 30, PAPEL, cabe);
-            });
-
-            c.fillStyle = PAPEL; c.fillRect(0, H - 96, W, 96);
-            t('CRAZY PUMAS', M, H - 62, 40, FONDO, 420); t('@pumas_e7_gaming', M, H - 26, 30, FONDO, 420); t('IMPULSADO POR PROYECTN', W - M, H - 26, 24, FONDO, 520, 'right');
-            t(x.meta ? `META ${x.meta} PUNTOS + BOOYAH` : 'EL BOOYAH DE ORO DECIDE', W - M, H - 62, 34, FONDO, 520, 'right');
-        }
+        };
+        (piezas[x.tipo] || piezas.escuadra).call(piezas);
     }
 
     function descargar(lienzo, nombre) {

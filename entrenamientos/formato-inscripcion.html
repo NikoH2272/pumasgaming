@@ -43,6 +43,8 @@
             <label>Instagram del equipo<input id="fiInsta" required maxlength="80" placeholder="@tuequipo" autocapitalize="off"></label>
         </div>
         <label>País del equipo<select id="fiPais" required></select></label>
+        <label id="fiGrupoCaja" hidden>Tu grupo<select id="fiGrupo"></select></label>
+        <p class="fi-nota" id="fiGrupoNota" hidden></p>
         <div class="fi-letras-caja"><p>Letras de tu logo en el juego</p><div id="fiLetras"></div></div>
         <label>Logo del equipo (obligatorio, mejor PNG sin fondo)<input id="fiLogo" type="file" accept="image/png,image/jpeg,image/webp" required></label>
         <div class="fi-vista" id="fiVista"></div><p class="fi-nota" id="fiFondo"></p>
@@ -56,6 +58,6 @@
 </main>
 <script src="formato-logo.js?v=2"></script>
 <script src="formato-letras.js?v=1"></script>
-<script src="formato-inscripcion.js?v=5"></script>
+<script src="formato-inscripcion.js?v=6"></script>
 </body>
 </html>

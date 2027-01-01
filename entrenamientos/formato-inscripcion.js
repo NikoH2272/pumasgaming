@@ -35,6 +35,7 @@
             $('fiEquipo').value = data.equipo; $('fiEquipo').readOnly = true;
             $('fiEnviar').textContent = data.listo ? 'Actualizar mis datos' : 'Guardar datos y logo';
             $('fiForm').hidden = false;
+            await pintarGrupo();
             return;
         }
         const { data, error } = await P.db().rpc('formato_especial_ver', { p_cupo: null });
@@ -52,6 +53,27 @@
         const abierto = cupo && cupo.estado === 'ABIERTO' && n < cupo.cupos_totales;
         $('fiEstado').textContent = !cupo ? 'Pronto abrimos las inscripciones.' : abierto ? `Quedan ${cupo.cupos_totales - n} de ${cupo.cupos_totales} cupos · el horario de tu grupo sale después del sorteo` : 'Cupos agotados.';
         if (!inscrito) $('fiForm').hidden = !abierto;
+    }
+
+    // el equipo VIP marca su grupo; cada opción dice a qué hora juega
+    async function pintarGrupo() {
+        const { data, error } = await P.db().rpc('formato_especial_vip_grupo', { p_codigo: codigo });
+        if (error || !data) return;
+        const dia = new Intl.DateTimeFormat('es', { timeZone: 'America/Bogota', day: 'numeric', month: 'short' });
+        const hora = new Intl.DateTimeFormat('es', { timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit', hour12: false });
+        const horarios = g => Object.entries(data.horarios || {}).filter(([k, x]) => k.includes(g) && x?.fecha).map(([, x]) => new Date(x.fecha)).sort((a, b) => a - b);
+        const cuando = g => { const h = horarios(g); return h.length ? `${dia.format(h[0])} · COL ${h.map(x => hora.format(x)).join(' / ')}` : 'horario por confirmar'; };
+        const nota = $('fiGrupoNota');
+        if (data.sorteado) {
+            nota.textContent = data.elegido ? `Tu grupo: ${data.elegido} · ${cuando(data.elegido)}` : 'Los grupos ya se sortearon.';
+            nota.hidden = false;
+            return;
+        }
+        $('fiGrupo').innerHTML = '<option value="">Sin preferencia (sorteo)</option>' + data.grupos.map(g => {
+            const lleno = !data.libres[g] && data.elegido !== g;
+            return `<option value="${g}"${data.elegido === g ? ' selected' : ''}${lleno ? ' disabled' : ''}>Grupo ${g} · ${esc(cuando(g))}${lleno ? ' · lleno' : ''}</option>`;
+        }).join('');
+        $('fiGrupoCaja').hidden = false;
     }
 
     async function subirLogo() {
@@ -75,6 +97,11 @@
         if (letras !== '*' && letras.length !== 2) return aviso('Marca 2 letras de tu equipo o «Tenemos todas».');
         if (!archivo) return aviso('El logo es obligatorio.');
         const boton = $('fiEnviar'); boton.disabled = true; aviso('Inscribiendo…');
+        const grupo = vip && !$('fiGrupoCaja').hidden && $('fiGrupo').value;
+        if (grupo) {
+            const r = await P.db().rpc('formato_especial_vip_grupo', { p_codigo: codigo, p_grupo: grupo });
+            if (r.error) { boton.disabled = false; aviso(r.error.message); await pintarGrupo(); return; }
+        }
         const { data, error } = vip ? await P.db().rpc('formato_especial_vip_completar', { p_codigo: codigo, p_telefono: tel, p_instagram: $('fiInsta').value.trim(), p_pais: $('fiPais').value, p_letras: letras })
             : await P.db().rpc('formato_especial_inscribir', {
             p_cupo: cupo.id, p_equipo: equipo, p_telefono: tel, p_instagram: $('fiInsta').value.trim(), p_pais: $('fiPais').value,

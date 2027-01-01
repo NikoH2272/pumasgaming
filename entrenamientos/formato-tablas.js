@@ -38,11 +38,14 @@
     }
 
     /* Sorteo: orden al azar y reparto por turnos A, B, C */
-    function sortear(equipos, azar) {
+    function sortear(equipos, azar, elegidos) {
         const l = equipos.slice();
         for (let i = l.length - 1; i > 0; i--) { const j = azar(i + 1); [l[i], l[j]] = [l[j], l[i]]; }
         const grupos = Object.fromEntries(GRUPOS.map(g => [g, []]));
-        l.forEach((e, i) => grupos[GRUPOS[i % GRUPOS.length]].push(e.id));
+        // primero los que ya marcaron su grupo; el resto llena siempre el grupo con menos equipos
+        const fijo = e => grupos[(elegidos || {})[e.id]];
+        l.filter(fijo).forEach(e => fijo(e).push(e.id));
+        l.filter(e => !fijo(e)).forEach(e => GRUPOS.map(g => grupos[g]).reduce((a, b) => b.length < a.length ? b : a).push(e.id));
         return { grupos, orden: l.map(e => e.id) };
     }
 
