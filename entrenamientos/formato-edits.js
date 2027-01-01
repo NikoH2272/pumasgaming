@@ -86,7 +86,13 @@
                 mvp: porKills.find(j => suyos.has(j.equipo)) };
         };
         const podioFinal = { nombre: 'Podio de la final', tipo: 'podio', listo: (fin?.tabla?.length || 0) > 2, top: (fin?.tabla || []).slice(0, 3), oro: fin?.campeon?.id };
-        return [podioFinal, topLetales, ...destacadas, diaFinal, { nombre: 'Clasificados', tipo: 'clasificados', listo: clasificados.length > 0, filas: clasificados, total: general.length, fin }, ...perfiles, ...antes, ...deFinal,
+        const horas = [...T.CRUCES.map(c => ({ nombre: c.nombre.replace(' vs ', ' × '), fecha: E.datos.horarios?.[c.k]?.fecha }))
+            .sort((a, b) => new Date(a.fecha || '9999') - new Date(b.fecha || '9999')),
+            ...(E.f?.repechaje ? [{ nombre: 'REPECHAJE', fecha: E.datos.repechaje?.fecha, clase: 'rep' }] : []),
+            { nombre: 'GRAN FINAL', fecha: E.datos.final?.fecha, clase: 'fin' }];
+        const formato = { nombre: 'Formato y horarios', tipo: 'formato', listo: horas.some(h => h.fecha), horas, reglas: E.f?.repechaje,
+            cuantos: E.cupo?.cupos_totales, ngrupos: T.GRUPOS.length, salas: E.f?.salas };
+        return [formato, podioFinal, topLetales, ...destacadas, diaFinal, { nombre: 'Clasificados', tipo: 'clasificados', listo: clasificados.length > 0, filas: clasificados, total: general.length, fin }, ...perfiles, ...antes, ...deFinal,
             { nombre: 'Campeón', tipo: 'campeon', listo: completo && general.length > 0, e: general[0] },
             { nombre: 'Podio', tipo: 'podio', listo: general.length > 2, top: general.slice(0, 3) },
             { nombre: 'Tabla general', tipo: 'tablah', listo: general.length > 0, filas: general },   // horizontal: caben los 28
@@ -399,6 +405,32 @@
                 c.fillStyle = LINEA; c.fillRect(M2, 1012, AW - M2 * 2, 2);
                 t(P.NOMBRE, M2, 1046, 34, BLANCO, { lado: 'left', esp: 4 }); t('@pumas_e7_gaming', AW - M2, 1046, 28, GRIS, { lado: 'right' });
                 t('IMPULSADO POR PROYECTN', AW / 2, 1046, 20, GRIS, { esp: 5 });
+            },
+            formato() {                       // todos los horarios del día: cruces, repechaje y gran final
+                const Z = [['COL', 'America/Bogota'], ['MX', 'America/Mexico_City'], ['ARG', 'America/Argentina/Buenos_Aires']];
+                const hora = (iso, z) => iso ? new Intl.DateTimeFormat('en-US', { timeZone: z, hour: 'numeric', minute: '2-digit' }).format(new Date(iso)) : '—';
+                const dia = x.horas.find(h => h.fecha)?.fecha;
+                cabecera('EL FORMATO', `${x.ngrupos} GRUPOS · ${x.cuantos} EQUIPOS`);
+                if (dia) pastilla(new Intl.DateTimeFormat('es', { timeZone: Z[0][1], weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(dia)).toUpperCase(), W / 2, 334, 32);
+                const xC = 598, xM = 778, xA = 924, y0 = 386;
+                barra(y0, [['ENFRENTAMIENTO', M + 30, 'left'], ['COLOMBIA', xC], ['MÉXICO', xM], ['ARGENTINA', xA]]);
+                const paso = Math.min(94, Math.floor((x.reglas ? 694 : 760) / x.horas.length)), h = paso - 9;
+                x.horas.forEach((f, i) => {
+                    const y = y0 + 54 + i * paso, m = y + h / 2 + 2, fin = f.clase === 'fin', rep = f.clase === 'rep';
+                    const tinta = fin ? TINTA : BLANCO;
+                    if (fin) conSombra(() => caja(M, y, ANCHO, h, metal(y, y + h), 10), 34, `rgba(${P.RGB},.55)`, 0);
+                    else { panel(M, y, ANCHO, h, { color: rep ? ORO : LINEA, r: 10 }); caja(M, y, 8, h, rep ? ORO : ACENTO, 3); }
+                    t(f.nombre, M + 30, m, fin || rep ? 50 : 56, fin ? TINTA : rep ? ORO : BLANCO, { max: 320, lado: 'left', it: true });
+                    t(hora(f.fecha, Z[0][1]), xC, m, 46, fin ? TINTA : ORO, { max: 178, it: true });
+                    t(hora(f.fecha, Z[1][1]), xM, m, 30, tinta, { max: 140 });
+                    t(hora(f.fecha, Z[2][1]), xA, m, 30, tinta, { max: 140 });
+                });
+                if (x.reglas) {
+                    const r = x.reglas, y = 1172;
+                    t(`TOP ${r.directos} DIRECTO A LA FINAL`, W / 2, y, 34, ORO, { esp: 4, it: true });
+                    t(`DEL ${r.directos + 1} AL ${r.directos + r.juegan} JUEGAN REPECHAJE Y PASAN ${r.pasan}`, W / 2, y + 44, 28, BLANCO, { esp: 3 });
+                }
+                pie();
             },
             tablaFinal() {
                 cabecera('TABLA DE LA FINAL');
