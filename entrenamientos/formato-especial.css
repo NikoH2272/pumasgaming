@@ -184,3 +184,4 @@ body .fe-grupo li button.fe-mover.on { outline: 2px solid var(--oro); outline-of
 .fe-bien canvas { width: 100%; height: auto; }
 .fe-bien-extra { display: grid; gap: 6px; } .fe-bien-extra textarea { padding: 10px; border: 1px solid var(--linea); background: var(--s1); color: var(--piel); font: 15px var(--f-txt); }
 @media (max-width: 820px) { .fe-bien { grid-template-columns: minmax(0, 1fr); } }
+.fe-bien li .fe-bien-logo { flex: none; min-width: 0; padding: 0 12px; cursor: pointer; }

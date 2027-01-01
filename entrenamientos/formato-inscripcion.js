@@ -66,9 +66,10 @@
         const horarios = g => Object.entries(data.horarios || {}).filter(([k, x]) => k.includes(g) && x?.fecha).map(([, x]) => new Date(x.fecha)).sort((a, b) => a - b);
         const cuando = g => { const h = horarios(g); return h.length ? `${dia.format(h[0])} · COL ${h.map(x => hora.format(x)).join(' / ')}` : 'horario por confirmar'; };
         const nota = $('fiGrupoNota');
-        if (data.sorteado) {
-            nota.textContent = data.elegido ? `Tu grupo: ${data.elegido} · ${cuando(data.elegido)}` : 'Los grupos ya se sortearon.';
+        if (data.sorteado || data.cerrado) {
+            nota.textContent = data.elegido ? `Tu grupo: ${data.elegido} · ${cuando(data.elegido)}` : data.sorteado ? 'Los grupos ya se sortearon.' : 'La elección de grupo ya cerró: tu grupo sale en el sorteo.';
             nota.hidden = false;
+            $('fiGrupoCaja').hidden = true;
             return;
         }
         $('fiGrupo').innerHTML = '<option value="">Sin preferencia (sorteo)</option>' + data.grupos.map(g => {

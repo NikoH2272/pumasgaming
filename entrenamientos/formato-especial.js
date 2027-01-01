@@ -40,6 +40,11 @@
         }
     }
     async function guardar(datos, texto) {
+        // el grupo que marcó un VIP después de abrir esta página no se pisa
+        if (datos.elegidos === E.datos.elegidos) {
+            const actual = (await rpc('formato_especial_ver', { p_cupo: E.cupo.id })).datos || {};
+            if (actual.elegidos) datos = { ...datos, elegidos: actual.elegidos };
+        }
         await rpc('formato_especial_guardar', { p_token: P.sesion()?.token, p_cupo: E.cupo.id, p_datos: datos });
         E.datos = datos; E.bloques = null; aviso(texto || 'Guardado.'); pintar();
     }
@@ -276,6 +281,8 @@
             const nombre = e => e ? eq(e.nombre) : '<span class="fe-libre">Libre</span>';
             caja.innerHTML = `<div class="fe-acciones">
                     ${admin ? `<button type="button" class="fe-btn oro" data-sortear><i class="fa-solid fa-shuffle"></i> ${hecho ? 'Repetir sorteo' : 'Hacer sorteo'}</button>` : ''}
+                    ${admin && !hecho ? `<button type="button" class="fe-btn" data-grupo-vip><i class="fa-solid fa-${E.datos.grupo_cerrado ? 'lock' : 'lock-open'}"></i> ${E.datos.grupo_cerrado ? 'Elección VIP cerrada · abrir' : 'Cerrar elección de grupo VIP'}</button>` : ''}
+                    ${admin && !hecho && E.datos.elegidos ? `<p class="fe-nota">Marcaron grupo (el sorteo los deja ahí): ${equipos().filter(e => E.datos.elegidos[e.id]).map(e => `${esc(e.nombre)} → ${esc(E.datos.elegidos[e.id])}`).join(' · ')}</p>` : ''}
                     <button type="button" class="fe-btn" data-ver ${hecho ? '' : 'disabled'}><i class="fa-solid fa-play"></i> Ver sorteo</button>
                     <button type="button" class="fe-btn" data-bajar ${hecho ? '' : 'disabled'}><i class="fa-solid fa-download"></i> Descargar video</button></div>
                 <p class="fe-nota">${hecho ? 'Grupos sorteados.' : 'Todavía no hay sorteo: mientras tanto los grupos van por orden de inscripción.'}</p>
@@ -301,7 +308,7 @@
             const lista = cruces(), fin = await final(), pasan = await cruceFinal(), rep = await repechaje(), bl = await bloquesVivos();
             const estado = k => { const b = bl.find(x => x.k === k); return b?.vivo ? '<p class="fe-estado vivo">En juego</p>' : b?.filas.length ? '<p class="fe-estado fin">Finalizado</p>' : '<p class="fe-estado">Pendiente</p>'; };
             const todo = textoTodo(lista) + (pasan ? '\n\n➖➖➖➖➖\n\n' + textoFinal(pasan, fin) : '');
-            caja.innerHTML = `${E.f.salas ? `<p class="fe-nota">${E.f.salas} salas por cruce · 20 minutos de producción entre bloques.</p>` : ''}${admin ? `<div class="fe-acciones"><button type="button" class="fe-btn oro" data-copiar="${esc(todo)}"><i class="fa-solid fa-copy"></i> Copiar texto de todo</button></div>` : ''}<div class="fe-cruces">${lista.map(c => {
+            caja.innerHTML = `${E.f.salas ? `<p class="fe-nota">${E.f.salas} salas por cruce · 20 minutos de producción entre bloques.</p>` : ''}${admin ? `<div class="fe-acciones"><button type="button" class="fe-btn oro" data-copiar="${esc(todo)}"><i class="fa-solid fa-copy"></i> Copiar texto de todo</button><button type="button" class="fe-btn" data-copiar="${esc(textoHorarios())}"><i class="fa-solid fa-clock"></i> Horarios para el grupo general</button></div>` : ''}<div class="fe-cruces">${lista.map(c => {
                 const x = h[c.k] || {};
                 return `<article class="fe-cruce"><h3>${c.nombre}</h3>${estado(c.k)}
                     <div class="fe-horas">${x.fecha ? `<small>${esc(new Intl.DateTimeFormat('es', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(x.fecha)))}</small>${horas(x.fecha)}` : '<small>Horario por confirmar</small>'}</div>
@@ -352,10 +359,10 @@
         },
         async bienvenidas(caja) {
             const nombres = nombresBien();
-            caja.innerHTML = `${selectorMarca()}<p class="fe-nota">Marca los equipos: si es uno baja la imagen; si son varios, un ZIP.</p>
+            caja.innerHTML = `${selectorMarca()}<p class="fe-nota">Marca los equipos: si es uno baja la imagen; si son varios, un ZIP. Si un logo quedó mal, súbelo de nuevo con «Logo».</p>
                 <div class="fe-acciones"><button type="button" class="fe-btn" data-bien-todos="1">Marcar todos</button><button type="button" class="fe-btn" data-bien-todos="">Ninguno</button>
                 <button type="button" class="fe-btn oro" id="feBienBajar" data-bien-bajar disabled>Descargar</button></div>
-                <div class="fe-bien"><ul>${nombres.map(n => `<li><label><input type="checkbox" data-bien="${esc(n)}"${bienSel.has(n) ? ' checked' : ''}>${logo(n)}<span>${esc(n)}</span></label><button type="button" class="fe-btn" data-bien-una="${esc(n)}" aria-label="Descargar la de ${esc(n)}"><i class="fa-solid fa-download"></i></button></li>`).join('') || '<li class="fe-nota">Todavía no hay inscritos: escríbelos abajo.</li>'}</ul>
+                <div class="fe-bien"><ul>${nombres.map(n => { const e = equipos().find(x => x.nombre === n); return `<li><label><input type="checkbox" data-bien="${esc(n)}"${bienSel.has(n) ? ' checked' : ''}>${logo(n)}<span>${esc(n)}</span></label><button type="button" class="fe-btn" data-bien-una="${esc(n)}" aria-label="Descargar la de ${esc(n)}"><i class="fa-solid fa-download"></i></button>${e ? `<label class="fe-btn fe-bien-logo" title="${logoUrl(n) ? 'Cambiar' : 'Subir'} logo de ${esc(n)}"><i class="fa-solid fa-upload"></i> Logo<input type="file" data-subir="${e.id}" accept="image/png,image/jpeg,image/webp" hidden></label>` : ''}</li>`; }).join('') || '<li class="fe-nota">Todavía no hay inscritos: escríbelos abajo.</li>'}</ul>
                 <canvas id="feBienMuestra" width="1080" height="1350" hidden></canvas></div>
                 <label class="fe-bien-extra">Otros equipos (uno por línea)<textarea id="feBienExtra" rows="3">${esc(bienExtra)}</textarea></label>`;
             await estadoBien();
@@ -473,6 +480,19 @@
         const d = new Date(iso);
         return `📅 ${new Intl.DateTimeFormat('es', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).format(d)}\n🕐 `
             + ZONAS.map(([l, z]) => `${l} ${new Intl.DateTimeFormat('es', { timeZone: z, hour: '2-digit', minute: '2-digit', hour12: false }).format(d)}`).join(' · ');
+    }
+    // Cada grupo con sus horarios, para la descripción del grupo general
+    function textoHorarios() {
+        const h = E.datos.horarios || {};
+        const dia = iso => new Intl.DateTimeFormat('es', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(iso));
+        const horas = iso => ZONAS.map(([l, z]) => `${l} ${new Intl.DateTimeFormat('es', { timeZone: z, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso))}`).join(' · ');
+        const linea = (iso, que) => iso ? `🕐 ${horas(iso)}${que ? ' → ' + que : ''}` : `🕐 Por confirmar${que ? ' → ' + que : ''}`;
+        const primera = Object.values(h).map(x => x?.fecha).filter(Boolean).sort()[0] || E.datos.final?.fecha;
+        const bloques = T.GRUPOS.map(g => `*GRUPO ${g}*\n` + cruces().filter(c => c.grupos.includes(g))
+            .sort((a, b) => new Date(h[a.k]?.fecha || '9999') - new Date(h[b.k]?.fecha || '9999'))
+            .map(c => linea(h[c.k]?.fecha, 'vs Grupo ' + c.grupos.find(x => x !== g))).join('\n'));
+        const extra = [...(E.f.repechaje ? [`*REPECHAJE*\n${linea(E.datos.repechaje?.fecha)}`] : []), `🏆 *FINAL · BOOYAH DE ORO*\n${linea(E.datos.final?.fecha)}`];
+        return `*${(E.cupo.titulo || 'FORMATO ESPECIAL').toUpperCase()}*\n${primera ? '📅 ' + dia(primera) + '\n' : ''}\n${[...bloques, ...extra].join('\n\n')}\n\n⏰ Estar en sala antes de la hora.`;
     }
     function textoDescripcion(k) {
         const partidas = cruces().filter(c => c.grupos.includes(k)).map(c => `🎮 *MATCH DAY ${c.nombre}*\n${cuandoDe(E.datos.horarios?.[c.k]?.fecha)}`);
@@ -701,10 +721,12 @@
             else if (b.hasAttribute('data-sortear')) {
                 if (E.equipos.length < E.cupo.cupos_totales && !confirm(`Solo hay ${E.equipos.length} de ${E.cupo.cupos_totales} equipos. ¿Sortear igual?`)) return;
                 if (E.datos.sorteo && !confirm('Ya hay un sorteo guardado. ¿Reemplazarlo?')) return;
+                await cargar(E.cupo.id);                           // inscritos y grupos marcados al día
                 const s = T.sortear(E.equipos, azar, E.datos.elegidos);
                 await guardar({ ...E.datos, grupos: s.grupos, sorteo: { orden: s.orden, fecha: new Date().toISOString() } }, 'Sorteo guardado.');
                 setTimeout(() => video?.reproducir(), 300);
             }
+            else if (b.hasAttribute('data-grupo-vip')) await guardar({ ...E.datos, grupo_cerrado: !E.datos.grupo_cerrado }, E.datos.grupo_cerrado ? 'Los VIP pueden volver a marcar grupo.' : 'Elección de grupo cerrada.');
             else if (b.hasAttribute('data-guardar-horarios')) {
                 const horarios = {};
                 T.CRUCES.forEach(c => {
