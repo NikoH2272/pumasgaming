@@ -67,13 +67,31 @@
         const letales = [...(fin?.jugadores || [])].sort((a, b) => b.kills - a.kills || b.dano - a.dano).slice(0, 15)
             .map(j => ({ nombre: de(j.equipo)?.nombre || j.equipo, jugador: j.jugador, kills: j.kills, dano: j.dano }));
         const topLetales = { nombre: 'Top 15 letales de la final', tipo: 'letales', listo: letales.length > 0, filas: letales };
+        // resultados de cada grupo: puesto en la general, si pasa, jugadores del líder y MVP (solo cruces, sin la final)
+        const delCruce = new Map();
+        bloques.flatMap(b => b.jugadores).forEach(j => {
+            const nombre = de(j.equipo)?.nombre || j.equipo, k = nombre + '|' + T.norm(j.jugador), r = delCruce.get(k) || { jugador: j.jugador, equipo: nombre, kills: 0, dano: 0 };
+            r.kills += j.kills; r.dano += j.dano; delCruce.set(k, r);
+        });
+        const porKills = [...delCruce.values()].sort((a, b) => b.kills - a.kills || b.dano - a.dano);
+        const finalistas = E.datos.formato === 'abcd' && pasan ? new Set(pasan.lados[0].equipos.map(e => String(e.id))) : null;
+        const cupos = E.datos.formato === 'abcd' ? 10 : corte;
+        const resultadoDeGrupo = g => {
+            const f = general.map((e, i) => ({ ...e, puesto: i + 1, pasa: finalistas ? finalistas.has(String(e.id)) : i < cupos }))
+                .filter(e => grupoDe.get(String(e.id)) === g);
+            const suyos = new Set(f.map(e => e.nombre));
+            return { nombre: 'Tabla grupo ' + g, tipo: 'resgrupo', listo: f.length > 0, grupo: g, filas: f,
+                salas: Math.max(0, ...f.map(e => e.salas || 0)),
+                jugadores: porKills.filter(j => j.equipo === f[0]?.nombre).slice(0, 4),
+                mvp: porKills.find(j => suyos.has(j.equipo)) };
+        };
         const podioFinal = { nombre: 'Podio de la final', tipo: 'podio', listo: (fin?.tabla?.length || 0) > 2, top: (fin?.tabla || []).slice(0, 3), oro: fin?.campeon?.id };
         return [podioFinal, topLetales, ...destacadas, diaFinal, { nombre: 'Clasificados', tipo: 'clasificados', listo: clasificados.length > 0, filas: clasificados, total: general.length, fin }, ...perfiles, ...antes, ...deFinal,
             { nombre: 'Campeón', tipo: 'campeon', listo: completo && general.length > 0, e: general[0] },
             { nombre: 'Podio', tipo: 'podio', listo: general.length > 2, top: general.slice(0, 3) },
             ...(general.length > 18 ? [{ nombre: `Tabla general 1 a 14`, tipo: 'tabla', listo: true, filas: general.slice(0, 14) }, { nombre: `Tabla general 15 a ${general.length}`, tipo: 'tabla', listo: true, filas: general.slice(14), desde: 14 }]
                 : [{ nombre: 'Tabla general', tipo: 'tabla', listo: general.length > 0, filas: general }]),
-            ...T.GRUPOS.map(g => { const f = general.filter(x => grupoDe.get(String(x.id)) === g); return { nombre: 'Tabla grupo ' + g, tipo: 'tabla', listo: f.length > 0, filas: f }; }),
+            ...T.GRUPOS.map(resultadoDeGrupo),
             mvp('MVP general', top[0]),
             ...bloques.map(b => mvp('MVP ' + b.nombre, b.jugadores[0])),
             ...bloques.map(b => {
@@ -108,6 +126,7 @@
 
         if (x.tipo === 'clasificados') return cartel();
         if (x.tipo === 'mdfinal') return diaDeFinal();
+        if (x.tipo === 'resgrupo') return resultadoGrupo();
         S.fondo(c, 2400);
         if (x.tipo === 'perfil') {                                    // WhatsApp la recorta en círculo: todo va al centro
             c.strokeStyle = S.ORO; c.lineWidth = 18; c.beginPath(); c.arc(W / 2, W / 2, 506, 0, Math.PI * 2); c.stroke();
@@ -218,6 +237,93 @@
         }
         texto('CRAZY PUMAS  ·  @pumas_e7_gaming', W / 2, H - 56, 36, S.ORO);
         texto('IMPULSADO POR PROYECTN', W / 2, H - 22, 22, '#c9c4b8');
+
+        /* Resultados de un grupo: líder destacado, tabla con puesto en la general y MVP */
+        async function resultadoGrupo() {
+            const ROJO = '#E1101A', ORO = '#F2BE2E', BLANCO = '#F7F5F2', GRIS = '#A9A6A3', NEGRO = '#060505', TINTA = '#140d02', M = 72, ancho = W - M * 2;
+            const sello = await S.cargarImagen('../imagenes/crazy-pumas.png');
+            const t = (s, px, py, tam, color, max, o = {}) => {
+                c.save(); c.textAlign = o.lado || 'center'; c.textBaseline = 'middle'; c.fillStyle = color; c.letterSpacing = (o.espacio || 0) + 'px';
+                const f = n => `${o.italica ? 'italic 800' : '700'} ${n}px ${S.FUENTE}`, v = String(s).replace(/[\u3164\uFFA0\u2800]/g, ' ').replace(/\s+/g, ' ').trim();
+                c.font = f(tam); const m = c.measureText(v).width; if (m > max) c.font = f(Math.floor(tam * max / m));
+                c.fillText(v, px, py); c.restore();
+            };
+            const izq = { lado: 'left' }, cur = { italica: true };
+            const caja = (px, py, w, h, color, r = 8) => { c.beginPath(); c.roundRect(px, py, w, h, r); c.fillStyle = color; c.fill(); };
+            const imagen = (i, cx, cy, lado, alfa) => {
+                if (!i) return;
+                const k = Math.min(lado / i.img.width, lado / i.img.height);
+                c.save(); c.globalAlpha = alfa ?? 1; c.drawImage(i.img, cx - i.img.width * k / 2, cy - i.img.height * k / 2, i.img.width * k, i.img.height * k); c.restore();
+            };
+
+            // fondo: negro con resplandor rojo, sello de agua y zarpazos
+            c.fillStyle = NEGRO; c.fillRect(0, 0, W, H);
+            const luz = c.createRadialGradient(W / 2, 420, 40, W / 2, 420, 900); luz.addColorStop(0, '#34080b'); luz.addColorStop(1, NEGRO); c.fillStyle = luz; c.fillRect(0, 0, W, H);
+            imagen(sello, W / 2, 760, 940, .035);
+            const zarpazos = () => [[0, 300], [56, 352], [112, 396]].forEach(([dx, y]) => { c.fillStyle = ROJO; S.poli(c, [[-40 + dx, y], [190 + dx, y - 620], [-6 + dx, y - 20]]); c.fill(); });
+            c.save(); c.globalAlpha = .9; zarpazos(); c.translate(W, H); c.rotate(Math.PI); zarpazos(); c.restore();
+
+            imagen(sello, W / 2, 66, 96);
+            t(x.titulo.toUpperCase(), W / 2, 128, 26, GRIS, 700, { espacio: 6 });
+            t('GRUPO ' + x.grupo, W / 2, 202, 128, ORO, ancho, cur);
+            t('RESULTADOS' + (x.salas ? ` · ${x.salas} SALAS` : ''), W / 2, 276, 28, BLANCO, ancho, { espacio: 8 });
+
+            // líder del grupo
+            const l = x.filas[0], deg = c.createLinearGradient(M, 304, W - M, 500);
+            deg.addColorStop(0, '#5a0b10'); deg.addColorStop(1, '#150d0d');
+            c.save(); c.shadowColor = 'rgba(242,190,46,.45)'; c.shadowBlur = 30; caja(M, 304, ancho, 300, deg, 14); c.restore();
+            c.strokeStyle = ORO; c.lineWidth = 3; c.beginPath(); c.roundRect(M, 304, ancho, 300, 14); c.stroke();
+            c.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i - Math.PI / 2; c.lineTo(M + 112 + Math.cos(a) * 92, 418 + Math.sin(a) * 92); } c.closePath();
+            c.fillStyle = '#0b0a0a'; c.fill(); c.lineWidth = 5; c.stroke();
+            logo(l.nombre, M + 112, 418, 128, 128);
+            t('LÍDER DEL GRUPO', M + 226, 340, 24, ORO, 400, { lado: 'left', espacio: 5 });
+            t(l.nombre.toUpperCase(), M + 226, 388, 66, BLANCO, ancho - 250, { lado: 'left', italica: true });
+            [['PUNTOS', l.puntos], ['KILLS', l.kills], ['BOOYAH', l.booyahs]].forEach(([n, v], i) => {
+                const px = M + 226 + i * 232; caja(px, 428, 216, 82, 'rgba(0,0,0,.45)');
+                t(v, px + 74, 470, 58, i ? BLANCO : ORO, 120, cur); t(n, px + 162, 470, 22, GRIS, 92, { espacio: 2 });
+            });
+            if (!x.jugadores.length) t('SIN ESTADÍSTICAS DE JUGADORES', W / 2, 559, 26, GRIS, ancho - 40, { espacio: 4 });
+            x.jugadores.forEach((j, i) => {
+                const w = (ancho - 60) / 4, px = M + 18 + i * (w + 8);
+                caja(px, 530, w, 56, 'rgba(255,255,255,.07)', 6);
+                t(j.jugador, px + 14, 559, 27, BLANCO, w - 88, izq); t(j.kills + ' K', px + w - 14, 559, 27, ORO, 60, { lado: 'right' });
+            });
+
+            // tabla del resto del grupo
+            const xB = 622, xK = 724, xP = 832, xG = 956;
+            caja(M, 620, ancho, 44, ROJO, 6);
+            [['#', 112], ['EQUIPO', 228, 'left'], ['BOOYAH', xB], ['KILLS', xK], ['PUNTOS', xP], ['GENERAL', xG]]
+                .forEach(([n, px, lado]) => t(n, px, 643, 22, BLANCO, 96, { lado, espacio: 1 }));
+            x.filas.slice(1, 7).forEach((f, i) => {
+                const y = 672 + i * 76, h = 70, m = y + h / 2;
+                caja(M, y, ancho, h, 'rgba(22,19,20,.95)', 6);
+                caja(M, y, 80, h, i < 2 ? '#2d2a2b' : '#1d1a1b', 6);
+                caja(M, y, 6, h, f.pasa ? ORO : '#5a5254', 3);
+                t(i + 2, 112, m + 1, 42, i < 2 ? BLANCO : GRIS, 60, cur);
+                logo(f.nombre, 190, m, 60, 60);
+                t(f.nombre.toUpperCase(), 232, m + 1, 38, BLANCO, 350, izq);
+                t(f.booyahs, xB, m + 1, 36, f.booyahs ? BLANCO : '#77716f', 90);
+                t(f.kills, xK, m + 1, 36, BLANCO, 90);
+                t(f.puntos, xP, m + 1, 46, ORO, 100, cur);
+                caja(xG - 40, m - 21, 80, 42, f.pasa ? 'rgba(242,190,46,.16)' : 'rgba(255,255,255,.05)', 21);
+                t('#' + f.puesto, xG, m + 1, 28, f.pasa ? ORO : GRIS, 70);
+            });
+
+            if (x.mvp) {
+                caja(M, 1140, ancho, 92, '#170b0c', 10); caja(M, 1140, 190, 92, ORO, 10);
+                t('MVP', M + 95, 1175, 50, TINTA, 170, cur); t('DEL GRUPO', M + 95, 1213, 20, TINTA, 170, { espacio: 3 });
+                logo(x.mvp.equipo, 316, 1186, 70, 66);
+                t(x.mvp.jugador, 364, 1171, 42, BLANCO, 360, { lado: 'left', italica: true });
+                t(x.mvp.equipo.toUpperCase(), 364, 1209, 22, GRIS, 360, { lado: 'left', espacio: 2 });
+                t(x.mvp.kills, 815, 1177, 56, ORO, 100, cur); t('KILLS', 815, 1215, 18, GRIS, 100, { espacio: 3 });
+                t(num(x.mvp.dano), 936, 1177, 44, BLANCO, 130); t('DAÑO', 936, 1215, 18, GRIS, 100, { espacio: 3 });
+            }
+
+            const som = c.createLinearGradient(0, H - 130, 0, H - 84); som.addColorStop(0, 'rgba(6,5,5,0)'); som.addColorStop(1, NEGRO); c.fillStyle = som; c.fillRect(0, H - 130, W, 130);
+            c.fillStyle = '#2b2527'; c.fillRect(M, H - 92, ancho, 2);
+            t('CRAZY PUMAS', M, H - 50, 36, BLANCO, 420, { lado: 'left', espacio: 4 }); t('@pumas_e7_gaming', W - M, H - 50, 28, GRIS, 420, { lado: 'right' });
+            t('IMPULSADO POR PROYECTN', W / 2, H - 17, 20, GRIS, 500, { espacio: 5 });
+        }
 
         /* Cartel de clasificados: papel y tinta, sin brillos ni degradados; los logos son el color */
         async function cartel() {
