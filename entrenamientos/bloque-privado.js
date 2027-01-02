@@ -21,6 +21,8 @@
     const grupoWa = codigoGrupo(new URLSearchParams(ancla.slice(1)).get('g'));
     if ($('bpPais')) $('bpPais').innerHTML = '<option value="">Elige el país…</option>' + PAISES.map(p => `<option>${p}</option>`).join('');
 
+    const tel = () => `${$('bpInd').value} ${$('bpTel').value.trim()}`;
+
     async function verPublico() {
         const d = await rpc('bloque_privado_ver', { p_codigo: codigo });
         $('bpInfo').textContent = `${d.titulo} · ${fecha(d.fecha)} · escoge el horario de tu primera fase (hora Colombia).`;
@@ -47,13 +49,13 @@
             if (letras !== '*' && letras.length !== 2) throw Error('Marca 2 letras o «Tenemos todas».');
             const ig = $('bpInsta').value.trim().toLowerCase().replace(/^(https?:\/\/)?(www\.)?(instagram\.com\/)?@?|\/.*$|\?.*$/g, '');
             if (!/^[a-z0-9._]{2,30}$/.test(ig)) throw Error('Escribe el usuario de Instagram sin espacios, por ejemplo @tuequipo.');
-            const r = await rpc('bloque_privado_inscribir', { p_codigo: codigo, p_equipo: $('bpEquipo').value.trim(), p_telefono: $('bpTel').value.trim(), p_grupo: document.querySelector('[name=grupo]:checked')?.value });
-            if (r.estado !== 'negado') await rpc('bloque_privado_datos', { p_codigo: codigo, p_equipo: $('bpEquipo').value.trim(), p_telefono: $('bpTel').value.trim(), p_instagram: $('bpInsta').value.trim(), p_pais: $('bpPais').value, p_letras: letras });
+            const r = await rpc('bloque_privado_inscribir', { p_codigo: codigo, p_equipo: $('bpEquipo').value.trim(), p_telefono: tel(), p_grupo: document.querySelector('[name=grupo]:checked')?.value });
+            if (r.estado !== 'negado') await rpc('bloque_privado_datos', { p_codigo: codigo, p_equipo: $('bpEquipo').value.trim(), p_telefono: tel(), p_instagram: $('bpInsta').value.trim(), p_pais: $('bpPais').value, p_letras: letras });
             await verPublico();
             let logo = '';
             const archivo = $('bpLogo').files[0];
             if (archivo && r.estado !== 'negado') {
-                try { await window.subirLogoBloque(P.db(), $('bpEquipo').value.trim(), $('bpTel').value.trim(), archivo); logo = ' Tu logo quedó guardado.'; }
+                try { await window.subirLogoBloque(P.db(), $('bpEquipo').value.trim(), tel(), archivo); logo = ' Tu logo quedó guardado.'; }
                 catch (err) { logo = ` El logo no se guardó: ${err.message}`; }
             }
             aviso(sinHorario ? (r.estado === 'negado' ? 'Tu solicitud no fue aprobada. Escribe al staff.' : 'Registro enviado. El staff lo revisa.' + logo) : { aprobado: `Inscrito en el grupo ${r.grupo}, ${HORARIOS[r.grupo]}.`, pendiente: `Solicitud enviada (grupo ${r.grupo}, ${HORARIOS[r.grupo]}). El staff debe aprobarla; el horario no queda reservado hasta entonces.`, negado: 'Tu solicitud no fue aprobada. Escribe al staff.' }[r.estado] + logo);
