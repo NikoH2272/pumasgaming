@@ -5,7 +5,10 @@
     'use strict';
     const HORARIOS = { A: '11:00 AM', B: '11:40 AM', C: '12:20 PM', D: '1:00 PM', E: '1:40 PM', F: '2:20 PM', G: '3:00 PM', H: '3:40 PM', I: '4:20 PM', J: '5:00 PM' };
     const P = window.PumasPortal, esc = P.escaparHtml, $ = id => document.getElementById(id);
-    const codigo = new URLSearchParams(location.hash.slice(1)).get('c');
+    const ancla = window.bpHash || location.hash;
+    const codigo = new URLSearchParams(ancla.slice(1)).get('c');
+    // se devuelve a la dirección para que recargar o compartir no pierda el código
+    if (codigo) history.replaceState(null, '', location.pathname + location.search + ancla);
     const aviso = t => { $('bpAviso').textContent = t; };
     const rpc = async (n, a) => { const r = await P.db().rpc(n, a); if (r.error) throw Error(r.error.message); return r.data; };
     const fecha = f => new Date(f).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'long' });
