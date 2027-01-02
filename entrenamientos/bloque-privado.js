@@ -45,6 +45,8 @@
         try {
             const letras = window.FormatoLetras.valor();
             if (letras !== '*' && letras.length !== 2) throw Error('Marca 2 letras o «Tenemos todas».');
+            const ig = $('bpInsta').value.trim().toLowerCase().replace(/^(https?:\/\/)?(www\.)?(instagram\.com\/)?@?|\/.*$|\?.*$/g, '');
+            if (!/^[a-z0-9._]{2,30}$/.test(ig)) throw Error('Escribe el usuario de Instagram sin espacios, por ejemplo @tuequipo.');
             const r = await rpc('bloque_privado_inscribir', { p_codigo: codigo, p_equipo: $('bpEquipo').value.trim(), p_telefono: $('bpTel').value.trim(), p_grupo: document.querySelector('[name=grupo]:checked')?.value });
             if (r.estado !== 'negado') await rpc('bloque_privado_datos', { p_codigo: codigo, p_equipo: $('bpEquipo').value.trim(), p_telefono: $('bpTel').value.trim(), p_instagram: $('bpInsta').value.trim(), p_pais: $('bpPais').value, p_letras: letras });
             await verPublico();
@@ -66,14 +68,15 @@
 
     let datos = null;
     document.head.insertAdjacentHTML('beforeend', `<style>
-        #bpSolicitudes{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;padding:0;list-style:none}
-        #bpSolicitudes li{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px;border:1px solid rgba(216,195,149,.25);border-radius:10px;overflow-wrap:anywhere;text-align:center}
-        #bpSolicitudes li>span{flex:1}
-        #bpSolicitudes .bp-logo{aspect-ratio:1;border-radius:8px;overflow:hidden;background:repeating-conic-gradient(#8a8a8a 0 25%,#d6d6d6 0 50%) 0 0/20px 20px}
-        #bpSolicitudes .bp-logo img{display:block;width:100%;height:100%;object-fit:contain}
-        #bpSolicitudes .bp-fondo{padding:4px;border-radius:6px;font-size:.85rem;background:#2a2a2a}
-        #bpSolicitudes .bp-fondo.bien{background:#14532d;color:#bbf7d0}
-        #bpSolicitudes .bp-fondo.mal{background:#7f1d1d;color:#fecaca}
+        #bpSolicitudes,#bpNegados ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;padding:0;list-style:none}
+        :is(#bpSolicitudes,#bpNegados) li{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px;border:1px solid rgba(216,195,149,.25);border-radius:10px;overflow-wrap:anywhere;text-align:center}
+        :is(#bpSolicitudes,#bpNegados) li>span{flex:1}
+        :is(#bpSolicitudes,#bpNegados) .bp-logo{aspect-ratio:1;border-radius:8px;overflow:hidden;background:repeating-conic-gradient(#8a8a8a 0 25%,#d6d6d6 0 50%) 0 0/20px 20px}
+        :is(#bpSolicitudes,#bpNegados) .bp-logo img{display:block;width:100%;height:100%;object-fit:contain}
+        :is(#bpSolicitudes,#bpNegados) .bp-fondo{padding:4px;border-radius:6px;font-size:.85rem;background:#2a2a2a}
+        :is(#bpSolicitudes,#bpNegados) .bp-fondo.bien{background:#14532d;color:#bbf7d0}
+        :is(#bpSolicitudes,#bpNegados) .bp-fondo.mal{background:#7f1d1d;color:#fecaca}
+        #bpNegados summary{cursor:pointer;min-height:44px;line-height:44px}
     </style>`);
     function pintarLinkSin() {
         if (!$('bpLinkSin') || !datos?.link) return;
@@ -111,6 +114,12 @@
             marca.textContent = con == null ? 'Míralo en el cuadro' : con ? 'TIENE FONDO' : 'SIN FONDO';
             if (con != null) marca.className = 'bp-fondo ' + (con ? 'mal' : 'bien');
         });
+        // los negados van aparte y cerrados, para que no estorben
+        if (!$('bpNegados')) $('bpSolicitudes').insertAdjacentHTML('afterend', '<details id="bpNegados"><summary></summary><ul></ul></details>');
+        const negados = [...$('bpSolicitudes').children].filter((li, i) => s[i]?.estado === 'negado');
+        $('bpNegados').hidden = !negados.length;
+        $('bpNegados').querySelector('summary').textContent = `Negados (${negados.length})`;
+        $('bpNegados').querySelector('ul').replaceChildren(...negados);
     }
 
     // Link público por tandas: cuántos inscritos admite en total
