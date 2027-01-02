@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Edits del Bloque Especial | Pumas Gaming</title>
+<link rel="icon" type="image/png" href="../imagenes/logo-pumas-80.webp">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,700;1,800&family=Barlow:wght@500;700&family=Michroma&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261111a">
+<link rel="stylesheet" href="../portal-kit/tema-c.css?v=20261111l">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../portal-kit/portal.js?v=20261111c" data-portal="entrenamientos" data-modo="publico"></script>
+<style>
+.bd{max-width:1100px;margin:auto;padding:24px 16px 72px}.bd h2{margin:32px 0 12px}
+.bd-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.bd-g a,.bd-g button{display:grid;gap:8px;align-content:start;padding:8px;background:#141210;border:1px solid rgba(216,195,149,.25);border-radius:8px;color:#F4EEDC;font:inherit;text-align:center;text-decoration:none;cursor:pointer;min-height:44px}
+.bd-g a:hover,.bd-g button:hover{border-color:var(--primary)}.bd-g img,.bd-g canvas{width:100%;height:auto;display:block;border-radius:4px}
+.bd-g.tit img{background:#222;aspect-ratio:3/2;object-fit:contain}
+</style>
+</head>
+<body class="c-tema">
+<header class="site-header">
+    <div class="logo-container"><img src="../imagenes/logo-pumas-80.webp" alt="Logo Pumas Gaming" class="logo-img" width="40" height="40"><div class="logo">PUMAS GAMING</div></div>
+    <nav class="main-nav"><ul><li><a href="bloque.html">Registro</a></li><li><a href="bloque-tablas.html">Grupos y tablas</a></li><li><a href="bloque-edits.html" style="color:var(--primary)">Edits</a></li></ul></nav>
+</header>
+<section class="hero c-cab"><h1>Edits <em>Bloque Especial</em></h1><p>Toca una imagen para descargarla.</p></section>
+<main class="bd">
+    <p id="bdAviso" role="status"></p>
+    <h2>Match Day</h2><div class="bd-g" id="bdMatch"></div>
+    <h2>Formato, horarios y repechajes</h2><div class="bd-g" id="bdPiezas"></div>
+    <h2>Títulos de grupos y fases</h2><div class="bd-g tit" id="bdTitulos"></div>
+    <h2>Promo y paquetes</h2><div class="bd-g" id="bdPromo"></div>
+</main>
+<script src="bloque-edits.js?v=1"></script>
+</body>
+</html>
