@@ -189,8 +189,8 @@
                 <button type="button" class="fe-btn" data-exportar><i class="fa-solid fa-file-export"></i> Datos para Producción (CSV)</button></div>
                 <div id="f150Pend"></div>
                 <div id="f150Caja"></div>
-                <div class="fe-logos">${equipos().map(e => `<article class="${url(e.nombre) ? '' : 'sin'}"><div class="fe-muestra">${logo(e.nombre, true)}</div>
-                    <h3>${esc(e.nombre)}</h3><small data-fondo="${esc(e.id)}">${url(e.nombre) ? 'Revisando fondo…' : 'Falta el logo'}</small>
+                <div class="fe-logos">${[...equipos()].sort((a, b) => a.id - b.id).map((e, n) => `<article class="${url(e.nombre) ? '' : 'sin'}"><div class="fe-muestra">${logo(e.nombre, true)}</div>
+                    <h3>${n + 1}. ${esc(e.nombre)}</h3><small data-fondo="${esc(e.id)}">${url(e.nombre) ? 'Revisando fondo…' : 'Falta el logo'}</small>
                     ${(x => x ? `<ul><li>Letras <b>${x.letras === '*' ? 'Todas' : esc(x.letras || '—')}</b></li><li>${esc(x.pais || 'Sin país')}</li>${x.instagram ? `<li><a href="https://instagram.com/${esc(x.instagram)}" target="_blank" rel="noopener">@${esc(x.instagram)}</a></li>` : ''}</ul>` : '')(extra150[e.id])}
                     ${/\d{7}/.test(tel.get(String(e.id)) || '') ? `<ul><li><a href="https://wa.me/${esc(tel.get(String(e.id)).replace(/\D/g, ''))}" target="_blank" rel="noopener">${esc(tel.get(String(e.id)))}</a></li></ul>` : ''}
                     <label class="fe-btn oro fe-subir"><i class="fa-solid fa-upload"></i> ${url(e.nombre) ? 'Cambiar logo' : 'Subir logo'}<input type="file" data-subir="${esc(e.id)}" accept="image/png,image/jpeg,image/webp" hidden></label>
