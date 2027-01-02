@@ -3,8 +3,8 @@
 (function (root) {
     'use strict';
     const FASES = [
-        ['f1', 'Eliminatoria 1', '150 equipos · A–J · 2 salas. Top 7 por grupo + 5 mejores octavos → F2.'],
-        ['f2', 'Eliminatoria especial', '75 equipos · K–O · 3 salas. Top 5 → día 2; 6–8 → repechaje.'],
+        ['f1', 'Eliminatoria 1', '120 equipos · A–H · 2 salas. Top 7 por grupo + 4 mejores octavos → F2.'],
+        ['f2', 'Eliminatoria especial', '60 equipos · I–L · 3 salas. Top 6 + mejor 7.º → día 2; resto de 7.º y 8–10 → repechaje.'],
         ['r1', 'Repechaje del día 1', '15 equipos · 4 salas. Top 3 → día 2.'],
         ['f4', 'Cruces del día 2', '28 equipos · 4 grupos de 7 · 6 cruces de 3 salas. Top 10 → final; 11–22 → repechaje.'],
         ['r2', 'Repechaje final', '12 equipos · 4 salas. Top 5 → final.'],
@@ -13,16 +13,19 @@
     const CRUCES = ['AB', 'CD', 'AC', 'BD', 'AD', 'BC'];
     const destino = (fase, puesto) => ({
         f1: puesto <= 7 ? 'F2' : puesto === 8 ? 'Compara octavos' : 'Eliminado',
-        f2: puesto <= 5 ? 'Día 2' : puesto <= 8 ? 'Repechaje 1' : 'Eliminado',
+        f2: puesto <= 6 ? 'Día 2' : puesto === 7 ? 'Compara séptimos' : puesto <= 10 ? 'Repechaje 1' : 'Eliminado',
         r1: puesto <= 3 ? 'Día 2' : 'Eliminado',
         f4: puesto <= 10 ? 'Final' : puesto <= 22 ? 'Repechaje final' : 'Eliminado',
         r2: puesto <= 5 ? 'Final' : 'Eliminado',
         final: puesto === 1 ? 'Campeón' : 'Clasificación final'
     })[fase];
+    // f1 compara los octavos (pasan 4) y f2 los séptimos (pasa 1); el servidor los devuelve en ev.octavos
     function destinoFila(fase, puesto, id, ev) {
-        if (fase !== 'f1' || puesto !== 8) return destino(fase, puesto);
+        const corte = fase === 'f1' ? 8 : fase === 'f2' ? 7 : 0;
+        if (puesto !== corte) return destino(fase, puesto);
         const i = (ev?.octavos || []).findIndex(x => String(x.id) === String(id));
-        return i < 0 ? destino(fase, puesto) : i < 5 ? 'F2 (mejor 8.º)' : 'Eliminado';
+        if (i < 0) return destino(fase, puesto);
+        return fase === 'f1' ? (i < 4 ? 'F2 (mejor 8.º)' : 'Eliminado') : (i < 1 ? 'Día 2 (mejor 7.º)' : 'Repechaje 1');
     }
     function repartir(ids, letras, capacidad) {
         if (ids.length !== letras.length * capacidad || new Set(ids.map(String)).size !== ids.length) throw Error('Cantidad o identidad de equipos inválida.');
@@ -33,7 +36,7 @@
     function validar(fase, evaluacion) {
         if (!evaluacion || evaluacion.errores?.length || !evaluacion.completa) throw Error('Faltan salas o hay resultados inválidos.');
         if (evaluacion.empates) throw Error('Hay empates pendientes. Corrige o resuelve la sesión de resultados.');
-        const cantidades = { f1: [10, 15], f2: [5, 15], r1: [1, 15], f4: [1, 28], r2: [1, 12], final: [1, 15] };
+        const cantidades = { f1: [8, 15], f2: [4, 15], r1: [1, 15], f4: [1, 28], r2: [1, 12], final: [1, 15] };
         const tablas = Object.values(evaluacion.tablas), [n, tam] = cantidades[fase];
         const todos = tablas.flat().map(x => String(x.id));
         if (tablas.length !== n || tablas.some(t => t.length !== tam) || new Set(todos).size !== todos.length) throw Error('Tabla incompleta o duplicada.');
@@ -41,7 +44,8 @@
     }
     function avance(fase, evaluacion) {
         const tablas = validar(fase, evaluacion), salida = { directos: [], repechaje: [], eliminados: [] };
-        if (fase === 'f1' && evaluacion.octavos?.length !== 10) throw Error('Falta la comparación de los octavos puestos.');
+        if (fase === 'f1' && evaluacion.octavos?.length !== 8) throw Error('Falta la comparación de los octavos puestos.');
+        if (fase === 'f2' && evaluacion.octavos?.length !== 4) throw Error('Falta la comparación de los séptimos puestos.');
         tablas.forEach(tabla => tabla.forEach((fila, i) => {
             const d = destinoFila(fase, i + 1, fila.id, evaluacion);
             salida[d === 'Eliminado' ? 'eliminados' : d.startsWith('Repechaje') ? 'repechaje' : 'directos'].push(String(fila.id));
@@ -66,7 +70,7 @@
         $('beNav').innerHTML = FASES.map(([id, titulo], i) => `<button type="button" data-fase="${id}" aria-pressed="${fase === id}"><span>0${i + 1}</span>${titulo}</button>`).join('');
         const def = FASES.find(x => x[0] === fase), f = estado.datos?.fases?.[fase], ev = estado.evaluaciones?.[fase];
         $('beTitulo').textContent = def[1]; $('beRegla').textContent = def[2];
-        $('beResumen').textContent = estado.cupo ? `${estado.equipos.length}/150 equipos` : 'Aún no hay un evento Bloque Especial.';
+        $('beResumen').textContent = estado.cupo ? `${estado.equipos.length}/120 equipos` : 'Aún no hay un evento Bloque Especial.';
         $('beStaff').hidden = !staff || !estado.cupo;
         $('beInicio').hidden = !!estado.datos?.fases?.f1;
         $('beControles').innerHTML = '';
@@ -77,7 +81,7 @@
             ${errores.length ? `<details><summary>${errores.length} validaciones pendientes</summary><ul>${errores.map(e => `<li>${esc(e)}</li>`).join('')}</ul></details>` : ''}
             <div class="be-grupos">${Object.entries(f.grupos).map(([k, ids]) => `<details><summary>Grupo ${esc(k)} · ${ids.length} equipos</summary><ol>${ids.map(id => `<li>${esc(nombre(id))}</li>`).join('')}</ol></details>`).join('')}</div>
             ${Object.entries(ev?.tablas || {}).map(([k, filas]) => `<section><h3>${fase === 'f4' ? 'General acumulada · nueve partidas por equipo' : k === 'U' ? 'Tabla única' : 'Grupo ' + esc(k)}</h3>${tabla(filas, oficial, (f, i) => destinoFila(fase, i + 1, f.id, ev))}</section>`).join('')}
-            ${ev?.octavos ? `<section><h3>Mejores octavos · pasan 5</h3>${tabla(ev.octavos, oficial, (f, i) => i < 5 ? 'F2' : 'Eliminado')}</section>` : ''}
+            ${ev?.octavos ? `<section><h3>${fase === 'f2' ? 'Mejor séptimo · pasa 1' : 'Mejores octavos · pasan 4'}</h3>${tabla(ev.octavos, oficial, (f, i) => fase === 'f2' ? (i < 1 ? 'Día 2' : 'Repechaje 1') : i < 4 ? 'F2' : 'Eliminado')}</section>` : ''}
             <p class="be-nota">* Kills y posición muestran los valores kill_score y rank_score de la sesión. Se conserva total_score, incluidos ajustes. Orden: puntos, Booyahs, kills, puntos de posición. Una igualdad completa bloquea el avance hasta que staff documente un criterio adicional aprobado; el orden visual por ID no la resuelve.</p>`;
         if (staff) {
             const bloques = fase === 'f4' ? CRUCES : Object.keys(f.grupos);
@@ -117,7 +121,7 @@
             if (b.id === 'beRefrescar') await cargar();
             else if (b.id === 'beCsv') exportar();
             else if (b.hasAttribute('data-sortear')) {
-                if (confirm('¿Sortear los 150 equipos en A–J? La lista de inscritos quedará fija.')) await guardar('sortear', {});
+                if (confirm('¿Sortear los 120 equipos en A–H? La lista de inscritos quedará fija.')) await guardar('sortear', {});
             } else if (b.dataset.vincular) {
                 const k = b.dataset.vincular, alias = { ...(estado.datos.fases[fase].enlaces?.[k]?.alias || {}) };
                 document.querySelectorAll('[data-alias]').forEach(s => { if (s.dataset.bloque === k && s.value) alias[s.dataset.alias] = s.value; });

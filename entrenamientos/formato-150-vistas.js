@@ -1,5 +1,5 @@
 /*! © PROYECTN. Código propietario, no se permite copiarlo ni reproducirlo. */
-/* Pestañas del Formato Especial de 150 con el mismo aspecto que las de 28: MVP y escuadras, Historial,
+/* Pestañas del Formato Especial de 120 con el mismo aspecto que las de 28: MVP y escuadras, Historial,
    Logos y cupos, Logos OBS y Bienvenidas. Se dibujan al abrirlas. */
 (function () {
     'use strict';
@@ -74,7 +74,7 @@
     }
     async function guardarHistorial() {
         const fecha = d.cupo.fecha, dia = new Date(fecha).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
-        const nombre = prompt('¿Con qué nombre lo guardo?', `Bloque 150 del ${new Date(fecha).toLocaleDateString('es', { timeZone: 'America/Bogota', day: 'numeric', month: 'long' })}`);
+        const nombre = prompt('¿Con qué nombre lo guardo?', `Bloque 120 del ${new Date(fecha).toLocaleDateString('es', { timeZone: 'America/Bogota', day: 'numeric', month: 'long' })}`);
         if (!nombre) return;
         const fila = f => ({ nombre: porId(f.id)?.nombre || String(f.id), puntos: f.puntos, kills: f.kills, booyahs: f.booyahs });
         const final = tablaOficial('final').map(fila);
@@ -281,8 +281,8 @@
             ${x.error ? `<p class="fe-nota">No se pudo leer: ${esc(x.error)}</p>` : ''}
             <form id="f150Abre"><label>Las inscripciones abren a las (vacío = ya)<input id="f150AbreHora" type="datetime-local" value="${horaLocal(x.abre)}"></label><button class="fe-btn" type="submit">Guardar hora</button></form>
             <form id="f150Grupo"><label>Link del grupo de WhatsApp (el que reciben al inscribirse)<input id="f150GrupoUrl" type="url" required value="${esc(x.link || '')}" placeholder="https://chat.whatsapp.com/..."></label><button class="fe-btn" type="submit">Cambiar link</button></form>
-            <div class="fe-acciones"><span>${abiertos == null ? 'Link público: abiertos los 150 cupos' : `Link público: quedan ${Math.max(0, abiertos - equipos().length)} de esta tanda`} · ${equipos().length} / 150 inscritos</span>
-            <label>Abrir <input id="f150TandaN" type="number" min="1" max="150" value="15"></label>
+            <div class="fe-acciones"><span>${abiertos == null ? 'Link público: abiertos los 120 cupos' : `Link público: quedan ${Math.max(0, abiertos - equipos().length)} de esta tanda`} · ${equipos().length} / 120 inscritos</span>
+            <label>Abrir <input id="f150TandaN" type="number" min="1" max="120" value="15"></label>
             <button type="button" class="fe-btn oro" data-tanda150="abrir">Abrir tanda</button><button type="button" class="fe-btn" data-tanda150="cerrar">Cerrar por ahora</button><button type="button" class="fe-btn" data-tanda150="todos">Abrir todos</button></div>
             <form id="f150Agregar"><label>Equipos asegurados por staff o VIP (uno por línea)<textarea id="f150Nombres" rows="4"></textarea></label><button type="submit" class="fe-btn oro">Anotar equipos</button></form></details>
             <details class="fe-vetos"><summary>Bloqueados por bajo rendimiento (${x.vetos?.length || 0})</summary>
@@ -326,7 +326,7 @@
             }
             else if (b.dataset.tanda150) {
                 const dentro = equipos().length, num = Math.max(1, Math.floor(+$('f150TandaN').value || 15));
-                await rpc('bloque_tanda_guardar', { p_token: token(), p_cupo: d.cupo.id, p_abiertos: b.dataset.tanda150 === 'abrir' ? Math.min(150, dentro + num) : b.dataset.tanda150 === 'cerrar' ? dentro : null });
+                await rpc('bloque_tanda_guardar', { p_token: token(), p_cupo: d.cupo.id, p_abiertos: b.dataset.tanda150 === 'abrir' ? Math.min(120, dentro + num) : b.dataset.tanda150 === 'cerrar' ? dentro : null });
                 await cajaInscripciones(); aviso('Tanda guardada.');
             }
             else if (b.dataset.desvetar) { await staff('desvetar', { clave: b.dataset.desvetar }); await cajaInscripciones(); }
@@ -380,7 +380,7 @@
         if (e.target.id !== 'f150Agregar') return;
         e.preventDefault();
         const nombres = $('f150Nombres').value.split('\n').map(x => x.trim()).filter(Boolean);
-        if (equipos().length + nombres.length > 150) return aviso(`Solo quedan ${150 - equipos().length} cupos.`);
+        if (equipos().length + nombres.length > 120) return aviso(`Solo quedan ${120 - equipos().length} cupos.`);
         const boton = e.target.querySelector('button'); boton.disabled = true;
         const fallos = [];
         for (const x of nombres) {

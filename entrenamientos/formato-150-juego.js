@@ -1,15 +1,15 @@
 /*! © PROYECTN. Código propietario, no se permite copiarlo ni reproducirlo. */
-/* Formato Especial de 150: Sorteo y grupos, Horarios, Tablas y edits de resultados, con el aspecto del de 28. */
+/* Formato Especial de 120: Sorteo y grupos, Horarios, Tablas y edits de resultados, con el aspecto del de 28. */
 (function () {
     'use strict';
     const P = window.PumasPortal, B = window.BloqueTablas, esc = P.escaparHtml, $ = id => document.getElementById(id);
     const admin = !!$('bpStaff');
     const FASES = [['f1', 'Eliminatoria 1'], ['f2', 'Eliminatoria especial'], ['r1', 'Repechaje día 1'], ['f4', 'Cruces día 2'], ['r2', 'Repechaje final'], ['final', 'Gran final']];
-    const LETRAS = { f1: [...'ABCDEFGHIJ'], f2: [...'KLMNO'], r1: ['U'], f4: [...'ABCD'], r2: ['U'], final: ['U'] };
+    const LETRAS = { f1: [...'ABCDEFGH'], f2: [...'IJKL'], r1: ['U'], f4: [...'ABCD'], r2: ['U'], final: ['U'] };
     // hora por defecto de cada bloque: día del evento (0) o el siguiente (1), hora Colombia
     const HORAS = {
-        f1: { A: [0, '11:00'], B: [0, '11:40'], C: [0, '12:20'], D: [0, '13:00'], E: [0, '13:40'], F: [0, '14:20'], G: [0, '15:00'], H: [0, '15:40'], I: [0, '16:20'], J: [0, '17:00'] },
-        f2: { K: [0, '18:00'], L: [0, '19:00'], M: [0, '20:00'], N: [0, '21:00'], O: [0, '22:00'] }, r1: { U: [0, '23:20'] },
+        f1: { A: [0, '11:00'], B: [0, '11:40'], C: [0, '12:20'], D: [0, '13:00'], E: [0, '13:40'], F: [0, '14:20'], G: [0, '15:00'], H: [0, '15:40'] },
+        f2: { I: [0, '16:40'], J: [0, '17:40'], K: [0, '18:40'], L: [0, '19:40'] }, r1: { U: [0, '21:00'] },
         f4: { AB: [1, '11:35'], CD: [1, '12:55'], AC: [1, '14:15'], BD: [1, '15:35'], AD: [1, '16:55'], BC: [1, '18:15'] }, r2: { U: [1, '20:00'] }, final: { U: [1, '22:00'] }
     };
     const ZONAS = [['COL', 'America/Bogota'], ['MX', 'America/Mexico_City'], ['ARG', 'America/Argentina/Buenos_Aires']];
@@ -47,7 +47,7 @@
         if (f) return Object.fromEntries(Object.entries(f.grupos).sort().map(([g, ids]) => [g, ids.map(id => porId(id) || { id, nombre: 'Equipo ' + id })]));
         if (k !== 'f1') return null;
         const g = Object.fromEntries(LETRAS.f1.map(x => [x, []]));
-        equipos().slice(0, 150).forEach((e, i) => g[LETRAS.f1[i % 10]].push(e));
+        equipos().slice(0, 120).forEach((e, i) => g[LETRAS.f1[i % 8]].push(e));
         return g;
     }
     function bloques(k) {
@@ -78,7 +78,7 @@
     /* Tablas con quién pasa; sin resultados salen en ceros */
     const ceros = e => ({ id: e.id, salas: 0, booyahs: 0, kills: 0, puntos: 0 });
     const destinoDe = (k, i, id) => B.destinoFila(k, i + 1, id, d.evaluaciones?.[k]) || '';
-    const clase = t => t === 'Eliminado' ? 'fuera' : t.startsWith('Repechaje') || t === 'Compara octavos' ? 'repe' : 'pasa';
+    const clase = t => t === 'Eliminado' ? 'fuera' : t.startsWith('Repechaje') || t.startsWith('Compara') ? 'repe' : 'pasa';
     function tablasDe(k) {
         const ev = d.evaluaciones?.[k];
         if (ev?.tablas) return Object.entries(ev.tablas).sort();
@@ -101,12 +101,12 @@
             for (let i = 0; i < partes.length; i += 2) pares.push(partes.slice(i, i + 2));
             if (parVideo >= pares.length) parVideo = 0;
             caja.innerHTML = `${chips()}<div class="fe-acciones">
-                    ${admin && fase === 'f1' && !hecho ? `<button type="button" class="fe-btn oro" data-sortear150 ${equipos().length === 150 ? '' : 'disabled'}><i class="fa-solid fa-shuffle"></i> Hacer sorteo${equipos().length < 150 ? ` · faltan ${150 - equipos().length}` : ''}</button>` : ''}
+                    ${admin && fase === 'f1' && !hecho ? `<button type="button" class="fe-btn oro" data-sortear150 ${equipos().length === 120 ? '' : 'disabled'}><i class="fa-solid fa-shuffle"></i> Hacer sorteo${equipos().length < 120 ? ` · faltan ${120 - equipos().length}` : ''}</button>` : ''}
                     ${hecho && pares.length ? `<select id="f150Par" aria-label="Grupos del video">${pares.map((p, i) => `<option value="${i}"${i === parVideo ? ' selected' : ''}>Video · grupos ${p.join(' y ')}</option>`).join('')}</select>
                     <button type="button" class="fe-btn" data-ver150><i class="fa-solid fa-play"></i> Ver sorteo</button>
                     <button type="button" class="fe-btn" data-video150><i class="fa-solid fa-download"></i> Descargar video</button>` : ''}
                     ${admin && g ? `<button type="button" class="fe-btn" data-copiar150="${esc(textoFase(fase))}"><i class="fa-solid fa-copy"></i> Copiar toda la fase</button>` : ''}</div>
-                <p class="fe-nota">${hecho ? 'Grupos sorteados.' : fase === 'f1' ? `Todavía no hay sorteo: mientras tanto los grupos van por orden de inscripción. El sorteo se activa con los 150 (hay ${equipos().length}).` : 'Estos grupos salen solos al confirmar la fase anterior (pestaña Tablas).'}</p>
+                <p class="fe-nota">${hecho ? 'Grupos sorteados.' : fase === 'f1' ? `Todavía no hay sorteo: mientras tanto los grupos van por orden de inscripción. El sorteo se activa con los 120 (hay ${equipos().length}).` : 'Estos grupos salen solos al confirmar la fase anterior (pestaña Tablas).'}</p>
                 ${admin && hecho ? '<p class="fe-nota"><i class="fa-solid fa-right-left"></i> Para cambiar de grupo: toca un equipo y luego el equipo con el que se cambia.</p>' : ''}
                 <div class="fe-sorteo">${hecho ? '<canvas id="f150Lienzo" aria-label="Animación del sorteo" hidden></canvas>' : ''}
                 <div class="fe-grupos">${g ? Object.entries(g).map(([k, l]) => {
@@ -151,7 +151,7 @@
                 ${fase === 'f4' || lista.length < 2 ? '' : `<div class="fe-acciones">${[['general', 'General'], ['grupo', 'Por grupo']].map(([k, n]) => `<button type="button" class="fe-btn${ver === k ? ' oro' : ''}" data-tipo150="${k}" aria-pressed="${ver === k}">${n}</button>`).join('')}</div>`}
                 ${!lista.length ? vacio('Esta fase todavía no tiene equipos.') : ver === 'general' ? `<h2>General · ${general(fase).length} equipos</h2>${tablaHTML(general(fase), fase, lista.length === 1)}`
                     : `<div class="fe-por-grupo">${lista.map(([k, l]) => `<section><h2>Grupo ${k}</h2>${tablaHTML(l, fase, true)}</section>`).join('')}</div>`}
-                ${ev?.octavos && hayPuntos(ev.octavos) ? `<h2>Mejores octavos · pasan 5</h2>${tablaHTML(ev.octavos, 'f1', false)}` : ''}`;
+                ${ev?.octavos && hayPuntos(ev.octavos) ? `<h2>${fase === 'f2' ? 'Mejor séptimo · pasa 1' : 'Mejores octavos · pasan 4'}</h2>${tablaHTML(ev.octavos, fase, false)}` : ''}`;
         },
         /* Piezas con resultados, encima de los Match Day */
         async resultados(caja) {
@@ -217,7 +217,7 @@
             else if (b.dataset.copiar150) { await navigator.clipboard.writeText(b.dataset.copiar150); aviso('Copiado.'); }
             else if (b.hasAttribute('data-res150')) window.FormatoEdits.descargar(b.querySelector('canvas'), b.textContent.trim());
             else if (b.hasAttribute('data-sortear150')) {
-                if (!confirm('¿Sortear los 150 equipos en A–J? La lista de inscritos quedará fija.')) return;
+                if (!confirm('¿Sortear los 120 equipos en A–H? La lista de inscritos quedará fija.')) return;
                 await guardar('sortear', {}); await repintar(); aviso('Sorteo guardado.');
             }
             else if (b.hasAttribute('data-ver150')) { await montarVideo(); $('f150Lienzo').scrollIntoView({ behavior: 'smooth', block: 'center' }); await video.reproducir(); }

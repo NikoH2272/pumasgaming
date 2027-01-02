@@ -10,8 +10,8 @@
         crazy: { carpeta: 'edits-bloque/crazy/', nombre: 'CRAZY PUMAS', sello: '../imagenes/crazy-pumas.png', acento: '#E1101A', claro: '#FF4A52', texto: '#FFFFFF', pie: '@pumas_e7_gaming · Impulsado por PROYECTN' },
         pumas: { carpeta: 'edits-bloque/', nombre: 'PUMAS GAMING', sello: '../imagenes/logo-pumas-80.webp', acento: '#DCCC9C', claro: '#F6E9C3', texto: '#101111', pie: 'pumasgaming.com' } };
     let M = MARCAS[localStorage.getItem('beMarca') === 'pumas' ? 'pumas' : 'crazy'];
-    const HORA = { A: '11:00 AM', B: '11:40 AM', C: '12:20 PM', D: '1:00 PM', E: '1:40 PM', F: '2:20 PM', G: '3:00 PM', H: '3:40 PM', I: '4:20 PM', J: '5:00 PM',
-        K: '6:00 PM', L: '7:00 PM', M: '8:00 PM', N: '9:00 PM', O: '10:00 PM', AB: '11:35 AM', CD: '12:55 PM', AC: '2:15 PM', BD: '3:35 PM', AD: '4:55 PM', BC: '6:15 PM' };
+    const HORA = { A: '11:00 AM', B: '11:40 AM', C: '12:20 PM', D: '1:00 PM', E: '1:40 PM', F: '2:20 PM', G: '3:00 PM', H: '3:40 PM', I: '4:40 PM', J: '5:40 PM',
+        K: '6:40 PM', L: '7:40 PM', AB: '11:35 AM', CD: '12:55 PM', AC: '2:15 PM', BD: '3:35 PM', AD: '4:55 PM', BC: '6:15 PM' };
     const $ = id => document.getElementById(id), P = window.PumasPortal, esc = P.escaparHtml;
     const nombre = f => f.replace(/^\d+-/, '').replace(/\.\w+$/, '').replace(/-/g, ' ');
     const enlace = (ruta, texto, img) => `<a href="${ruta}" download>${img ? `<img src="${ruta}" alt="${esc(texto)}" loading="lazy">` : ''}<span>${esc(texto)}</span></a>`;
@@ -30,9 +30,9 @@
         const de = (f, k) => (fases[f]?.grupos?.[k] || []).map(id => por.get(String(id)) || '');
         const lleno = (l, n) => l.length ? l : Array(n).fill('');
         const lista = [];
-        for (const k of 'ABCDEFGHIJ') lista.push({ t: 'GRUPO ' + k, sub: 'DÍA 1 · ' + HORA[k], eq: lleno(de('f1', k), 15) });
-        for (const k of 'KLMNO') lista.push({ t: 'GRUPO ' + k, sub: 'DÍA 1 · ' + HORA[k], eq: lleno(de('f2', k), 15) });
-        lista.push({ t: 'REPECHAJE 1', sub: 'DÍA 1 · 11:20 PM', eq: lleno(de('r1', 'U'), 15) });
+        for (const k of 'ABCDEFGH') lista.push({ t: 'GRUPO ' + k, sub: 'DÍA 1 · ' + HORA[k], eq: lleno(de('f1', k), 15) });
+        for (const k of 'IJKL') lista.push({ t: 'GRUPO ' + k, sub: 'DÍA 1 · ' + HORA[k], eq: lleno(de('f2', k), 15) });
+        lista.push({ t: 'REPECHAJE 1', sub: 'DÍA 1 · 9:00 PM', eq: lleno(de('r1', 'U'), 15) });
         for (const c of ['AB', 'CD', 'AC', 'BD', 'AD', 'BC']) lista.push({ t: `CRUCE ${c[0]} × ${c[1]}`, sub: 'DÍA 2 · ' + HORA[c], eq: lleno([...de('f4', c[0]), ...de('f4', c[1])], 14) });
         lista.push({ t: 'REPECHAJE FINAL', sub: 'DÍA 2 · 8:00 PM', eq: lleno(de('r2', 'U'), 12) });
         lista.push({ t: 'GRAN FINAL', sub: 'DÍA 2 · 10:00 PM', eq: lleno(de('final', 'U'), 15) });

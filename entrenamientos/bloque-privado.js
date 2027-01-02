@@ -3,7 +3,7 @@
    El código va en el «#» para que no viaje al servidor ni quede en registros de visitas. */
 (function () {
     'use strict';
-    const HORARIOS = { A: '11:00 AM', B: '11:40 AM', C: '12:20 PM', D: '1:00 PM', E: '1:40 PM', F: '2:20 PM', G: '3:00 PM', H: '3:40 PM', I: '4:20 PM', J: '5:00 PM' };
+    const HORARIOS = { A: '11:00 AM', B: '11:40 AM', C: '12:20 PM', D: '1:00 PM', E: '1:40 PM', F: '2:20 PM', G: '3:00 PM', H: '3:40 PM' };
     const P = window.PumasPortal, esc = P.escaparHtml, $ = id => document.getElementById(id);
     const ancla = window.bpHash || location.hash;
     const codigo = new URLSearchParams(ancla.slice(1)).get('c');
@@ -139,7 +139,7 @@
         const [t, d] = await Promise.all([rpc('bloque_tandas', {}), rpc('bloque_especial_ver', { p_cupo: cupo })]);
         tandas = t || {}; dentro = (d.equipos || []).length;
         const a = tandas[cupo];
-        $('bpTandaEstado').textContent = `${a == null ? 'Abiertos los 150 cupos' : `Quedan ${Math.max(0, a - dentro)} de esta tanda`} · ${dentro} / 150 inscritos`;
+        $('bpTandaEstado').textContent = `${a == null ? 'Abiertos los 120 cupos' : `Quedan ${Math.max(0, a - dentro)} de esta tanda`} · ${dentro} / 120 inscritos`;
     }
 
     async function accion(fn) {
@@ -155,7 +155,7 @@
             else if (b.dataset.tanda) {
                 await pintarTanda();
                 const n = Math.max(1, Math.floor(+$('bpTanda').value || 10));
-                const abiertos = b.dataset.tanda === 'abrir' ? Math.min(150, dentro + n) : b.dataset.tanda === 'cerrar' ? dentro : null;
+                const abiertos = b.dataset.tanda === 'abrir' ? Math.min(120, dentro + n) : b.dataset.tanda === 'cerrar' ? dentro : null;
                 await rpc('bloque_tanda_guardar', { p_token: P.sesion()?.token, p_cupo: $('bpEvento').value, p_abiertos: abiertos });
                 await pintarTanda(); aviso('Tanda actualizada.');
             }
@@ -175,7 +175,7 @@
         $('bpStaff').hidden = false;
         accion(async () => {
             const d = await rpc('bloque_especial_ver', { p_cupo: null });
-            if (!d.cupos.length) throw Error('Primero crea el evento «Bloque Especial» con 150 cupos.');
+            if (!d.cupos.length) throw Error('Primero crea el evento «Bloque Especial» con 120 cupos.');
             // La lista viene por fecha, del más nuevo al más viejo: el primero es el que está en inscripción.
             $('bpEvento').innerHTML = d.cupos.map(c => `<option value="${esc(c.id)}">${esc(c.titulo)} · ${esc(fecha(c.fecha))}${c.en_juego ? ' · en juego' : ''}</option>`).join('');
             await admin();

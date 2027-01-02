@@ -49,7 +49,7 @@
             data.datos = { abiertos: t.data?.[cupo.id] ?? null };
         }
         const n = (data.equipos || []).length, ceja = document.querySelector('.fe-ceja');
-        if (ceja && es150) ceja.textContent = 'Bloque especial · 150 equipos';
+        if (ceja && es150) ceja.textContent = 'Bloque especial · 120 equipos';
         else if (ceja && cupo?.cupos_totales === 28) ceja.textContent = 'Bloque especial · A × B × C × D';
         const abre = cupo?.publicar_en ? new Date(cupo.publicar_en) : null;
         if (abre && abre > new Date()) {                 // todavía no es la hora: se avisa y se abre sola

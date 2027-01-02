@@ -1,5 +1,5 @@
 /*! © PROYECTN. Código propietario, no se permite copiarlo ni reproducirlo. */
-/* Formato Especial de 150: pestañas y lista de equipos. Grupos y tablas los pinta bloque-tablas.js;
+/* Formato Especial de 120: pestañas y lista de equipos. Grupos y tablas los pinta bloque-tablas.js;
    tandas y aprobaciones, bloque-privado.js; los edits, bloque-edits.js. */
 (function () {
     'use strict';
@@ -24,7 +24,7 @@
     async function cargar() {
         const d = await rpc('bloque_especial_ver', { p_cupo: $('beEvento').value || null });
         cupo = d.cupo; equipos = d.equipos || [];
-        $('feBarra').style.setProperty('--lleno', Math.min(1, equipos.length / 150));
+        $('feBarra').style.setProperty('--lleno', Math.min(1, equipos.length / 120));
         const faltan = equipos.map(e => e.nombre).filter(n => !(n in logos));
         if (faltan.length) {
             const r = await P.db().rpc('salas_logos', { p_seccion: 'crazy', p_nombres: faltan });
@@ -49,7 +49,7 @@
         const boton = e.target.querySelector('button'); boton.disabled = true;
         try {
             const titulo = $('f150Titulo').value.trim(), fecha = new Date(`${$('f150Dia').value}T11:00:00-05:00`).toISOString(), tanda = $('f150Tanda').value.trim();
-            const hecho = await rpc('ent_admin_crear', { p_token: P.sesion()?.token, p_staff: [], p_fila: { titulo: /bloque especial/i.test(titulo) ? titulo : 'Bloque Especial ' + titulo, fecha, cupos_totales: 150, tipo: 'PUBLICO', link_grupo: $('f150Link').value.trim(), cierra_en: fecha } });
+            const hecho = await rpc('ent_admin_crear', { p_token: P.sesion()?.token, p_staff: [], p_fila: { titulo: /bloque especial/i.test(titulo) ? titulo : 'Bloque Especial ' + titulo, fecha, cupos_totales: 120, tipo: 'PUBLICO', link_grupo: $('f150Link').value.trim(), cierra_en: fecha } });
             if (tanda !== '') await rpc('bloque_tanda_guardar', { p_token: P.sesion()?.token, p_cupo: hecho.id, p_abiertos: Math.max(0, +tanda || 0) });
             location.reload();
         } catch (err) { $('bpAviso').textContent = err.message; boton.disabled = false; }

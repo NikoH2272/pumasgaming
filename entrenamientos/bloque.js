@@ -1,5 +1,5 @@
 /*! © PROYECTN. Código propietario, no se permite copiarlo ni reproducirlo. */
-/* Registro gratis del Bloque Especial (150 equipos). Muestra los eventos abiertos cuyo título lleve
+/* Registro gratis del Bloque Especial (120 equipos). Muestra los eventos abiertos cuyo título lleve
    «bloque especial». Sin grupos por orden de llegada: salen del sorteo. La inscripción es la de script_cupos.js. */
 (function () {
     const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -37,7 +37,7 @@
         const aviso = t => { caja.innerHTML = `<p class="ce-aviso">${t}</p>`; };
         try {
             const { data, error } = await supabaseClient.from('entrenamientos_programados').select('*')
-                .eq('estado', 'ABIERTO').ilike('titulo', '%bloque especial%').gte('cupos_totales', 150).order('fecha', { ascending: true });
+                .eq('estado', 'ABIERTO').ilike('titulo', '%bloque especial%').gte('cupos_totales', 120).order('fecha', { ascending: true });
             if (error) throw error;
             const eventos = (data || []).filter(e => e.tipo !== 'VIP' && (!e.cierra_en || new Date(e.cierra_en) > new Date()));
             if (!eventos.length) return aviso('El registro del Bloque Especial aún no está abierto. Vuelve pronto.');
