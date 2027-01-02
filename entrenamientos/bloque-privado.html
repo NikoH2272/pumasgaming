@@ -34,8 +34,11 @@
     <form id="bpForm" hidden>
         <label>Nombre del equipo<input id="bpEquipo" maxlength="60" required autocomplete="off"></label>
         <label>Teléfono con código del país<input id="bpTel" type="tel" maxlength="30" required value="+57 "></label>
+        <label>Instagram del equipo<input id="bpInsta" required maxlength="80" placeholder="@tuequipo" autocapitalize="off"></label>
+        <label>País del equipo<select id="bpPais" required></select></label>
+        <div class="fi-letras-caja"><p>Letras de tu logo en el juego</p><div id="fiLetras"></div></div>
         <fieldset class="bp-h" id="bpHorarios" aria-label="Horario de primera fase"></fieldset>
-        <label>Logo del equipo (opcional, mejor sin fondo)<input id="bpLogo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+        <label>Logo del equipo (obligatorio, mejor PNG sin fondo)<input id="bpLogo" required type="file" accept="image/png,image/jpeg,image/webp"></label>
         <button type="submit">Enviar registro</button>
         <p>Para consultar tu estado, envía otra vez el mismo nombre y número.</p>
     </form>
@@ -58,6 +61,7 @@
     </section>
 </main>
 <script src="bloque-logo.js?v=1"></script>
-<script src="bloque-privado.js?v=4"></script>
+<script src="formato-letras.js?v=1"></script>
+<script src="bloque-privado.js?v=5"></script>
 </body>
 </html>

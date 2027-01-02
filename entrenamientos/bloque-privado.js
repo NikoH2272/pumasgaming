@@ -10,6 +10,9 @@
     const rpc = async (n, a) => { const r = await P.db().rpc(n, a); if (r.error) throw Error(r.error.message); return r.data; };
     const fecha = f => new Date(f).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'long' });
 
+    const PAISES = ['Colombia', 'México', 'Argentina', 'Perú', 'Chile', 'Venezuela', 'Ecuador', 'Bolivia', 'Paraguay', 'Uruguay', 'Guatemala', 'Honduras', 'El Salvador', 'Nicaragua', 'Costa Rica', 'Panamá', 'República Dominicana', 'Estados Unidos', 'España', 'Brasil', 'Otro país'];
+    $('bpPais').innerHTML = '<option value="">Elige el país…</option>' + PAISES.map(p => `<option>${p}</option>`).join('');
+
     async function verPublico() {
         const d = await rpc('bloque_privado_ver', { p_codigo: codigo });
         $('bpInfo').textContent = `${d.titulo} · ${fecha(d.fecha)} · escoge el horario de tu primera fase (hora Colombia).`;
@@ -26,7 +29,10 @@
         e.preventDefault();
         const boton = e.target.querySelector('[type=submit]'); boton.disabled = true;
         try {
+            const letras = window.FormatoLetras.valor();
+            if (letras !== '*' && letras.length !== 2) throw Error('Marca 2 letras o «Tenemos todas».');
             const r = await rpc('bloque_privado_inscribir', { p_codigo: codigo, p_equipo: $('bpEquipo').value.trim(), p_telefono: $('bpTel').value.trim(), p_grupo: document.querySelector('[name=grupo]:checked')?.value });
+            if (r.estado !== 'negado') await rpc('bloque_privado_datos', { p_codigo: codigo, p_equipo: $('bpEquipo').value.trim(), p_telefono: $('bpTel').value.trim(), p_instagram: $('bpInsta').value.trim(), p_pais: $('bpPais').value, p_letras: letras });
             await verPublico();
             let logo = '';
             const archivo = $('bpLogo').files[0];
