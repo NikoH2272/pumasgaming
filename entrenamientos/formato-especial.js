@@ -190,7 +190,8 @@
         return `<article class="fe-cruce fe-repe"><h3>Repechaje</h3><p class="fe-estado${r.listo ? ' fin' : ''}">${r.listo ? 'Finalizado' : 'Pendiente'}</p>
             <div class="fe-horas">${r.fecha ? `<small>${esc(new Intl.DateTimeFormat('es', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(r.fecha)))}</small>${horas(r.fecha)}` : '<small>Horario por confirmar</small>'}</div>
             <p class="fe-nota">${R.juegan} equipos · ${R.salas} salas · pasan ${R.pasan} a la final.</p>
-            ${r.juegan.length ? `<ul>${r.juegan.map(e => `<li>${eq(e.nombre)}<b class="fe-letra" title="Letra que usa">${esc(letra[e.id] || '?')}</b></li>`).join('')}</ul>` : ''}
+            ${r.juegan.length ? `<ul>${r.juegan.map(e => `<li>${eq(e.nombre)}<b class="fe-letra" title="Letra que usa">${esc(letra[e.id] || '?')}</b></li>`).join('')}</ul>
+                ${admin ? `<button type="button" class="fe-btn oro" data-copiar="${esc(`*LISTA REPECHAJE · ${E.cupo.titulo.toUpperCase()}*\n\n${cuandoDe(r.fecha)}\n\n${r.juegan.map((e, i) => `${i + 1}. ${e.nombre} → ${letra[e.id] ? 'Letra *' + letra[e.id] + '*' : 'letra por confirmar'}`).join('\n')}\n\n🎮 ${R.salas} salas · pasan ${R.pasan} a la final.\n⚠️ Cada equipo usa la letra indicada.\n⏰ Estar en sala antes de la hora.`)}"><i class="fa-solid fa-list-ol"></i> Copiar lista del repechaje</button>` : ''}` : ''}
             ${admin ? `<label>Fecha y hora (tu hora)<input type="datetime-local" id="feRepFecha" value="${local(r.fecha)}"></label>
                 <label>Resultado del repechaje<select id="feRepSesion"><option value="">Sin cargar</option>${sesiones.map(s => `<option value="${esc(s.id)}"${String(s.id) === String(r.sesion) ? ' selected' : ''}>${esc(s.titulo)} · ${esc(new Date(s.fecha).toLocaleDateString('es'))}</option>`).join('')}</select></label>` : ''}
         </article>`;
@@ -415,7 +416,7 @@
         },
         async edits(caja) {
             const bl = await bloques();
-            const lista = window.FormatoEdits.lista(E, bl, grupos(), await finalConJugadores());
+            const lista = window.FormatoEdits.lista(E, bl, grupos(), await finalConJugadores(), await repechaje());
             const marca = localStorage.getItem('feMarca') === 'pumas' ? 'pumas' : 'crazy';
             lista.forEach(x => { x.marca = marca; if (x.tipo === 'mvp' && x.j) x.j = { ...x.j, propia: localStorage.getItem(claveFoto(x.j)) || '' }; });
             caja.innerHTML = `<div class="fe-acciones">${[['crazy', 'Crazy Pumas'], ['pumas', 'Pumas Gaming']].map(([k, n]) => `<button type="button" class="fe-btn${marca === k ? ' oro' : ''}" data-marca="${k}" aria-pressed="${marca === k}">${n}</button>`).join('')}</div>

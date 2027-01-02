@@ -4,7 +4,7 @@
     'use strict';
     const W = 1080, H = 1350;
 
-    function lista(E, bloques, grupos, fin) {
+    function lista(E, bloques, grupos, fin, rep) {
         const T = window.FormatoTablas, filas = bloques.flatMap(b => b.filas);
         const general = filas.length ? T.tabla(E.equipos, filas, E.datos.alias).filas : [];
         const grupoDe = new Map();
@@ -92,7 +92,16 @@
             { nombre: 'GRAN FINAL', fecha: E.datos.final?.fecha, clase: 'fin' }];
         const formato = { nombre: 'Formato y horarios', tipo: 'formato', listo: horas.some(h => h.fecha), horas, reglas: E.f?.repechaje,
             cuantos: E.cupo?.cupos_totales, ngrupos: T.GRUPOS.length, salas: E.f?.salas };
-        return [formato, podioFinal, topLetales, ...destacadas, diaFinal, { nombre: 'Clasificados', tipo: 'clasificados', listo: clasificados.length > 0, filas: clasificados, total: general.length, fin }, ...perfiles, ...antes, ...deFinal,
+        // repechaje (A×B×C×D): quiénes lo juegan y cómo queda su tabla
+        const juegan = rep?.juegan || [], letraRep = juegan.length ? T.letras(juegan) : {};
+        const delRepechaje = !rep ? [] : [
+            { nombre: 'Match day Repechaje', tipo: 'mdfinal', listo: juegan.length > 0, fecha: rep.fecha, cabeza: ['REPECHAJE', 'MATCH DAY'],
+                chapa: `PASAN ${E.f.repechaje.pasan} A LA FINAL`, equipos: juegan.map(e => ({ nombre: e.nombre, letra: letraRep[e.id] })) },
+            { nombre: 'Tabla del repechaje', tipo: 'tabla', listo: !!rep.filas.length, corte: E.f.repechaje.pasan,
+                cabeza: ['REPECHAJE', `PASAN LOS PRIMEROS ${E.f.repechaje.pasan}`], rotulo: 'LÍDER DEL REPECHAJE',
+                filas: (rep.tabla || []).map((f, i) => ({ ...f, pasa: i < E.f.repechaje.pasan })) }
+        ];
+        return [...delRepechaje, formato, podioFinal, topLetales, ...destacadas, diaFinal, { nombre: 'Clasificados', tipo: 'clasificados', listo: clasificados.length > 0, filas: clasificados, total: general.length, fin }, ...perfiles, ...antes, ...deFinal,
             { nombre: 'Campeón', tipo: 'campeon', listo: completo && general.length > 0, e: general[0] },
             { nombre: 'Podio', tipo: 'podio', listo: general.length > 2, top: general.slice(0, 3) },
             { nombre: 'Tabla general', tipo: 'tablah', listo: general.length > 0, filas: general },   // horizontal: caben los 28
@@ -357,8 +366,9 @@
             tabla() {
                 if (x.deFinal) return this.tablaFinal();
                 const desde = x.desde || 0, primera = !desde, filas = primera ? x.filas.slice(1) : x.filas;
-                cabecera('TABLA GENERAL', desde ? `PUESTOS ${desde + 1} A ${desde + x.filas.length}` : (x.corte ? `CLASIFICAN LOS PRIMEROS ${x.corte}` : 'ASÍ VA LA TABLA'));
-                if (primera) lider(x.filas[0], 304, 'LÍDER DE LA TABLA');
+                if (x.cabeza) cabecera(...x.cabeza);
+                else cabecera('TABLA GENERAL', desde ? `PUESTOS ${desde + 1} A ${desde + x.filas.length}` : (x.corte ? `CLASIFICAN LOS PRIMEROS ${x.corte}` : 'ASÍ VA LA TABLA'));
+                if (primera) lider(x.filas[0], 304, x.rotulo || 'LÍDER DE LA TABLA');
                 const xB = 730, xK = 838, xP = 952, y0 = primera ? 524 : 308;
                 barra(y0, [['#', 112], ['EQUIPO', 228, 'left'], ['BOOYAH', xB], ['KILLS', xK], ['PUNTOS', xP]]);
                 const conMvp = x.mvp && !primera && filas.length <= 10;
@@ -608,7 +618,7 @@
                 pie();
             },
             mdfinal() {
-                cabecera('BOOYAH DE ORO', 'MATCH DAY FINAL');
+                cabecera(...(x.cabeza || ['BOOYAH DE ORO', 'MATCH DAY FINAL']));
                 cartelFecha(x.fecha, 310);
                 const cw = (ANCHO - 32) / 3, filas = Math.max(1, Math.ceil(x.equipos.length / 3)), alto = Math.min(150, Math.floor(652 / filas)), h = alto - 10;
                 x.equipos.forEach((e, i) => {
@@ -618,7 +628,7 @@
                     caja(px + 10, y + 16, 38, 34, ORO, 5); t(e.letra || '?', px + 29, y + 34, 28, TINTA, { max: 32 });
                     t(limpio(e.nombre).toUpperCase(), px + cw / 2, y + h - 18, 28, BLANCO, { max: cw - 20 });
                 });
-                pastilla(x.meta ? `META ${x.meta} PUNTOS + BOOYAH` : 'EL BOOYAH DE ORO DECIDE', W / 2, 1200, 28);
+                pastilla(x.chapa || (x.meta ? `META ${x.meta} PUNTOS + BOOYAH` : 'EL BOOYAH DE ORO DECIDE'), W / 2, 1200, 28);
                 pie();
             }
         };
