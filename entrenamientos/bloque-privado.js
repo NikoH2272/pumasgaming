@@ -65,6 +65,16 @@
     });
 
     let datos = null;
+    document.head.insertAdjacentHTML('beforeend', `<style>
+        #bpSolicitudes{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;padding:0;list-style:none}
+        #bpSolicitudes li{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px;border:1px solid rgba(216,195,149,.25);border-radius:10px;overflow-wrap:anywhere;text-align:center}
+        #bpSolicitudes li>span{flex:1}
+        #bpSolicitudes .bp-logo{aspect-ratio:1;border-radius:8px;overflow:hidden;background:repeating-conic-gradient(#8a8a8a 0 25%,#d6d6d6 0 50%) 0 0/20px 20px}
+        #bpSolicitudes .bp-logo img{display:block;width:100%;height:100%;object-fit:contain}
+        #bpSolicitudes .bp-fondo{padding:4px;border-radius:6px;font-size:.85rem;background:#2a2a2a}
+        #bpSolicitudes .bp-fondo.bien{background:#14532d;color:#bbf7d0}
+        #bpSolicitudes .bp-fondo.mal{background:#7f1d1d;color:#fecaca}
+    </style>`);
     function pintarLinkSin() {
         if (!$('bpLinkSin') || !datos?.link) return;
         const g = codigoGrupo($('bpGrupoWa')?.value);
@@ -89,11 +99,17 @@
         const s = datos.solicitudes, n = e => s.filter(x => x.estado === e).length;
         $('bpTotal').textContent = `${n('pendiente')} por revisar · ${n('aprobado')} aprobados · ${n('negado')} negados`;
         $('bpSolicitudes').innerHTML = s.map(x => `<li><span><b>${esc(x.equipo)}</b> · ${esc(x.telefono)}<br>${x.letras ? `Letras ${x.letras === '*' ? 'todas' : esc(x.letras)} · ${esc(x.pais)} · <a href="https://instagram.com/${esc(x.instagram)}" target="_blank" rel="noopener">@${esc(x.instagram)}</a>` : 'Sin letras ni Instagram'}<br>Grupo ${esc(x.grupo)} ${HORARIOS[x.grupo]} · ${esc(x.estado)}${x.nota ? ' · ⚠ ' + esc(x.nota) : ''}</span>${x.estado !== 'aprobado' ? `<button type="button" data-aprobar="${x.id}">Aprobar</button>` : ''}${x.estado !== 'negado' ? `<button type="button" data-negar="${x.id}">${x.estado === 'aprobado' ? 'Quitar' : 'Negar'}</button>` : ''}</li>`).join('') || '<li>Aún no hay registros.</li>';
-        // logo de cada solicitud, para validarlo antes de aprobar
+        // logo grande sobre cuadriculado: si trae fondo, se ve como un cuadro sólido y además lo dice
         const logos = (await P.db().rpc('salas_logos', { p_seccion: 'crazy', p_nombres: s.map(x => x.equipo) })).data?.logos || {};
-        [...$('bpSolicitudes').querySelectorAll('li')].forEach((li, i) => {
-            const url = logos[s[i]?.equipo]?.url;
-            if (url) li.insertAdjacentHTML('afterbegin', `<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="Logo de ${esc(s[i].equipo)}" width="56" height="56" style="object-fit:contain"></a>`);
+        [...$('bpSolicitudes').querySelectorAll('li')].forEach(async (li, i) => {
+            if (!s[i]) return;
+            const url = logos[s[i].equipo]?.url;
+            li.insertAdjacentHTML('afterbegin', `<div class="bp-logo">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="Logo de ${esc(s[i].equipo)}" loading="lazy"></a>` : ''}</div><b class="bp-fondo">${url ? 'Revisando fondo…' : 'SIN LOGO'}</b>`);
+            const marca = li.querySelector('.bp-fondo');
+            if (!url) { marca.className = 'bp-fondo mal'; return; }
+            const con = await window.FormatoLogo?.tieneFondo(url).catch(() => null);
+            marca.textContent = con == null ? 'Míralo en el cuadro' : con ? 'TIENE FONDO' : 'SIN FONDO';
+            if (con != null) marca.className = 'bp-fondo ' + (con ? 'mal' : 'bien');
         });
     }
 

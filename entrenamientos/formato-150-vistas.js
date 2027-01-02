@@ -249,11 +249,15 @@
         catch (e) { caja.innerHTML = `<p class="fe-nota">No se pudieron leer las solicitudes: ${esc(e.message)}</p>`; return; }
         await buscarLogos(lista.map(s => s.equipo));
         caja.innerHTML = `<h2>Por aprobar · ${lista.length}</h2>${lista.length ? '' : '<p class="fe-nota">Nadie pendiente. Toca «Revisar equipos» si esperas a alguien.</p>'}
-            <div class="fe-logos">${lista.map(s => `<article class="${url(s.equipo) ? '' : 'sin'}"><div class="fe-muestra">${logo(s.equipo, true)}</div><h3>${esc(s.equipo)}</h3>
+            <div class="fe-logos">${lista.map(s => `<article class="${url(s.equipo) ? '' : 'sin'}"><div class="fe-muestra">${logo(s.equipo, true)}</div><h3>${esc(s.equipo)}</h3><small data-pend-fondo="${esc(s.id)}">${url(s.equipo) ? 'Revisando fondo…' : 'Falta el logo'}</small>
                 <ul><li>Letras <b>${s.letras === '*' ? 'Todas' : esc(s.letras || '—')}</b></li><li>${esc(s.pais || 'Sin país')}</li>${s.instagram ? `<li><a href="https://instagram.com/${esc(s.instagram)}" target="_blank" rel="noopener">@${esc(s.instagram)}</a></li>` : ''}<li>${esc(s.telefono)}</li></ul>
                 ${s.nota ? `<p class="fe-nota">⚠ ${esc(s.nota)}</p>` : ''}
                 <button type="button" class="fe-btn oro" data-pend="aprobar" data-id="${esc(s.id)}">Aprobar</button>
                 <button type="button" class="fe-btn rojo" data-pend="negar" data-id="${esc(s.id)}">Negar</button></article>`).join('')}</div><h2>Inscritos</h2>`;
+        lista.filter(s => url(s.equipo)).forEach(async s => {
+            const con = await window.FormatoLogo.tieneFondo(url(s.equipo)), x = caja.querySelector(`[data-pend-fondo="${s.id}"]`);
+            if (x) { x.textContent = con === null ? 'No se pudo revisar el fondo' : con ? 'Tiene fondo' : 'Sin fondo'; x.className = con ? 'mal' : 'bien'; }
+        });
     }
     /* Inscripciones, hora de apertura, link del grupo, tandas, staff y VIP, y los bloqueados */
     async function cajaInscripciones() {
