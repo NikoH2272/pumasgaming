@@ -71,7 +71,13 @@
         if (accion === 'ver' || accion === 'lista') $('bpLista').value = (l.lista || []).join('\n');
         const s = datos.solicitudes, n = e => s.filter(x => x.estado === e).length;
         $('bpTotal').textContent = `${n('pendiente')} por revisar · ${n('aprobado')} aprobados · ${n('negado')} negados`;
-        $('bpSolicitudes').innerHTML = s.map(x => `<li><span><b>${esc(x.equipo)}</b> · ${esc(x.telefono)}<br>Grupo ${esc(x.grupo)} ${HORARIOS[x.grupo]} · ${esc(x.estado)}${x.nota ? ' · ⚠ ' + esc(x.nota) : ''}</span>${x.estado !== 'aprobado' ? `<button type="button" data-aprobar="${x.id}">Aprobar</button>` : ''}${x.estado !== 'negado' ? `<button type="button" data-negar="${x.id}">${x.estado === 'aprobado' ? 'Quitar' : 'Negar'}</button>` : ''}</li>`).join('') || '<li>Aún no hay registros.</li>';
+        $('bpSolicitudes').innerHTML = s.map(x => `<li><span><b>${esc(x.equipo)}</b> · ${esc(x.telefono)}<br>${x.letras ? `Letras ${x.letras === '*' ? 'todas' : esc(x.letras)} · ${esc(x.pais)} · <a href="https://instagram.com/${esc(x.instagram)}" target="_blank" rel="noopener">@${esc(x.instagram)}</a>` : 'Sin letras ni Instagram'}<br>Grupo ${esc(x.grupo)} ${HORARIOS[x.grupo]} · ${esc(x.estado)}${x.nota ? ' · ⚠ ' + esc(x.nota) : ''}</span>${x.estado !== 'aprobado' ? `<button type="button" data-aprobar="${x.id}">Aprobar</button>` : ''}${x.estado !== 'negado' ? `<button type="button" data-negar="${x.id}">${x.estado === 'aprobado' ? 'Quitar' : 'Negar'}</button>` : ''}</li>`).join('') || '<li>Aún no hay registros.</li>';
+        // logo de cada solicitud, para validarlo antes de aprobar
+        const logos = (await P.db().rpc('salas_logos', { p_seccion: 'crazy', p_nombres: s.map(x => x.equipo) })).data?.logos || {};
+        [...$('bpSolicitudes').querySelectorAll('li')].forEach((li, i) => {
+            const url = logos[s[i]?.equipo]?.url;
+            if (url) li.insertAdjacentHTML('afterbegin', `<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="Logo de ${esc(s[i].equipo)}" width="56" height="56" style="object-fit:contain"></a>`);
+        });
     }
 
     // Link público por tandas: cuántos inscritos admite en total
