@@ -46,7 +46,7 @@
             caja.innerHTML = eventos.map(e => tarjeta(e, regs.filter(r => String(r.entrenamiento_id) === String(e.id)).sort((a, b) => a.id - b.id), tandas[e.id])).join('');
             caja.querySelectorAll('[data-inscribir]').forEach(b => b.addEventListener('click', () => {
                 const e = eventos.find(x => String(x.id) === b.dataset.inscribir);
-                abrirModalInscripcion(e.id, e.titulo, e.link_grupo, 'PUBLICO');
+                location.href = 'formato-inscripcion.html?e=150';   // logo, letras, Instagram y país, como el de 28
             }));
             arrancarRelojCupos();
         } catch (err) {
