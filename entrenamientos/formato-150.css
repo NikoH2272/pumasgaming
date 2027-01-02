@@ -35,3 +35,15 @@
 .f150-lista li{display:flex;align-items:center;gap:10px;min-width:0;padding:8px;border:1px solid var(--linea);overflow-wrap:anywhere}
 .f150-lista img,.f150-lista i{width:40px;height:40px;flex:none;object-fit:contain;display:grid;place-items:center;font-style:normal;color:var(--gris-c)}
 .f150-lista span{flex:1;min-width:0}
+
+.f150-oculto{display:none!important}
+#f150Lienzo{max-width:360px;margin:0 auto}
+.fe-pagina .fe-nav { flex-wrap: wrap; overflow: visible; }
+.f150-subir { cursor: pointer; margin-left: 8px; opacity: .75; }
+.f150-subir:hover { opacity: 1; }
+.fe-grupo li { display: flex; align-items: center; justify-content: space-between; }
+#f150Vistas .fe-sorteo { display: block; }
+#f150Vistas .fe-grupos { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+#f150Vistas .fe-grupo li .fe-eq { min-width: 0; }
+#f150Lienzo { display: block; margin-bottom: 16px; }
+#f150Lienzo[hidden] { display: none; }

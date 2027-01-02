@@ -4,6 +4,8 @@
     'use strict';
     const P = window.PumasPortal, L = window.FormatoLogo, $ = id => document.getElementById(id), esc = P.escaparHtml;
     const PAISES = ['Colombia', 'México', 'Argentina', 'Perú', 'Chile', 'Venezuela', 'Ecuador', 'Bolivia', 'Paraguay', 'Uruguay', 'Guatemala', 'Honduras', 'El Salvador', 'Nicaragua', 'Costa Rica', 'Panamá', 'República Dominicana', 'Estados Unidos', 'España', 'Brasil', 'Otro país'];
+    const es150 = new URLSearchParams(location.search).get('e') === '150';
+    const PAGINA = es150 ? 'formato-especial-150.html' : 'formato-especial.html';
     let cupo = null, captcha = '', widget = null, inscrito = null, vip = null;
     const codigo = new URLSearchParams(location.search).get('vip');     // link VIP que da el staff
     const aviso = (t, ok) => { const a = $('fiAviso'); a.textContent = t || ''; a.className = ok ? 'ok' : ''; };
@@ -38,11 +40,17 @@
             await pintarGrupo();
             return;
         }
-        const { data, error } = await P.db().rpc('formato_especial_ver', { p_cupo: null });
+        const { data, error } = await P.db().rpc(es150 ? 'bloque_especial_ver' : 'formato_especial_ver', { p_cupo: null });
         if (error) throw new Error(error.message);
         cupo = data.cupo;
+        if (es150 && cupo) {                              // la hora, el estado y la tanda del de 150 van aparte
+            const [p, t] = await Promise.all([P.db().from('entrenamientos_programados').select('estado,publicar_en').eq('id', cupo.id).single(), P.db().rpc('bloque_tandas')]);
+            Object.assign(cupo, p.data || {});
+            data.datos = { abiertos: t.data?.[cupo.id] ?? null };
+        }
         const n = (data.equipos || []).length, ceja = document.querySelector('.fe-ceja');
-        if (ceja && cupo?.cupos_totales === 28) ceja.textContent = 'Bloque especial · A × B × C × D';
+        if (ceja && es150) ceja.textContent = 'Bloque especial · 150 equipos';
+        else if (ceja && cupo?.cupos_totales === 28) ceja.textContent = 'Bloque especial · A × B × C × D';
         const abre = cupo?.publicar_en ? new Date(cupo.publicar_en) : null;
         if (abre && abre > new Date()) {                 // todavía no es la hora: se avisa y se abre sola
             $('fiEstado').textContent = 'Abren ' + abre.toLocaleString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
@@ -87,7 +95,7 @@
             aviso('');
             $('fiListo').innerHTML = `<h2>¡Equipo inscrito!</h2><p><b>${esc(inscrito.claves.p_equipo)}</b> ya está en el bloque, con logo y letras.</p>
                 ${inscrito.link ? `<a class="fe-btn oro" href="${esc(inscrito.link)}" target="_blank" rel="noopener">Entrar al grupo</a>` : ''}
-                <a class="fe-btn" href="formato-especial.html">Ver grupos y tablas</a>`;
+                <a class="fe-btn" href="${PAGINA}">Ver grupos y tablas</a>`;
         } catch (e) { aviso('Tu cupo quedó guardado, pero el logo no subió: ' + e.message); b.hidden = false; }
     }
     $('fiReintentar').addEventListener('click', subirLogo);
@@ -106,7 +114,7 @@
             if (r.error) { boton.disabled = false; aviso(r.error.message); await pintarGrupo(); return; }
         }
         const { data, error } = vip ? await P.db().rpc('formato_especial_vip_completar', { p_codigo: codigo, p_telefono: tel, p_instagram: $('fiInsta').value.trim(), p_pais: $('fiPais').value, p_letras: letras })
-            : await P.db().rpc('formato_especial_inscribir', {
+            : await P.db().rpc(es150 ? 'bloque_inscribir' : 'formato_especial_inscribir', {
             p_cupo: cupo.id, p_equipo: equipo, p_telefono: tel, p_instagram: $('fiInsta').value.trim(), p_pais: $('fiPais').value,
             p_letras: letras, p_captcha: captcha || null, p_trampa: $('fiWeb').value });
         if (error) {
@@ -119,6 +127,7 @@
         await subirLogo();
     });
 
+    if (es150) document.querySelectorAll('a[href="formato-especial.html"]').forEach(a => { a.href = PAGINA; });
     (async () => {
         try { await pintarEstado(); if (!codigo) await verificacion(); }
         catch (e) { console.error(e); aviso('No se pudo cargar. Recarga la página.'); }

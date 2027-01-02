@@ -295,7 +295,7 @@
             origen = null;
             const nombre = e => e ? eq(e.nombre) : '<span class="fe-libre">Libre</span>';
             caja.innerHTML = `<div class="fe-acciones">
-                    ${admin ? `<button type="button" class="fe-btn oro" data-sortear><i class="fa-solid fa-shuffle"></i> ${hecho ? 'Repetir sorteo' : 'Hacer sorteo'}</button>` : ''}
+                    ${admin ? `<button type="button" class="fe-btn oro" data-sortear ${E.equipos.length < E.cupo.cupos_totales ? 'disabled' : ''}><i class="fa-solid fa-shuffle"></i> ${hecho ? 'Repetir sorteo' : 'Hacer sorteo'}${E.equipos.length < E.cupo.cupos_totales ? ` · faltan ${E.cupo.cupos_totales - E.equipos.length}` : ''}</button>` : ''}
                     ${admin && !hecho ? `<button type="button" class="fe-btn" data-grupo-vip><i class="fa-solid fa-${E.datos.grupo_cerrado ? 'lock' : 'lock-open'}"></i> ${E.datos.grupo_cerrado ? 'Elección VIP cerrada · abrir' : 'Cerrar elección de grupo VIP'}</button>` : ''}
                     ${admin && !hecho && E.datos.elegidos ? `<p class="fe-nota">Marcaron grupo (el sorteo los deja ahí): ${equipos().filter(e => E.datos.elegidos[e.id]).map(e => `${esc(e.nombre)} → ${esc(E.datos.elegidos[e.id])}`).join(' · ')}</p>` : ''}
                     <button type="button" class="fe-btn" data-ver ${hecho ? '' : 'disabled'}><i class="fa-solid fa-play"></i> Ver sorteo</button>
@@ -742,7 +742,6 @@
             else if (b.hasAttribute('data-ver')) { $('feLienzo').scrollIntoView({ behavior: 'smooth', block: 'center' }); await video.reproducir(); }
             else if (b.hasAttribute('data-bajar')) { b.disabled = true; aviso('Grabando el video, no cambies de pestaña…'); try { await video.grabar(); aviso('Video descargado.'); } finally { b.disabled = false; } }
             else if (b.hasAttribute('data-sortear')) {
-                if (E.equipos.length < E.cupo.cupos_totales && !confirm(`Solo hay ${E.equipos.length} de ${E.cupo.cupos_totales} equipos. ¿Sortear igual?`)) return;
                 if (E.datos.sorteo && !confirm('Ya hay un sorteo guardado. ¿Reemplazarlo?')) return;
                 await cargar(E.cupo.id);                           // inscritos y grupos marcados al día
                 const s = T.sortear(E.equipos, azar, E.datos.elegidos);

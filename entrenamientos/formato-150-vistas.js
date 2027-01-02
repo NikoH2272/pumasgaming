@@ -183,16 +183,20 @@
         },
         async logos(caja) {
             if (!d.cupo) { caja.innerHTML = vacio('Primero crea el bloque en «Inscripciones y tandas».'); return; }
-            const tel = await telefonos(), faltan = equipos().filter(e => !url(e.nombre)).length;
+            const tel = await telefonos(), extra150 = (await rpc('bloque_admin', { p_token: token(), p_cupo: d.cupo.id, p_accion: 'ver', p_payload: {} }).catch(() => ({}))).datos || {}, faltan = equipos().filter(e => !url(e.nombre)).length;
             caja.innerHTML = `<p class="fe-nota">${equipos().length} inscritos · ${faltan} sin logo. El cuadriculado deja ver si el logo trae fondo.</p>
                 <div class="fe-acciones"><button type="button" class="fe-btn" data-copiar><i class="fa-solid fa-link"></i> Copiar link de inscripción</button>
                 <button type="button" class="fe-btn" data-exportar><i class="fa-solid fa-file-export"></i> Datos para Producción (CSV)</button></div>
-                <form id="f150Agregar"><label>Anotar equipos (uno por línea)<textarea id="f150Nombres" rows="3"></textarea></label><button type="submit" class="fe-btn oro">Anotar equipos</button></form>
+                <div id="f150Caja"></div>
                 <div class="fe-logos">${equipos().map(e => `<article class="${url(e.nombre) ? '' : 'sin'}"><div class="fe-muestra">${logo(e.nombre, true)}</div>
                     <h3>${esc(e.nombre)}</h3><small data-fondo="${esc(e.id)}">${url(e.nombre) ? 'Revisando fondo…' : 'Falta el logo'}</small>
+                    ${(x => x ? `<ul><li>Letras <b>${x.letras === '*' ? 'Todas' : esc(x.letras || '—')}</b></li><li>${esc(x.pais || 'Sin país')}</li>${x.instagram ? `<li><a href="https://instagram.com/${esc(x.instagram)}" target="_blank" rel="noopener">@${esc(x.instagram)}</a></li>` : ''}</ul>` : '')(extra150[e.id])}
                     ${/\d{7}/.test(tel.get(String(e.id)) || '') ? `<ul><li><a href="https://wa.me/${esc(tel.get(String(e.id)).replace(/\D/g, ''))}" target="_blank" rel="noopener">${esc(tel.get(String(e.id)))}</a></li></ul>` : ''}
                     <label class="fe-btn oro fe-subir"><i class="fa-solid fa-upload"></i> ${url(e.nombre) ? 'Cambiar logo' : 'Subir logo'}<input type="file" data-subir="${esc(e.id)}" accept="image/png,image/jpeg,image/webp" hidden></label>
+                    <button type="button" class="fe-btn" data-otro="${esc(e.id)}" ${url(e.nombre) ? '' : 'disabled'}>Pedir otro logo</button>
+                    <button type="button" class="fe-btn" data-cambiar="${esc(e.id)}"><i class="fa-solid fa-right-left"></i> Reemplazar</button>
                     <button type="button" class="fe-btn rojo" data-quitar="${esc(e.id)}">Cancelar cupo</button></article>`).join('') || vacio('Aún no hay inscritos.')}</div>`;
+            await cajaInscripciones();
             equipos().filter(e => url(e.nombre)).forEach(async e => {
                 const con = await window.FormatoLogo.tieneFondo(url(e.nombre)), x = caja.querySelector(`[data-fondo="${e.id}"]`);
                 if (x) { x.textContent = con === null ? 'No se pudo revisar el fondo' : con ? 'Tiene fondo' : 'Sin fondo'; x.className = con ? 'mal' : 'bien'; }
@@ -231,6 +235,33 @@
     }
     // Lo que cambia inscritos: se vuelve a leer y se refresca también la parte de grupos y tablas
     async function releer() { await pintar(vista, true); $('beRefrescar').click(); }
+    const staff = (accion, payload = {}) => rpc('bloque_admin', { p_token: token(), p_cupo: d.cupo.id, p_accion: accion, p_payload: payload });
+    const horaLocal = iso => { if (!iso) return ''; const f = new Date(iso); return new Date(f - f.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+    /* Inscripciones, hora de apertura, link del grupo, tandas, staff y VIP, y los bloqueados */
+    async function cajaInscripciones() {
+        const caja = document.querySelector('[data-vista150="logos"] #f150Caja');
+        if (!caja) return;
+        const [x, tandas] = await Promise.all([staff('ver').catch(e => ({ error: e.message })), rpc('bloque_tandas').catch(() => ({}))]);
+        const abiertos = tandas?.[d.cupo.id];
+        caja.innerHTML = `<details class="fe-vetos" open><summary><i class="fa-solid fa-crown"></i> Inscripciones, staff y VIP</summary>
+            ${x.error ? `<p class="fe-nota">No se pudo leer: ${esc(x.error)}</p>` : ''}
+            <form id="f150Abre"><label>Las inscripciones abren a las (vacío = ya)<input id="f150AbreHora" type="datetime-local" value="${horaLocal(x.abre)}"></label><button class="fe-btn" type="submit">Guardar hora</button></form>
+            <form id="f150Grupo"><label>Link del grupo de WhatsApp (el que reciben al inscribirse)<input id="f150GrupoUrl" type="url" required value="${esc(x.link || '')}" placeholder="https://chat.whatsapp.com/..."></label><button class="fe-btn" type="submit">Cambiar link</button></form>
+            <div class="fe-acciones"><span>${abiertos == null ? 'Link público: abiertos los 150 cupos' : `Link público: quedan ${Math.max(0, abiertos - equipos().length)} de esta tanda`} · ${equipos().length} / 150 inscritos</span>
+            <label>Abrir <input id="f150TandaN" type="number" min="1" max="150" value="15"></label>
+            <button type="button" class="fe-btn oro" data-tanda150="abrir">Abrir tanda</button><button type="button" class="fe-btn" data-tanda150="cerrar">Cerrar por ahora</button><button type="button" class="fe-btn" data-tanda150="todos">Abrir todos</button></div>
+            <form id="f150Agregar"><label>Equipos asegurados por staff o VIP (uno por línea)<textarea id="f150Nombres" rows="4"></textarea></label><button type="submit" class="fe-btn oro">Anotar equipos</button></form></details>
+            <details class="fe-vetos"><summary>Bloqueados por bajo rendimiento (${x.vetos?.length || 0})</summary>
+            <p class="fe-nota">No pueden inscribirse con el link público. Si invitas a uno, anótalo desde aquí.</p>
+            <ul>${(x.vetos || []).map(v => `<li><b>${esc(v.nombre)}</b> <button type="button" class="fe-btn" data-desvetar="${esc(v.clave)}">Quitar</button></li>`).join('')}</ul>
+            <label>Bloquear equipos (uno por línea)<textarea id="f150Vetar" rows="3"></textarea></label>
+            <div class="fe-acciones"><button type="button" class="fe-btn oro" data-vetar><i class="fa-solid fa-ban"></i> Bloquear</button><button type="button" class="fe-btn" data-vetar-tabla>Bloquear los que no pasaron la primera fase</button></div></details>`;
+    }
+    async function vetar(nombres) {
+        if (!nombres.length) return aviso('Escribe al menos un equipo.');
+        if (!confirm(`Bloquear en los próximos registros a:\n\n${nombres.join('\n')}`)) return;
+        await staff('vetar', { nombres }); await cajaInscripciones(); aviso(`${nombres.length} equipos bloqueados.`);
+    }
 
     document.addEventListener('f150:pestana', e => { aviso(''); pintar(e.detail, true); });
     $('beEvento').addEventListener('change', () => { if (V[vista]) setTimeout(() => pintar(vista, true), 0); });
@@ -253,6 +284,30 @@
                 if (!confirm(`¿Cancelar el cupo de «${q?.nombre}»?${d.datos?.fases?.f1 ? ' Ya hay sorteo: las tablas quedarán con un hueco.' : ''}`)) return;
                 await rpc('ent_admin_quitar', { p_token: token(), p_cupo: b.dataset.quitar }); await releer(); aviso('Cupo cancelado.');
             }
+            else if (b.dataset.tanda150) {
+                const dentro = equipos().length, num = Math.max(1, Math.floor(+$('f150TandaN').value || 15));
+                await rpc('bloque_tanda_guardar', { p_token: token(), p_cupo: d.cupo.id, p_abiertos: b.dataset.tanda150 === 'abrir' ? Math.min(150, dentro + num) : b.dataset.tanda150 === 'cerrar' ? dentro : null });
+                await cajaInscripciones(); aviso('Tanda guardada.');
+            }
+            else if (b.dataset.desvetar) { await staff('desvetar', { clave: b.dataset.desvetar }); await cajaInscripciones(); }
+            else if (b.hasAttribute('data-vetar')) await vetar($('f150Vetar').value.split('\n').map(x => x.trim()).filter(Boolean));
+            else if (b.hasAttribute('data-vetar-tabla')) {
+                const pasan = d.datos?.fases?.f1?.oficial?.directos;
+                if (!pasan) return aviso('Primero confirma la primera fase en Tablas.');
+                const dentro = new Set(pasan.map(String));
+                await vetar(equipos().filter(e => !dentro.has(String(e.id))).map(e => e.nombre));
+            }
+            else if (b.dataset.otro) {
+                const q = porId(b.dataset.otro);
+                if (!confirm(`¿Quitar el logo de «${q.nombre}» para que suba otro?`)) return;
+                await rpc('admin_logos_obs_borrar', { p_token: token(), p_portal: 'entrenamientos', p_nombre: q.nombre });
+                delete logos[q.nombre]; await pintar('logos', true); aviso('Logo quitado.');
+            }
+            else if (b.dataset.cambiar) {
+                const q = porId(b.dataset.cambiar), nuevo = (prompt(`«${q.nombre}» cancela. ¿Qué equipo entra? Toma su mismo grupo y puesto.`) || '').trim();
+                if (!nuevo) return;
+                await staff('reemplazar', { registro: q.id, nombre: nuevo }); await releer(); aviso(`Entró «${nuevo}» en el puesto de «${q.nombre}».`);
+            }
             else if (b.dataset.zip) { b.disabled = true; try { await bajarZip(b.dataset.zip); } finally { b.disabled = false; } }
             else if (b.dataset.marcaBien) { localStorage.setItem('feMarca', b.dataset.marcaBien); await V.bienvenidas(caja()); }
             else if (b.dataset.bienTodos !== undefined) { marcados.clear(); if (b.dataset.bienTodos) nombresBien().forEach(x => marcados.add(x)); await V.bienvenidas(caja()); }
@@ -273,6 +328,15 @@
         } catch (err) { aviso(err.message); }
     });
     zona.addEventListener('submit', async e => {
+        if (e.target.id === 'f150Abre' || e.target.id === 'f150Grupo') {
+            e.preventDefault();
+            try {
+                if (e.target.id === 'f150Abre') await staff('abre', { abre: $('f150AbreHora').value ? new Date($('f150AbreHora').value).toISOString() : null });
+                else await staff('link', { link: $('f150GrupoUrl').value.trim() });
+                await cajaInscripciones(); aviso('Guardado.');
+            } catch (err) { aviso(err.message); }
+            return;
+        }
         if (e.target.id !== 'f150Agregar') return;
         e.preventDefault();
         const nombres = $('f150Nombres').value.split('\n').map(x => x.trim()).filter(Boolean);
