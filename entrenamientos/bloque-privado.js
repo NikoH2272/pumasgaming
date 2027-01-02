@@ -16,6 +16,9 @@
     const PAISES = ['Colombia', 'México', 'Argentina', 'Perú', 'Chile', 'Venezuela', 'Ecuador', 'Bolivia', 'Paraguay', 'Uruguay', 'Guatemala', 'Honduras', 'El Salvador', 'Nicaragua', 'Costa Rica', 'Panamá', 'República Dominicana', 'Estados Unidos', 'España', 'Brasil', 'Otro país'];
     // link sin escoger horario (&sin=1): el grupo se asigna solo
     const sinHorario = new URLSearchParams(ancla.slice(1)).has('sin');
+    // grupo de WhatsApp al que pasa el equipo al registrarse (&g=código). Va en el link, no escrito en la página.
+    const codigoGrupo = v => (/(?:chat\.whatsapp\.com\/)?([A-Za-z0-9]{10,40})(?:[/?].*)?$/.exec((v || '').trim()) || [])[1] || '';
+    const grupoWa = codigoGrupo(new URLSearchParams(ancla.slice(1)).get('g'));
     if ($('bpPais')) $('bpPais').innerHTML = '<option value="">Elige el país…</option>' + PAISES.map(p => `<option>${p}</option>`).join('');
 
     async function verPublico() {
@@ -52,11 +55,25 @@
                 catch (err) { logo = ` El logo no se guardó: ${err.message}`; }
             }
             aviso(sinHorario ? (r.estado === 'negado' ? 'Tu solicitud no fue aprobada. Escribe al staff.' : 'Registro enviado. El staff lo revisa.' + logo) : { aprobado: `Inscrito en el grupo ${r.grupo}, ${HORARIOS[r.grupo]}.`, pendiente: `Solicitud enviada (grupo ${r.grupo}, ${HORARIOS[r.grupo]}). El staff debe aprobarla; el horario no queda reservado hasta entonces.`, negado: 'Tu solicitud no fue aprobada. Escribe al staff.' }[r.estado] + logo);
+            if (grupoWa && r.estado !== 'negado') {
+                const url = 'https://chat.whatsapp.com/' + grupoWa;
+                $('bpAviso').insertAdjacentHTML('beforeend', ` <a href="${url}" rel="noopener"><b>Entrar al grupo de WhatsApp</b></a>`);
+                if (!logo.includes('no se guardó')) setTimeout(() => { location.href = url; }, 2500);
+            }
         } catch (err) { aviso(err.message); }
         finally { boton.disabled = false; }
     });
 
     let datos = null;
+    function pintarLinkSin() {
+        if (!$('bpLinkSin') || !datos?.link) return;
+        const g = codigoGrupo($('bpGrupoWa')?.value);
+        $('bpLinkSin').value = `${$('bpLink').value}&sin=1${g ? '&g=' + g : ''}`;
+    }
+    if ($('bpGrupoWa')) {
+        $('bpGrupoWa').value = localStorage.getItem('bpGrupoWa') || '';
+        $('bpGrupoWa').addEventListener('input', () => { localStorage.setItem('bpGrupoWa', $('bpGrupoWa').value.trim()); pintarLinkSin(); });
+    }
     async function admin(accion = 'ver', payload = {}) {
         const cupo = $('bpEvento').value;
         datos = await rpc('bloque_privado_admin', { p_token: P.sesion()?.token, p_cupo: cupo, p_accion: accion, p_payload: payload });
@@ -66,7 +83,7 @@
         if (!l) return;
         $('bpActivo').textContent = l.activo ? 'Cerrar link' : 'Abrir link';
         $('bpLink').value = `${new URL('bloque-privado.html', location.href).href}#c=${l.codigo}`;
-        if ($('bpLinkSin')) $('bpLinkSin').value = $('bpLink').value + '&sin=1';
+        pintarLinkSin();
         // No pisa lo que el staff esté escribiendo al aprobar.
         if (accion === 'ver' || accion === 'lista') $('bpLista').value = (l.lista || []).join('\n');
         const s = datos.solicitudes, n = e => s.filter(x => x.estado === e).length;
