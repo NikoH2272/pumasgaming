@@ -13,13 +13,14 @@
         return t.data || [];
     }
 
-    function tarjeta(ent, equipos) {
-        const quedan = Math.max(0, ent.cupos_totales - equipos.length);
+    function tarjeta(ent, equipos, abiertos) {
+        const tope = Math.min(ent.cupos_totales, abiertos ?? ent.cupos_totales);   // por tandas
+        const quedan = Math.max(0, tope - equipos.length);
         const abre = ent.publicar_en ? new Date(ent.publicar_en).getTime() : 0;
         const boton = abre > Date.now()
             ? `<p>Las inscripciones se abren en <b data-abre="${abre}">${tiempoRestante(abre - Date.now())}</b></p>`
             : quedan ? `<button type="button" class="btn-access c-btn-cupo" data-inscribir="${esc(ent.id)}">Inscribir equipo gratis</button>`
-                : '<button type="button" class="c-btn-cupo agotado" disabled>Cupos agotados</button>';
+                : `<button type="button" class="c-btn-cupo agotado" disabled>${tope < ent.cupos_totales ? 'Tanda llena: pronto abrimos más' : 'Cupos agotados'}</button>`;
         return `<article class="c-cupo">
             <div class="c-cupo-cab"><div><h2 class="c-disp">${esc(ent.titulo)}</h2>
                 <p class="c-cupo-dato"><i class="fa-regular fa-clock"></i> ${esc(new Date(ent.fecha).toLocaleString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'long', timeStyle: 'short' }))} (hora Colombia)</p>
@@ -41,7 +42,8 @@
             const eventos = (data || []).filter(e => e.tipo !== 'VIP' && (!e.cierra_en || new Date(e.cierra_en) > new Date()));
             if (!eventos.length) return aviso('El registro del Bloque Especial aún no está abierto. Vuelve pronto.');
             const regs = await inscritos();
-            caja.innerHTML = eventos.map(e => tarjeta(e, regs.filter(r => String(r.entrenamiento_id) === String(e.id)).sort((a, b) => a.id - b.id))).join('');
+            const tandas = (await supabaseClient.rpc('bloque_tandas')).data || {};   // sin sql/307, todo abierto
+            caja.innerHTML = eventos.map(e => tarjeta(e, regs.filter(r => String(r.entrenamiento_id) === String(e.id)).sort((a, b) => a.id - b.id), tandas[e.id])).join('');
             caja.querySelectorAll('[data-inscribir]').forEach(b => b.addEventListener('click', () => {
                 const e = eventos.find(x => String(x.id) === b.dataset.inscribir);
                 abrirModalInscripcion(e.id, e.titulo, e.link_grupo, 'PUBLICO');

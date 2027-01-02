@@ -162,6 +162,13 @@
         return { salas: (datos.salas || []).length, filas };
     }
 
-    const api = { FORMATOS, usar, vivoFinal, GRUPOS, CRUCES, norm, repartir, sortear, resolver, sinRepetir, tabla, ordenar, booyahOro, letras, vivo };
+    /* La sala en vivo del repechaje: casi todos los de la sala deben ser de los que lo juegan (si no, es otra sala) */
+    function vivoRepechaje(datos, juegan, equipos, alias) {
+        const de = resolver(equipos, alias), ids = new Set(juegan.map(e => String(e.id)));
+        const suyos = (datos?.equipos || []).filter(e => ids.has(String(de(e.nombre)?.id)));
+        return suyos.length >= 5 && suyos.length >= datos.equipos.length * 0.8 ? vivoFinal(datos, juegan, equipos, alias) : null;
+    }
+
+    const api = { FORMATOS, usar, vivoFinal, vivoRepechaje, GRUPOS, CRUCES, norm, repartir, sortear, resolver, sinRepetir, tabla, ordenar, booyahOro, letras, vivo };
     if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.FormatoTablas = api;
 })(typeof window !== 'undefined' ? window : globalThis);

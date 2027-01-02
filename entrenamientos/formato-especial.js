@@ -146,9 +146,13 @@
         const x = E.datos.repechaje || {}, bl = await bloquesVivos(), cerrado = bl.every(b => b.filas.length);
         const general = T.tabla(equipos(), bl.flatMap(b => b.filas), E.datos.alias).filas;
         const juegan = cerrado ? general.slice(R.directos, R.directos + R.juegan).map(inscrito) : [];
-        const filas = x.sesion ? await filasDe(x.sesion) : [];
-        const listo = cerrado && filas.some(f => f.numero_sala >= R.salas);
-        return { ...x, cerrado, juegan, filas, listo, directos: cerrado ? general.slice(0, R.directos).map(inscrito) : [],
+        let filas = x.sesion ? await filasDe(x.sesion) : [];
+        const listo = cerrado && filas.some(f => f.numero_sala >= R.salas);     // solo lo guardado cierra el repechaje
+        // mientras no tenga resultado guardado, la tabla sale de la sala en vivo; solo con todos los cruces guardados
+        const enSala = !x.sesion && juegan.length && T.CRUCES.every(c => E.datos.horarios?.[c.k]?.sesion)
+            ? T.vivoRepechaje(salaViva, juegan, equipos(), E.datos.alias) : null;
+        if (enSala) filas = enSala.filas;
+        return { ...x, cerrado, juegan, filas, listo, vivo: !!enSala, salas: enSala?.salas, directos: cerrado ? general.slice(0, R.directos).map(inscrito) : [],
             tabla: juegan.length ? T.tabla(juegan, filas, E.datos.alias).filas : [] };
     }
     const letrasDe = lista => { const antes = {}; cruces().forEach(c => Object.entries(c.letra).forEach(([id, l]) => { antes[id] = antes[id] || l; })); return T.letras(lista, antes); };
@@ -275,7 +279,7 @@
 
     const V = {
         async obs(caja) {
-            const pasan = await cruceFinal(), lista = [...cruces(), ...(pasan ? [pasan] : [])];
+            const lista = await crucesObs();
             caja.innerHTML = `<p class="fe-nota">Logos para la transmisión, separados por cruce. Cada ZIP trae <b>codigos</b> (por letra, para el juego), <b>nombres</b> y la lista.</p>
                 <div class="fe-acciones"><button type="button" class="fe-btn oro" data-zip="todo"><i class="fa-solid fa-file-zipper"></i> ZIP de todo, por carpetas</button></div>
                 <div class="fe-cruces">${lista.map(c => {
@@ -352,12 +356,12 @@
                 + (cerrado ? '<p class="fe-nota">Tabla cerrada con todos los resultados.</p>' : '') : (admin ? `<label class="fe-clasifican">Cuántos pasan en la general<input type="number" id="feClasifican" min="0" max="${r.filas.length}" inputmode="numeric" value="${corte || ''}" placeholder="0"></label>` : '')
                 + (corte ? `<p class="fe-nota">Pasan los primeros ${corte}.</p>` : '')
                 + (cerrado ? '<p class="fe-nota">Tabla cerrada con los tres resultados.</p>' : '');
-            const tipo = tipoTabla || (await cruceFinal() ? 'final' : 'general');
+            const tipo = tipoTabla || (await cruceFinal() ? 'final' : (await repechaje())?.juegan.length ? 'repechaje' : 'general');
             const deFinal = tipo === 'final' ? await tablaDeFinal(gr) : '';
             const rep = tipo === 'repechaje' ? await repechaje() : null;
             const cuerpo = {
                 final: () => deFinal,
-                repechaje: () => `<h2>Repechaje · ${R.juegan} equipos · ${R.salas} salas</h2><p class="fe-nota">${rep.juegan.length ? `Puntos desde cero. Pasan los primeros ${R.pasan} a la final.` : `Juegan del ${R.directos + 1} al ${R.directos + R.juegan} de la general cuando estén todos los cruces.`}</p>${rep.juegan.length ? tablaHTML(rep.tabla, null, null, R.pasan, undefined, false) : ''}`,
+                repechaje: () => `${rep.vivo ? `<p class="fe-envivo">En vivo · Repechaje · ${rep.salas} sala${rep.salas === 1 ? '' : 's'} · se actualiza solo</p>` : ''}<h2>Repechaje · ${R.juegan} equipos · ${R.salas} salas</h2><p class="fe-nota">${rep.juegan.length ? `Puntos desde cero. Pasan los primeros ${R.pasan} a la final.` : `Juegan del ${R.directos + 1} al ${R.directos + R.juegan} de la general cuando estén todos los cruces.`}</p>${rep.juegan.length ? tablaHTML(rep.tabla, null, null, R.pasan, undefined, false) : ''}`,
                 general: () => `<h2>General · ${r.filas.length} equipos</h2>${ajuste}${tablaHTML(r.filas, cerrado ? null : gr, general, corte, undefined, vivas)}`,
                 grupo: () => `<div class="fe-por-grupo">${T.GRUPOS.map(k => `<section><h2>Grupo ${k}</h2>${tablaHTML(r.filas.filter(f => gr.get(String(f.id)) === k), null, general?.filter(f => gr.get(String(f.id)) === k), 0, undefined, vivas)}</section>`).join('')}</div>`,
                 versus: () => `<div class="fe-por-grupo">${bl.map(b => {
@@ -568,8 +572,14 @@
     }
     /* Cancelaciones: se fija dónde está cada uno para que el sorteo no se mueva */
     const puestos = () => { const g = grupos(); return Object.fromEntries(T.GRUPOS.map(k => [k, g[k].map(e => e ? e.id : null)])); };
+    // cruces, repechaje y final: lo que se puede bajar en Logos OBS
+    async function crucesObs() {
+        const rep = await repechaje(), pasan = await cruceFinal();
+        const repe = rep?.juegan.length ? { k: 'repechaje', nombre: 'Repechaje', lados: [{ equipos: rep.juegan }], letra: letrasDe(rep.juegan) } : null;
+        return [...cruces(), ...(repe ? [repe] : []), ...(pasan ? [pasan] : [])];
+    }
     async function bajarZip(b) {
-        const pasan = await cruceFinal(), todo = b.dataset.zip === 'todo', lista = [...cruces(), ...(pasan ? [pasan] : [])].filter(c => todo || c.k === b.dataset.zip), archivos = [], faltan = new Set();
+        const todo = b.dataset.zip === 'todo', lista = (await crucesObs()).filter(c => todo || c.k === b.dataset.zip), archivos = [], faltan = new Set();
         b.disabled = true; aviso('Preparando logos…');
         try {
             for (const c of lista) {
@@ -864,16 +874,18 @@
         const dia = $('feNuevoDia').value;
         if (!dia) throw new Error('Pon el día del evento: el Bloque Especial abre las salas a las 11:00 AM de ese día.');
         const titulo = $('feNuevoTitulo').value.trim(), fecha = new Date(`${dia}T11:00:00-05:00`).toISOString();
-        await rpc('ent_admin_crear', { p_token: P.sesion()?.token, p_staff: staff.split('\n').map(x => x.trim()).filter(Boolean),
+        const tanda = $('feNuevoTanda').value.trim();
+        const hecho = await rpc('ent_admin_crear', { p_token: P.sesion()?.token, p_staff: staff.split('\n').map(x => x.trim()).filter(Boolean),
             p_fila: { titulo: /bloque especial/i.test(titulo) ? titulo : 'Bloque Especial', fecha, cupos_totales: 150, tipo: 'PUBLICO',
                 link_grupo: $('feNuevoLink').value.trim(), publicar_en: isoDe($('feNuevoAbre').value), cierra_en: fecha } });
+        if (tanda !== '') await rpc('bloque_tanda_guardar', { p_token: P.sesion()?.token, p_cupo: hecho.id, p_abiertos: Math.max(0, +tanda || 0) });
         window.location.href = 'bloque-privado.html';   // ahí se crea el link privado y se revisan solicitudes
     }
     document.addEventListener('change', async ev => {
         if (ev.target.id === 'feNuevoFormato') {
             const grande = ev.target.value === '150';
-            // Tanda y VIP son del Formato Especial; en el de 150 los VIP van en la lista del registro privado
-            ['feNuevoTanda', 'feNuevoVip'].forEach(id => { $(id).closest('label').style.display = grande ? 'none' : ''; });
+            // Los VIP del de 150 van en la lista del registro privado; la tanda sí aplica a los dos
+            ['feNuevoVip'].forEach(id => { $(id).closest('label').style.display = grande ? 'none' : ''; });
             if (grande || $('feNuevoTitulo').value === 'Bloque Especial') $('feNuevoTitulo').value = grande ? 'Bloque Especial' : 'Formato Especial';
             return;
         }

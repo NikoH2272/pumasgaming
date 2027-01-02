@@ -56,6 +56,16 @@
         $('bpSolicitudes').innerHTML = s.map(x => `<li><span><b>${esc(x.equipo)}</b> · ${esc(x.telefono)}<br>Grupo ${esc(x.grupo)} ${HORARIOS[x.grupo]} · ${esc(x.estado)}${x.nota ? ' · ⚠ ' + esc(x.nota) : ''}</span>${x.estado !== 'aprobado' ? `<button type="button" data-aprobar="${x.id}">Aprobar</button>` : ''}${x.estado !== 'negado' ? `<button type="button" data-negar="${x.id}">${x.estado === 'aprobado' ? 'Quitar' : 'Negar'}</button>` : ''}</li>`).join('') || '<li>Aún no hay registros.</li>';
     }
 
+    // Link público por tandas: cuántos inscritos admite en total
+    let tandas = {}, dentro = 0;
+    async function pintarTanda() {
+        const cupo = $('bpEvento').value;
+        const [t, d] = await Promise.all([rpc('bloque_tandas', {}), rpc('bloque_especial_ver', { p_cupo: cupo })]);
+        tandas = t || {}; dentro = (d.equipos || []).length;
+        const a = tandas[cupo];
+        $('bpTandaEstado').textContent = `${a == null ? 'Abiertos los 150 cupos' : `Quedan ${Math.max(0, a - dentro)} de esta tanda`} · ${dentro} / 150 inscritos`;
+    }
+
     async function accion(fn) {
         try { aviso(''); await fn(); } catch (err) { aviso(err.message); }
     }
@@ -65,14 +75,21 @@
         accion(async () => {
             if (b.id === 'bpCrear') { if (!datos?.link || confirm('El link anterior dejará de funcionar. ¿Crear otro?')) await admin('link'); }
             else if (b.id === 'bpActivo') await admin('activo', { activo: !datos.link.activo });
-            else if (b.id === 'bpVer') await admin();
+            else if (b.id === 'bpVer') { await admin(); await pintarTanda(); }
+            else if (b.dataset.tanda) {
+                await pintarTanda();
+                const n = Math.max(1, Math.floor(+$('bpTanda').value || 10));
+                const abiertos = b.dataset.tanda === 'abrir' ? Math.min(150, dentro + n) : b.dataset.tanda === 'cerrar' ? dentro : null;
+                await rpc('bloque_tanda_guardar', { p_token: P.sesion()?.token, p_cupo: $('bpEvento').value, p_abiertos: abiertos });
+                await pintarTanda(); aviso('Tanda actualizada.');
+            }
             else if (b.id === 'bpCopiar') { await navigator.clipboard.writeText($('bpLink').value); aviso('Link copiado.'); }
             else if (b.id === 'bpGuardar') { await admin('lista', { lista: $('bpLista').value.split('\n').map(x => x.trim()).filter(Boolean) }); aviso('Lista guardada.'); }
             else if (b.dataset.aprobar) await admin('aprobar', { id: b.dataset.aprobar });
             else if (b.dataset.negar && confirm('¿Negar o quitar este equipo?')) await admin('negar', { id: b.dataset.negar });
         });
     });
-    $('bpEvento').addEventListener('change', () => accion(() => admin()));
+    $('bpEvento').addEventListener('change', () => accion(async () => { await admin(); await pintarTanda(); }));
 
     (async () => {
         if (codigo) return accion(verPublico);
@@ -85,6 +102,7 @@
             // La lista viene por fecha, del más nuevo al más viejo: el primero es el que está en inscripción.
             $('bpEvento').innerHTML = d.cupos.map(c => `<option value="${esc(c.id)}">${esc(c.titulo)} · ${esc(fecha(c.fecha))}${c.en_juego ? ' · en juego' : ''}</option>`).join('');
             await admin();
+            await pintarTanda();
         });
     })();
 })();

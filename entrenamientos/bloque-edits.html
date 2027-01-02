@@ -16,6 +16,7 @@
 .bd-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
 .bd-g a,.bd-g button{display:grid;gap:8px;align-content:start;padding:8px;background:#141210;border:1px solid rgba(216,195,149,.25);border-radius:8px;color:#F4EEDC;font:inherit;text-align:center;text-decoration:none;cursor:pointer;min-height:44px}
 .bd-g a:hover,.bd-g button:hover{border-color:var(--primary)}.bd-g img,.bd-g canvas{width:100%;height:auto;display:block;border-radius:4px}
+.bd [hidden]{display:none}.bd-marca{display:flex;gap:8px;flex-wrap:wrap}.bd-marca button{min-height:44px;padding:10px 18px;background:#141210;color:#F4EEDC;border:1px solid rgba(216,195,149,.4);border-radius:6px;font:inherit;cursor:pointer}.bd-marca [aria-pressed=true]{background:var(--primary);color:#101111}
 .bd-g.tit img{background:#222;aspect-ratio:3/2;object-fit:contain}
 </style>
 </head>
@@ -26,12 +27,13 @@
 </header>
 <section class="hero c-cab"><h1>Edits <em>Bloque Especial</em></h1><p>Toca una imagen para descargarla.</p></section>
 <main class="bd">
+    <div id="bdMarca" class="bd-marca"><button type="button" data-marca="crazy">Crazy Pumas</button><button type="button" data-marca="pumas">Pumas Gaming</button></div>
     <p id="bdAviso" role="status"></p>
     <h2>Match Day</h2><div class="bd-g" id="bdMatch"></div>
     <h2>Formato, horarios y repechajes</h2><div class="bd-g" id="bdPiezas"></div>
     <h2>Títulos de grupos y fases</h2><div class="bd-g tit" id="bdTitulos"></div>
     <h2>Promo y paquetes</h2><div class="bd-g" id="bdPromo"></div>
 </main>
-<script src="bloque-edits.js?v=1"></script>
+<script src="bloque-edits.js?v=3"></script>
 </body>
 </html>
