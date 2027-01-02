@@ -187,6 +187,7 @@
             caja.innerHTML = `<p class="fe-nota">${equipos().length} inscritos · ${faltan} sin logo. El cuadriculado deja ver si el logo trae fondo.</p>
                 <div class="fe-acciones"><button type="button" class="fe-btn" data-copiar><i class="fa-solid fa-link"></i> Copiar link de inscripción</button>
                 <button type="button" class="fe-btn" data-exportar><i class="fa-solid fa-file-export"></i> Datos para Producción (CSV)</button></div>
+                <div id="f150Pend"></div>
                 <div id="f150Caja"></div>
                 <div class="fe-logos">${equipos().map(e => `<article class="${url(e.nombre) ? '' : 'sin'}"><div class="fe-muestra">${logo(e.nombre, true)}</div>
                     <h3>${esc(e.nombre)}</h3><small data-fondo="${esc(e.id)}">${url(e.nombre) ? 'Revisando fondo…' : 'Falta el logo'}</small>
@@ -196,6 +197,7 @@
                     <button type="button" class="fe-btn" data-otro="${esc(e.id)}" ${url(e.nombre) ? '' : 'disabled'}>Pedir otro logo</button>
                     <button type="button" class="fe-btn" data-cambiar="${esc(e.id)}"><i class="fa-solid fa-right-left"></i> Reemplazar</button>
                     <button type="button" class="fe-btn rojo" data-quitar="${esc(e.id)}">Cancelar cupo</button></article>`).join('') || vacio('Aún no hay inscritos.')}</div>`;
+            await cajaPendientes();
             await cajaInscripciones();
             equipos().filter(e => url(e.nombre)).forEach(async e => {
                 const con = await window.FormatoLogo.tieneFondo(url(e.nombre)), x = caja.querySelector(`[data-fondo="${e.id}"]`);
@@ -237,6 +239,22 @@
     async function releer() { await pintar(vista, true); $('beRefrescar').click(); }
     const staff = (accion, payload = {}) => rpc('bloque_admin', { p_token: token(), p_cupo: d.cupo.id, p_accion: accion, p_payload: payload });
     const horaLocal = iso => { if (!iso) return ''; const f = new Date(iso); return new Date(f - f.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+    const privado = (accion, payload = {}) => rpc('bloque_privado_admin', { p_token: token(), p_cupo: d.cupo.id, p_accion: accion, p_payload: payload });
+    /* Los que se anotaron por el link de registro y esperan tu sí */
+    async function cajaPendientes() {
+        const caja = document.querySelector('[data-vista150="logos"] #f150Pend');
+        if (!caja) return;
+        let lista;
+        try { lista = ((await privado('ver')).solicitudes || []).filter(s => s.estado === 'pendiente'); }
+        catch (e) { caja.innerHTML = `<p class="fe-nota">No se pudieron leer las solicitudes: ${esc(e.message)}</p>`; return; }
+        await buscarLogos(lista.map(s => s.equipo));
+        caja.innerHTML = `<h2>Por aprobar · ${lista.length}</h2>${lista.length ? '' : '<p class="fe-nota">Nadie pendiente. Toca «Revisar equipos» si esperas a alguien.</p>'}
+            <div class="fe-logos">${lista.map(s => `<article class="${url(s.equipo) ? '' : 'sin'}"><div class="fe-muestra">${logo(s.equipo, true)}</div><h3>${esc(s.equipo)}</h3>
+                <ul><li>Letras <b>${s.letras === '*' ? 'Todas' : esc(s.letras || '—')}</b></li><li>${esc(s.pais || 'Sin país')}</li>${s.instagram ? `<li><a href="https://instagram.com/${esc(s.instagram)}" target="_blank" rel="noopener">@${esc(s.instagram)}</a></li>` : ''}<li>${esc(s.telefono)}</li></ul>
+                ${s.nota ? `<p class="fe-nota">⚠ ${esc(s.nota)}</p>` : ''}
+                <button type="button" class="fe-btn oro" data-pend="aprobar" data-id="${esc(s.id)}">Aprobar</button>
+                <button type="button" class="fe-btn rojo" data-pend="negar" data-id="${esc(s.id)}">Negar</button></article>`).join('')}</div><h2>Inscritos</h2>`;
+    }
     /* Inscripciones, hora de apertura, link del grupo, tandas, staff y VIP, y los bloqueados */
     async function cajaInscripciones() {
         const caja = document.querySelector('[data-vista150="logos"] #f150Caja');
@@ -279,6 +297,12 @@
             }
             else if (b.hasAttribute('data-copiar')) { await navigator.clipboard.writeText(new URL('bloque.html', location.href).href); aviso('Link copiado.'); }
             else if (b.hasAttribute('data-exportar')) await exportar();
+            else if (b.dataset.pend) {
+                if (b.dataset.pend === 'negar' && !confirm('¿Negar este equipo?')) return;
+                b.disabled = true;
+                try { await privado(b.dataset.pend, { id: b.dataset.id }); } finally { b.disabled = false; }
+                await releer(); aviso(b.dataset.pend === 'aprobar' ? 'Equipo aprobado.' : 'Solicitud negada.');
+            }
             else if (b.dataset.quitar) {
                 const q = porId(b.dataset.quitar);
                 if (!confirm(`¿Cancelar el cupo de «${q?.nombre}»?${d.datos?.fases?.f1 ? ' Ya hay sorteo: las tablas quedarán con un hueco.' : ''}`)) return;
