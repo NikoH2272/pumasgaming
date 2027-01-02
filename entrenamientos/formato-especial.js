@@ -879,7 +879,7 @@
             p_fila: { titulo: /bloque especial/i.test(titulo) ? titulo : 'Bloque Especial', fecha, cupos_totales: 150, tipo: 'PUBLICO',
                 link_grupo: $('feNuevoLink').value.trim(), publicar_en: isoDe($('feNuevoAbre').value), cierra_en: fecha } });
         if (tanda !== '') await rpc('bloque_tanda_guardar', { p_token: P.sesion()?.token, p_cupo: hecho.id, p_abiertos: Math.max(0, +tanda || 0) });
-        window.location.href = 'bloque-privado.html';   // ahí se crea el link privado y se revisan solicitudes
+        window.location.href = 'formato-especial-150-admin.html#inscripciones';   // ahí se crea el link privado y se revisan solicitudes
     }
     document.addEventListener('change', async ev => {
         if (ev.target.id === 'feNuevoFormato') {

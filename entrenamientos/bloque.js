@@ -57,20 +57,6 @@
     window.addEventListener('DOMContentLoaded', window.cargarEntrenamientosActivos);
 })();
 
-// «Subir logo»: para el equipo que ya se anotó; va a la biblioteca de logos
-(function () {
-    const form = document.getElementById('beLogo'), aviso = document.getElementById('beLogoAviso');
-    form?.addEventListener('submit', async e => {
-        e.preventDefault();
-        const boton = form.querySelector('[type=submit]'); boton.disabled = true; aviso.textContent = 'Guardando…';
-        try {
-            await window.subirLogoBloque(supabaseClient, form.equipo.value.trim(), form.telefono.value.trim(), form.logo.files[0]);
-            form.reset(); aviso.textContent = 'Tu logo quedó guardado.';
-        } catch (err) { aviso.textContent = err.message; }
-        boton.disabled = false;
-    });
-})();
-
 // Embudo en Google Analytics (el mismo de pumasgaming.com): ver → abrir formulario → inscrito
 (function () {
     const marcar = n => { if (window.gtag) window.gtag('event', n, { evento: 'bloque_especial' }); };

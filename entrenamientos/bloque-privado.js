@@ -48,7 +48,7 @@
         $('bpActivo').hidden = !l; $('bpPanel').hidden = !l;
         if (!l) return;
         $('bpActivo').textContent = l.activo ? 'Cerrar link' : 'Abrir link';
-        $('bpLink').value = `${location.origin}${location.pathname}#c=${l.codigo}`;
+        $('bpLink').value = `${new URL('bloque-privado.html', location.href).href}#c=${l.codigo}`;
         // No pisa lo que el staff esté escribiendo al aprobar.
         if (accion === 'ver' || accion === 'lista') $('bpLista').value = (l.lista || []).join('\n');
         const s = datos.solicitudes, n = e => s.filter(x => x.estado === e).length;

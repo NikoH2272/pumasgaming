@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Admin del Formato Especial 150 | Pumas Gaming</title>
+    <meta name="robots" content="noindex">
+    <link rel="icon" type="image/png" href="../imagenes/logo-pumas-80.webp">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,700;1,800&family=Barlow:wght@400;500;600;700&family=Michroma&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/8.0.1/normalize.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css?v=20261111a">
+    <link rel="stylesheet" href="../portal-kit/tema-c.css?v=20261111l">
+    <link rel="stylesheet" href="formato-especial.css?v=26">
+    <link rel="stylesheet" href="formato-150.css?v=1">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../portal-kit/portal.js?v=20261111c" data-portal="entrenamientos" data-modo="protegido" data-login="login.html" data-sin-sorteo></script>
+</head>
+<body class="c-tema fe-pagina" data-tab="grupos">
+<header class="site-header">
+    <div class="logo-container"><img src="../imagenes/logo-pumas-80.webp" alt="Logo Pumas Gaming" class="logo-img" width="40" height="40"><div class="logo">PUMAS GAMING</div></div>
+    <button class="menu-toggle" aria-label="Abrir menú" aria-controls="mainNav" onclick="document.getElementById('mainNav').classList.toggle('is-active')"><span class="bar"></span><span class="bar"></span><span class="bar"></span></button>
+    <nav class="main-nav" id="mainNav">
+        <ul>
+            <li><a href="../"><i class="fa-solid fa-house"></i> Portal</a></li>
+            <li><a href="admin.html"><i class="fa-solid fa-gear"></i> Admin</a></li>
+            <li><a href="cupos.html"><i class="fa-solid fa-ticket"></i> Cupos</a></li>
+            <li><a href="formato-especial-admin.html" aria-current="page"><i class="fa-solid fa-table-list"></i> Formato Especial</a></li>
+        </ul>
+    </nav>
+</header>
+<section class="fe-hero">
+    <div class="fe-links f150-cambio"><a href="formato-especial-admin.html">28 equipos</a><a href="formato-especial-150-admin.html" aria-current="page">150 equipos</a></div>
+    <p class="fe-ceja">Staff · bloque especial</p>
+    <h1 id="f150H">Formato <em>Especial</em></h1>
+    <p id="beResumen">150 equipos · seis fases</p>
+    <div class="fe-barra" id="feBarra" aria-hidden="true"><i></i></div>
+    <div class="fe-links"><a href="formato-especial-150.html">Ver como el público</a><select id="beEvento" hidden aria-label="Elegir bloque"></select></div>
+</section>
+<main class="fe-wrap">
+    <nav class="fe-nav" role="tablist" aria-label="Secciones">
+        <button type="button" role="tab" data-ir="grupos">Sorteo y grupos</button><button type="button" role="tab" data-ir="horarios">Horarios</button><button type="button" role="tab" data-ir="tablas">Tablas</button><button type="button" role="tab" data-ir="equipos">Equipos</button><button type="button" role="tab" data-ir="inscripciones">Inscripciones y tandas</button><button type="button" role="tab" data-ir="edits">Edits</button>
+    </nav>
+    <div data-panel="grupos tablas"><div class="be-wrap">
+        <p id="beAviso" role="status" aria-live="polite"></p><p id="beActualizado"></p>
+        <p><button type="button" id="beRefrescar">Actualizar</button> <button type="button" id="beCsv">Descargar tabla CSV</button></p>
+        <nav id="beNav" class="be-nav" aria-label="Fases"></nav>
+        <h2 id="beTitulo">Las seis fases</h2><p id="beRegla"></p>
+        <div id="beContenido"><p>Cargando grupos y tablas…</p></div>
+        <section id="beStaff" hidden aria-label="Control de staff"><h2>Control de staff</h2><datalist id="beSesiones"></datalist><div id="beInicio"><button type="button" data-sortear>Sortear 150 equipos en A–J</button><p>Exige exactamente 150 inscritos con nombres distintos.</p></div><div id="beControles"></div></section>
+    </div></div>
+    <div data-panel="horarios" hidden><div class="be-wrap"><p>Hora Colombia.</p><h3>Día 1 · Eliminatoria 1 (2 salas)</h3><div class="be-scroll"><table><tbody><tr><th scope="row">Grupo A</th><td>11:00 AM</td></tr><tr><th scope="row">Grupo B</th><td>11:40 AM</td></tr><tr><th scope="row">Grupo C</th><td>12:20 PM</td></tr><tr><th scope="row">Grupo D</th><td>1:00 PM</td></tr><tr><th scope="row">Grupo E</th><td>1:40 PM</td></tr><tr><th scope="row">Grupo F</th><td>2:20 PM</td></tr><tr><th scope="row">Grupo G</th><td>3:00 PM</td></tr><tr><th scope="row">Grupo H</th><td>3:40 PM</td></tr><tr><th scope="row">Grupo I</th><td>4:20 PM</td></tr><tr><th scope="row">Grupo J</th><td>5:00 PM</td></tr></tbody></table></div><h3>Día 1 · Eliminatoria especial (3 salas)</h3><div class="be-scroll"><table><tbody><tr><th scope="row">Grupo K</th><td>6:00 PM</td></tr><tr><th scope="row">Grupo L</th><td>7:00 PM</td></tr><tr><th scope="row">Grupo M</th><td>8:00 PM</td></tr><tr><th scope="row">Grupo N</th><td>9:00 PM</td></tr><tr><th scope="row">Grupo O</th><td>10:00 PM</td></tr></tbody></table></div><h3>Día 1 · Repechaje (4 salas)</h3><div class="be-scroll"><table><tbody><tr><th scope="row">Repechaje 1</th><td>11:20 PM</td></tr></tbody></table></div><h3>Día 2 · Cruces (3 salas)</h3><div class="be-scroll"><table><tbody><tr><th scope="row">A × B</th><td>11:35 AM</td></tr><tr><th scope="row">C × D</th><td>12:55 PM</td></tr><tr><th scope="row">A × C</th><td>2:15 PM</td></tr><tr><th scope="row">B × D</th><td>3:35 PM</td></tr><tr><th scope="row">A × D</th><td>4:55 PM</td></tr><tr><th scope="row">B × C</th><td>6:15 PM</td></tr></tbody></table></div><h3>Día 2 · Cierre</h3><div class="be-scroll"><table><tbody><tr><th scope="row">Repechaje final</th><td>8:00 PM</td></tr><tr><th scope="row">Gran final</th><td>10:00 PM</td></tr></tbody></table></div></div></div>
+    <div data-panel="equipos" hidden><div class="be-wrap">
+            <form id="f150Agregar"><label>Anotar equipos (uno por línea)<textarea id="f150Nombres" rows="4"></textarea></label><button type="submit">Anotar equipos</button></form>
+            <p><button type="button" id="f150Zip">Bajar logos (ZIP)</button></p>
+            <p id="f150Aviso" role="status" aria-live="polite"></p>
+            <ul class="f150-lista" id="f150Equipos"></ul>
+    </div></div>
+    <div data-panel="inscripciones" hidden>
+        <div class="be-wrap">
+        <details id="f150Nuevo"><summary>Crear un bloque de 150</summary><form id="f150Crear">
+            <label>Nombre<input id="f150Titulo" value="Bloque Especial" maxlength="80" required></label>
+            <label>Día del evento (las salas abren a las 11:00 AM)<input id="f150Dia" type="date" required></label>
+            <label>Link del grupo de WhatsApp<input id="f150Link" type="url" placeholder="https://chat.whatsapp.com/..." required></label>
+            <label>Primera tanda (vacío = abiertos los 150)<input id="f150Tanda" type="number" min="0" max="150"></label>
+            <button type="submit">Crear bloque</button></form></details>
+        <section id="bpStaff" hidden>
+            <form id="bpForm" hidden></form>
+            <select id="bpEvento" hidden aria-label="Evento"></select>
+            <h2>Link público por tandas</h2>
+            <p><a href="bloque.html">Abrir el registro público</a></p>
+            <p id="bpTandaEstado"></p>
+            <label>Abrir<input id="bpTanda" type="number" min="1" max="150" value="15"></label>
+            <p><button type="button" data-tanda="abrir">Abrir tanda</button> <button type="button" data-tanda="cerrar">Cerrar por ahora</button> <button type="button" data-tanda="todos">Abrir todos</button></p>
+            <h2>Link privado y aprobaciones</h2>
+            <p><button type="button" id="bpCrear">Crear link nuevo</button> <button type="button" id="bpActivo" hidden></button> <button type="button" id="bpVer">Actualizar</button></p>
+            <div id="bpPanel" hidden>
+                <label>Link privado<input id="bpLink" readonly></label>
+                <button type="button" id="bpCopiar">Copiar link</button>
+                <label>Lista manual: un equipo por línea. Quien escriba uno de estos nombres entra sin aprobación.<textarea id="bpLista" rows="6"></textarea></label>
+                <button type="button" id="bpGuardar">Guardar lista</button>
+                <h3 id="bpTotal"></h3><ul id="bpSolicitudes"></ul>
+            </div>
+        </section>
+        <p id="bpAviso" role="status" aria-live="polite"></p>
+        <p><button type="button" id="f150Borrar">Borrar bloque</button></p>
+        </div>
+    </div>
+    <div data-panel="edits" hidden><div class="bd">
+        <div id="bdMarca" class="bd-marca"><button type="button" data-marca="crazy">Crazy Pumas</button><button type="button" data-marca="pumas">Pumas Gaming</button></div>
+        <p id="bdAviso" role="status"></p>
+        <h2>Match Day</h2><div class="bd-g" id="bdMatch"></div>
+        <h2>Formato, horarios y repechajes</h2><div class="bd-g" id="bdPiezas"></div>
+        <h2>Títulos de grupos y fases</h2><div class="bd-g tit" id="bdTitulos"></div>
+        <h2>Promo y paquetes</h2><div class="bd-g" id="bdPromo"></div>
+    </div></div>
+</main>
+<script src="bloque-tablas.js?v=1"></script>
+<script src="formato-zip.js?v=1"></script>
+<script src="bloque-privado.js?v=4"></script>
+<script src="bloque-edits.js?v=3"></script>
+<script src="formato-150.js?v=1"></script>
+</body>
+</html>
