@@ -61,7 +61,7 @@
             aviso(sinHorario ? (r.estado === 'negado' ? 'Tu solicitud no fue aprobada. Escribe al staff.' : 'Registro enviado. El staff lo revisa.' + logo) : { aprobado: `Inscrito en el grupo ${r.grupo}, ${HORARIOS[r.grupo]}.`, pendiente: `Solicitud enviada (grupo ${r.grupo}, ${HORARIOS[r.grupo]}). El staff debe aprobarla; el horario no queda reservado hasta entonces.`, negado: 'Tu solicitud no fue aprobada. Escribe al staff.' }[r.estado] + logo);
             if (grupoWa && r.estado !== 'negado') {
                 const url = 'https://chat.whatsapp.com/' + grupoWa;
-                $('bpAviso').insertAdjacentHTML('beforeend', ` <a href="${url}" rel="noopener"><b>Entrar al grupo de WhatsApp</b></a>`);
+                $('bpAviso').insertAdjacentHTML('beforeend', `<a class="fe-btn oro" style="display:block;width:100%;box-sizing:border-box;margin:16px 0;padding:22px 12px;font-size:1.7rem;text-align:center" href="${url}" rel="noopener">ENTRAR AL GRUPO</a>`);
                 if (!logo.includes('no se guardó')) setTimeout(() => { location.href = url; }, 2500);
             }
         } catch (err) { aviso(err.message); }

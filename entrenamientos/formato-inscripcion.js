@@ -87,14 +87,18 @@
         $('fiGrupoCaja').hidden = false;
     }
 
+    // el botón del grupo sale en grande aunque el logo falle: el cupo ya quedó guardado
+    const botonGrupo = () => inscrito.link ? `<a class="fe-btn oro" style="display:block;width:100%;box-sizing:border-box;margin:16px 0;padding:22px 12px;font-size:1.7rem;text-align:center" href="${esc(inscrito.link)}" target="_blank" rel="noopener">ENTRAR AL GRUPO</a>` : '';
+
     async function subirLogo() {
         const b = $('fiReintentar'); b.hidden = true;
         aviso('Subiendo tu logo…');
+        $('fiListo').innerHTML = `<h2>¡Equipo inscrito!</h2>${botonGrupo()}`;
         try {
             await L.subir(P.db(), inscrito.claves, inscrito.archivo);
             aviso('');
             $('fiListo').innerHTML = `<h2>¡Equipo inscrito!</h2><p><b>${esc(inscrito.claves.p_equipo)}</b> ya está en el bloque, con logo y letras.</p>
-                ${inscrito.link ? `<a class="fe-btn oro" href="${esc(inscrito.link)}" target="_blank" rel="noopener">Entrar al grupo</a>` : ''}
+                ${botonGrupo()}
                 <a class="fe-btn" href="${PAGINA}">Ver grupos y tablas</a>`;
         } catch (e) { aviso('Tu cupo quedó guardado, pero el logo no subió: ' + e.message); b.hidden = false; }
     }
