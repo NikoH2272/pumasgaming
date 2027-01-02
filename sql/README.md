@@ -40,6 +40,8 @@ Se ejecutan **en orden** en Supabase → SQL Editor. Cada archivo se puede volve
 | 53 | `53_stats_bin_rellenar.sql` | Rellena las columnas del 52 en los entrenos ya guardados (copia desde `extra`). Solo toca filas con `fuente` vacía | ☐ |
 | 57 | `57_stats_kills_nick_especial.sql` | Corrige las kills de jugadores con nick de letras especiales que recibieron las kills de otro jugador del .log (movía el MVP). Usa las del .bin; deja fuera la sala 5 de 2f789903 (replay de otra partida) | ☑ |
 | 60 | `60_crazy_vip_equipos.sql` | Registro VIP de Crazy Pumas: usuario del equipo con código, logo, fotos y roster, y datos para OBS | ☑ |
+| 61 | `61_crazy_inscripcion.sql` | Inscripción VIP que entrega el código, métricas del equipo y logo al aprobar | ☑ |
+| 62 | `62_vip_admin_equipos.sql` | Alta, edición, rechazo y borrado de equipos VIP desde /entrenamientos/admin/ | ☑ |
 
 Cuando ejecutes uno, cambia ☐ por ☑ y súbelo a git, para que los dos sepamos en qué estado está la base.
 

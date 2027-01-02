@@ -84,12 +84,12 @@
         const pendientes = filas.filter(f => f.estado === 'PENDIENTE').length;
         cont.innerHTML = `
             <p style="color:var(--gray);margin-bottom:10px">${filas.length} registros · <b style="color:#FFD54A">${pendientes} pendientes</b>.
-                Al <b>aprobar</b>, el equipo pasa a la lista VIP. La página <b>entrenamientos/vip.html</b> no aparece en el sitio: se entra con un código de arriba.</p>
+                Al <b>aprobar</b>, el equipo pasa a la lista VIP. Los equipos se inscriben en <b>pumasgaming.com/entrenamientos/vip.html</b>.</p>
             <div style="width:100%;overflow-x:auto"><table style="width:100%;min-width:760px;border-collapse:collapse;color:#fff;font-size:.9rem">
                 <thead><tr style="color:var(--primary);font-family:'Michroma';font-size:.75rem;border-bottom:2px solid rgba(216,195,149,.3)">
                     <th style="text-align:left;padding:8px">EQUIPO</th><th>TAG</th><th>REPRESENTANTE</th><th>HORARIOS</th><th>ESTADO</th><th>FECHA</th><th></th></tr></thead>
                 <tbody>${filas.length ? filas.map(f => `<tr style="border-bottom:1px solid rgba(255,255,255,.06)" data-id="${f.id}">
-                    <td style="padding:8px;font-weight:bold">${esc(f.nombre)}</td><td style="text-align:center">${esc(f.tag)}</td>
+                    <td style="padding:8px;font-weight:bold">${f.logo_url ? `<img src="${esc(f.logo_url)}" alt="" style="width:32px;height:32px;object-fit:contain;vertical-align:middle;margin-right:8px">` : ''}${esc(f.nombre)}</td><td style="text-align:center">${esc(f.tag)}</td>
                     <td style="text-align:center"><a href="https://wa.me/${esc(String(f.telefono).replace(/[^\d]/g, ''))}" target="_blank" rel="noopener" style="color:#25D366"><i class="fa-brands fa-whatsapp"></i> ${esc(f.telefono)}</a></td>
                     <td style="text-align:center">${(f.horarios || []).map(h => `<span style="display:inline-block;margin:1px;padding:2px 6px;border:1px solid rgba(216,195,149,.4);border-radius:4px;font-size:.75rem">${esc(h)}</span>`).join('')}</td>
                     <td style="text-align:center;color:${COLOR[f.estado]};font-weight:bold">${f.estado}</td>
@@ -112,8 +112,7 @@
     }
 
     /* ---------------- Códigos de acceso (sql/22) ---------------- */
-    // La página /entrenamientos/vip.html no está en ningún menú y pide un código que se genera aquí
-    const linkDe = c => location.origin + '/entrenamientos/vip.html?c=' + encodeURIComponent(c);
+    // Códigos que da el staff (los de la inscripción pública se crean solos y aparecen en la misma lista)
     async function copiar(texto, nodo) {
         try { await navigator.clipboard.writeText(texto); nodo.textContent = '✔ Copiado'; }
         catch (e) { nodo.textContent = texto; }
@@ -122,7 +121,7 @@
         const cont = $('vipCodigos');
         if (!cont) return;
         cont.innerHTML = `
-            <p style="color:var(--gray);margin:0 0 10px">La página de registro VIP no aparece en el sitio. Genera un código y compártelo (o el link directo) con el representante del equipo.</p>
+            <p style="color:var(--gray);margin:0 0 10px">Cada equipo recibe su código al inscribirse. Aquí los ves y puedes generar uno extra para quien lo haya perdido.</p>
             <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
                 <label style="display:flex;flex-direction:column;gap:4px;color:var(--primary);font-family:'Michroma';font-size:.7rem">USOS
                     <input id="vcUsos" type="number" min="1" max="100" value="1" style="width:90px;padding:8px;background:#0a0b10;color:#fff;border:1px solid rgba(216,195,149,.3);border-radius:6px"></label>
@@ -144,10 +143,8 @@
                     <div style="font:900 1.6rem 'Michroma';color:var(--primary);letter-spacing:.08em;margin:6px 0">${esc(r.codigo)}</div>
                     <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
                         <button class="btn-mini" id="vcCopiarCod"><i class="fa-solid fa-copy"></i> Copiar código</button>
-                        <button class="btn-mini" id="vcCopiarLink"><i class="fa-solid fa-link"></i> Copiar link directo</button>
                     </div><p id="vcCopiado" style="color:#6ee7a8;margin:8px 0 0;word-break:break-all"></p></div>`;
                 $('vcCopiarCod').onclick = () => copiar(r.codigo, $('vcCopiado'));
-                $('vcCopiarLink').onclick = () => copiar(linkDe(r.codigo), $('vcCopiado'));
                 $('vcNota').value = '';
                 listarCodigos();
             } catch (e) { nuevo.innerHTML = `<p style="color:#ff8a8d">${esc(/admin_vip_codigo|PGRST202|Could not find/i.test(e.message) ? 'Falta correr sql/22_vip_codigos.sql en Supabase.' : e.message)}</p>`; }
@@ -169,9 +166,7 @@
                 <td style="padding:6px;font-family:'Michroma';letter-spacing:.05em">${esc(c.codigo)}</td><td style="text-align:center">${c.usos}/${c.usos_max}</td>
                 <td style="text-align:center;font-size:.8rem">${new Date(c.vence).toLocaleString('es', { dateStyle: 'short', timeStyle: 'short' })}</td>
                 <td style="text-align:center;color:var(--gray)">${esc(c.nota || '')}</td><td style="text-align:center;color:${col};font-weight:bold">${t}</td>
-                <td style="white-space:nowrap;text-align:right">${t === 'ACTIVO' ? `<button class="btn-mini" data-link title="Copiar link directo"><i class="fa-solid fa-link"></i></button>
-                    <button class="btn-mini" data-off title="Desactivar" style="color:#ff8a8d"><i class="fa-solid fa-ban"></i></button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`;
-        cont.querySelectorAll('[data-link]').forEach(b => b.addEventListener('click', () => copiar(linkDe(b.closest('tr').dataset.cod), b)));
+                <td style="white-space:nowrap;text-align:right">${t === 'ACTIVO' ? `<button class="btn-mini" data-off title="Desactivar" style="color:#ff8a8d"><i class="fa-solid fa-ban"></i></button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`;
         cont.querySelectorAll('[data-off]').forEach(b => b.addEventListener('click', async () => {
             if (!confirm('¿Desactivar este código? Ya no servirá para registrarse.')) return;
             try { await P.vip.codigos.desactivar(b.closest('tr').dataset.cod); listarCodigos(); } catch (e) { alert(e.message); }

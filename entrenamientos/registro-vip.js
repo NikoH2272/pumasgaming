@@ -1,5 +1,5 @@
 /*! © PROYECTN. Código propietario, no se permite copiarlo ni reproducirlo. */
-// Registro VIP de Crazy Pumas: canje de código, usuario del equipo y edición (sql/60)
+// Registro VIP de Crazy Pumas: canje de código, usuario del equipo, edición y métricas (sql/60 y 61)
 (function () {
     const $ = id => document.getElementById(id);
     const CLAVE = 'pumas_crazy_token';
@@ -127,6 +127,31 @@
         f.nombre.readOnly = e.estado === 'APROBADO';
     }
 
+    // Lo que el equipo ya escribió al inscribirse no se vuelve a pedir
+    function precargar(p) {
+        ['nombre', 'tag', 'telefono', 'instagram'].forEach(k => { ficha.elements[k].value = p[k] || ''; });
+        ficha.elements.nombre.readOnly = true;
+        if (p.logo) pintarImagen('logo', p.logo);
+    }
+
+    /* ---------- Métricas en los entrenamientos ---------- */
+    async function metricas() {
+        const caja = $('metricas');
+        const esc = window.PumasPortal.escaparHtml;
+        caja.hidden = false;
+        const cuerpo = caja.querySelector('div');
+        try {
+            const m = await rpc('crazy_mis_metricas', { p_token: token });
+            const r = m.resumen;
+            if (!r.salas) { cuerpo.innerHTML = '<p class="rv-nota">Todavía no hay resultados con el nombre de tu equipo. Aparecen cuando el staff sube un entrenamiento que jugaste.</p>'; return; }
+            const cifra = (v, t) => `<div><b>${Number(v).toLocaleString('es')}</b><span>${t}</span></div>`;
+            const tabla = (titulos, filas) => `<div class="rv-scroll"><table><thead><tr>${titulos.map(t => `<th>${t}</th>`).join('')}</tr></thead><tbody>${filas.map(f => `<tr>${f.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+            cuerpo.innerHTML = `<div class="rv-cifras">${cifra(r.entrenos, 'Entrenos')}${cifra(r.salas, 'Salas')}${cifra(r.booyahs, 'Booyahs')}${cifra(r.kills, 'Kills')}${cifra(r.puntos, 'Puntos')}${cifra(r.top, 'Posición media')}</div>
+                <h3>Jugadores</h3>${tabla(['Nick', 'Salas', 'Kills', 'Daño', 'HS'], m.jugadores.map(j => [esc(j.nick), j.salas, j.kills, j.dano, j.headshots]))}
+                <h3>Últimos entrenos</h3>${tabla(['Fecha', 'Salas', 'Kills', 'Puntos', 'Booyah'], m.entrenos.map(e => [new Date(e.fecha).toLocaleDateString('es', { day: '2-digit', month: '2-digit' }), e.salas, e.kills, e.puntos, e.booyahs]))}`;
+        } catch (err) { cuerpo.innerHTML = `<p class="rv-msg error">${esc(err.message)}</p>`; }
+    }
+
     /* ---------- Pantallas ---------- */
     function modoVip(e) {
         equipo = e; llenar(e);
@@ -136,6 +161,7 @@
         $('quien').textContent = e.usuario;
         $('estado').textContent = e.estado === 'APROBADO' ? 'equipo aprobado' : e.estado === 'RECHAZADO' ? 'registro rechazado' : 'en revisión';
         $('btnGuardar').textContent = 'Guardar cambios';
+        metricas();
     }
     function pestana(cual) {
         ['Canjear', 'Entrar'].forEach(n => {
@@ -156,6 +182,8 @@
             const r = await rpc('vip_validar_codigo', { p_codigo: valor });
             if (!r || !r.ok) throw new Error('El código no es válido, ya se usó o venció. Pide uno nuevo al staff de Pumas.');
             codigo = valor;
+            const previo = await rpc('vip_mi_registro', { p_codigo: valor });
+            if (previo) precargar(previo);
             aviso(msg, '');
             tabs.hidden = canjear.hidden = true;
             ficha.hidden = false;
@@ -212,14 +240,14 @@
         finally { btn.disabled = false; }
     });
 
-    // El link puede traer el código: registro-vip.html?c=VIP-XXXXXX
-    const enLink = new URLSearchParams(location.search).get('c');
+    // Recién inscrito en vip.html: el código llega guardado en esta pestaña, sin ponerlo en el enlace
+    let recien = null;
+    try { recien = sessionStorage.getItem('pumas_crazy_codigo'); sessionStorage.removeItem('pumas_crazy_codigo'); } catch (e) { }
     if (leerToken()) {
         token = leerToken();
         rpc('crazy_mi_equipo', { p_token: token }).then(modoVip).catch(() => guardarToken(null));
-    } else if (enLink) {
-        canjear.elements.codigo.value = enLink.toUpperCase();
-        history.replaceState(null, '', location.pathname);
+    } else if (recien) {
+        canjear.elements.codigo.value = recien;
         canjear.requestSubmit();
     }
 })();

@@ -38,3 +38,16 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px s
 .rv-msg.ok { color: #a6e3b5; }
 .rv-nota { margin: 6px 0 12px; font-size: .85rem; color: var(--gris); }
 @media (max-width: 560px) { .rv-fila, .rv-jugadores { grid-template-columns: 1fr; } }
+/* En el celular los adornos de temporada tapan campos y botones */
+@media (max-width: 760px) { .pg-efectos { display: none !important; } }
+#metricas h2, #metricas h3 { margin: 0 0 12px; color: var(--oro); font: italic 800 1.35rem 'Barlow Condensed', sans-serif; text-transform: uppercase; }
+#metricas h3 { margin-top: 20px; font-size: 1.15rem; }
+.rv-cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.rv-cifras div { padding: 10px 4px; border: 1px solid #38362f; border-radius: 10px; text-align: center; }
+.rv-cifras b { display: block; font: 800 1.6rem 'Barlow Condensed', sans-serif; color: var(--crema); }
+.rv-cifras span { font-size: .75rem; color: var(--gris); }
+.rv-scroll { overflow-x: auto; }
+#metricas table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+#metricas th, #metricas td { padding: 7px 5px; border-bottom: 1px solid #38362f; text-align: right; }
+#metricas th:first-child, #metricas td:first-child { text-align: left; }
+#metricas th { color: var(--gris); font-size: .75rem; }

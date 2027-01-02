@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <!-- Las rutas salen de /entrenamientos/; la dirección /admin/ la marca como página privada en portal.js -->
+    <base href="../">
+    <title>Equipos VIP · Crazy Pumas</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#141414">
+    <link rel="icon" href="../imagenes/logo-pumas-80.webp">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="vip-panel.css?v=20261231">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../portal-kit/portal.js?v=20261111c" data-portal="entrenamientos" data-modo="publico" data-sin-sorteo></script>
+    <script defer src="vip_admin.js?v=20261231"></script>
+    <script defer src="roster-vip.js?v=20261229a"></script>
+    <script defer src="vip-panel.js?v=20261231"></script>
+</head>
+<body>
+<header class="top">
+    <span class="marca"><img src="../imagenes/logo-pumas-80.webp" alt="" width="36" height="36"> Equipos VIP</span>
+    <button type="button" class="btn-mini" id="salir" hidden><i class="fa-solid fa-right-from-bracket"></i> Salir</button>
+</header>
+
+<main>
+    <form id="acceso" class="caja acceso" hidden>
+        <h1>Entrar</h1>
+        <label>Usuario <input name="usuario" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+        <label>Contraseña <input name="clave" type="password" required autocomplete="current-password"></label>
+        <button class="btn-generar">Entrar</button>
+        <p class="msg" role="alert"></p>
+    </form>
+
+    <div id="panel" hidden>
+        <div class="tabs" role="tablist">
+            <button type="button" role="tab" data-tab="equipos" aria-selected="true">Equipos <b id="total"></b></button>
+            <button type="button" role="tab" data-tab="codigos" aria-selected="false">Códigos</button>
+        </div>
+
+        <section data-panel="equipos" role="tabpanel">
+            <div class="barra">
+                <input type="search" id="buscar" placeholder="Buscar por nombre o tag..." aria-label="Buscar equipo">
+                <button type="button" class="btn-mini" id="agregar" aria-expanded="false" aria-controls="alta"><i class="fa-solid fa-plus"></i> Agregar equipos</button>
+            </div>
+            <div class="filtros" role="group" aria-label="Filtrar">
+                <button type="button" data-filtro="todos" aria-pressed="true">Todos</button>
+                <button type="button" data-filtro="PENDIENTE" aria-pressed="false">Pendientes <b id="pendientes"></b></button>
+                <button type="button" data-filtro="APROBADO" aria-pressed="false">Aprobados</button>
+                <button type="button" data-filtro="RECHAZADO" aria-pressed="false">Rechazados</button>
+            </div>
+            <form id="alta" class="caja" hidden>
+                <label>Un nombre por línea <textarea name="nombres" rows="4" required></textarea></label>
+                <label>Logo (opcional, solo si agregas uno) <input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label>
+                <button class="btn-generar">Agregar a la lista VIP</button>
+            </form>
+            <p class="msg" id="aviso" role="status"></p>
+            <div class="fichas" id="lista"></div>
+            <div class="barra">
+                <button type="button" class="btn-mini" id="recargar"><i class="fa-solid fa-rotate-right"></i> Actualizar</button>
+                <button type="button" class="btn-mini" id="obs"><i class="fa-solid fa-tower-broadcast"></i> Datos para OBS (.json)</button>
+                <a class="btn-mini" href="vip.html" target="_blank" rel="noopener"><i class="fa-solid fa-up-right-from-square"></i> Formulario de inscripción</a>
+            </div>
+            <div id="vipExportar"></div>
+        </section>
+
+        <section data-panel="codigos" role="tabpanel" hidden>
+            <div id="vipCodigos"></div>
+        </section>
+    </div>
+</main>
+</body>
+</html>
