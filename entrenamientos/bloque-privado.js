@@ -50,7 +50,7 @@
             const ig = $('bpInsta').value.trim().toLowerCase().replace(/^(https?:\/\/)?(www\.)?(instagram\.com\/)?@?|\/.*$|\?.*$/g, '');
             if (!/^[a-z0-9._]{2,30}$/.test(ig)) throw Error('Escribe el usuario de Instagram sin espacios, por ejemplo @tuequipo.');
             const r = await rpc('bloque_privado_inscribir', { p_codigo: codigo, p_equipo: $('bpEquipo').value.trim(), p_telefono: tel(), p_grupo: document.querySelector('[name=grupo]:checked')?.value });
-            if (r.estado !== 'negado') await rpc('bloque_privado_datos', { p_codigo: codigo, p_equipo: $('bpEquipo').value.trim(), p_telefono: tel(), p_instagram: $('bpInsta').value.trim(), p_pais: $('bpPais').value, p_letras: letras });
+            if (r.estado !== 'negado') await rpc('bloque_privado_datos', { p_codigo: codigo, p_equipo: $('bpEquipo').value.trim(), p_telefono: tel(), p_instagram: $('bpInsta').value.trim(), p_pais: $('bpPais').value, p_letras: letras, p_vip: !sinHorario });
             await verPublico();
             let logo = '';
             const archivo = $('bpLogo').files[0];
@@ -70,14 +70,15 @@
 
     let datos = null;
     document.head.insertAdjacentHTML('beforeend', `<style>
-        #bpSolicitudes,#bpNegados ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;padding:0;list-style:none}
-        :is(#bpSolicitudes,#bpNegados) li{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px;border:1px solid rgba(216,195,149,.25);border-radius:10px;overflow-wrap:anywhere;text-align:center}
-        :is(#bpSolicitudes,#bpNegados) li>span{flex:1}
-        :is(#bpSolicitudes,#bpNegados) .bp-logo{aspect-ratio:1;border-radius:8px;overflow:hidden;background:repeating-conic-gradient(#8a8a8a 0 25%,#d6d6d6 0 50%) 0 0/20px 20px}
-        :is(#bpSolicitudes,#bpNegados) .bp-logo img{display:block;width:100%;height:100%;object-fit:contain}
-        :is(#bpSolicitudes,#bpNegados) .bp-fondo{padding:4px;border-radius:6px;font-size:.85rem;background:#2a2a2a}
-        :is(#bpSolicitudes,#bpNegados) .bp-fondo.bien{background:#14532d;color:#bbf7d0}
-        :is(#bpSolicitudes,#bpNegados) .bp-fondo.mal{background:#7f1d1d;color:#fecaca}
+        #bpSolicitudes,#bpNegados ul,#bpVip ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;padding:0;list-style:none}
+        :is(#bpSolicitudes,#bpNegados,#bpVip) li{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px;border:1px solid rgba(216,195,149,.25);border-radius:10px;overflow-wrap:anywhere;text-align:center}
+        :is(#bpSolicitudes,#bpNegados,#bpVip) li>span{flex:1}
+        :is(#bpSolicitudes,#bpNegados,#bpVip) .bp-logo{aspect-ratio:1;border-radius:8px;overflow:hidden;background:repeating-conic-gradient(#8a8a8a 0 25%,#d6d6d6 0 50%) 0 0/20px 20px}
+        :is(#bpSolicitudes,#bpNegados,#bpVip) .bp-logo img{display:block;width:100%;height:100%;object-fit:contain}
+        :is(#bpSolicitudes,#bpNegados,#bpVip) .bp-fondo{padding:4px;border-radius:6px;font-size:.85rem;background:#2a2a2a}
+        :is(#bpSolicitudes,#bpNegados,#bpVip) .bp-fondo.bien{background:#14532d;color:#bbf7d0}
+        :is(#bpSolicitudes,#bpNegados,#bpVip) .bp-fondo.mal{background:#7f1d1d;color:#fecaca}
+        #bpVip{border:2px solid var(--primary,#D8C395);border-radius:12px;padding:0 12px;margin-bottom:16px}
         #bpNegados summary{cursor:pointer;min-height:44px;line-height:44px}
     </style>`);
     function pintarLinkSin() {
@@ -116,12 +117,19 @@
             marca.textContent = con == null ? 'Míralo en el cuadro' : con ? 'TIENE FONDO' : 'SIN FONDO';
             if (con != null) marca.className = 'bp-fondo ' + (con ? 'mal' : 'bien');
         });
+        // los que entraron por el link VIP van en su propia sección, para no revolver los logos
+        if (!$('bpVip')) $('bpSolicitudes').insertAdjacentHTML('beforebegin', '<section id="bpVip"><h3></h3><ul></ul></section><h3 id="bpResto">Registro normal</h3>');
+        const vips = [...$('bpSolicitudes').children].filter((li, i) => s[i]?.vip && s[i].estado !== 'negado');
+        const todos = [...$('bpSolicitudes').children];
+        $('bpVip').querySelector('h3').textContent = `Registro VIP (${vips.length})`;
         // los negados van aparte y cerrados, para que no estorben
         if (!$('bpNegados')) $('bpSolicitudes').insertAdjacentHTML('afterend', '<details id="bpNegados"><summary></summary><ul></ul></details>');
-        const negados = [...$('bpSolicitudes').children].filter((li, i) => s[i]?.estado === 'negado');
+        const negados = todos.filter((li, i) => s[i]?.estado === 'negado');
         $('bpNegados').hidden = !negados.length;
         $('bpNegados').querySelector('summary').textContent = `Negados (${negados.length})`;
         $('bpNegados').querySelector('ul').replaceChildren(...negados);
+        $('bpVip').querySelector('ul').replaceChildren(...vips);
+        $('bpVip').hidden = $('bpResto').hidden = !vips.length;
     }
 
     // Link público por tandas: cuántos inscritos admite en total

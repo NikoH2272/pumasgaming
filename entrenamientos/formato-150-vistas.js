@@ -198,6 +198,13 @@
                     <button type="button" class="fe-btn" data-cambiar="${esc(e.id)}"><i class="fa-solid fa-right-left"></i> Reemplazar</button>
                     <button type="button" class="fe-btn rojo" data-quitar="${esc(e.id)}">Cancelar cupo</button></article>`).join('') || vacio('Aún no hay inscritos.')}</div>`;
             await cajaPendientes();
+            // los inscritos que entraron por el link VIP, en su propia sección
+            const rejilla = [...caja.querySelectorAll('.fe-logos')].pop();
+            const suyas = [...rejilla.querySelectorAll(':scope > article')].filter(a => idsVip.has(a.querySelector('[data-quitar]')?.dataset.quitar));
+            if (suyas.length) {
+                rejilla.insertAdjacentHTML('beforebegin', `<h3>Registro VIP · ${suyas.length}</h3><div class="fe-logos"></div><h3>Registro normal</h3>`);
+                rejilla.previousElementSibling.previousElementSibling.append(...suyas);
+            }
             await cajaInscripciones();
             equipos().filter(e => url(e.nombre)).forEach(async e => {
                 const con = await window.FormatoLogo.tieneFondo(url(e.nombre)), x = caja.querySelector(`[data-fondo="${e.id}"]`);
@@ -239,21 +246,26 @@
     async function releer() { await pintar(vista, true); $('beRefrescar').click(); }
     const staff = (accion, payload = {}) => rpc('bloque_admin', { p_token: token(), p_cupo: d.cupo.id, p_accion: accion, p_payload: payload });
     const horaLocal = iso => { if (!iso) return ''; const f = new Date(iso); return new Date(f - f.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+    let idsVip = new Set();
     const privado = (accion, payload = {}) => rpc('bloque_privado_admin', { p_token: token(), p_cupo: d.cupo.id, p_accion: accion, p_payload: payload });
     /* Los que se anotaron por el link de registro y esperan tu sí */
     async function cajaPendientes() {
+        idsVip = new Set();
         const caja = document.querySelector('[data-vista150="logos"] #f150Pend');
         if (!caja) return;
-        let lista;
-        try { lista = ((await privado('ver')).solicitudes || []).filter(s => s.estado === 'pendiente'); }
+        let lista, todas;
+        try { todas = (await privado('ver')).solicitudes || []; lista = todas.filter(s => s.estado === 'pendiente'); }
         catch (e) { caja.innerHTML = `<p class="fe-nota">No se pudieron leer las solicitudes: ${esc(e.message)}</p>`; return; }
         await buscarLogos(lista.map(s => s.equipo));
-        caja.innerHTML = `<h2>Por aprobar · ${lista.length}</h2>${lista.length ? '' : '<p class="fe-nota">Nadie pendiente. Toca «Revisar equipos» si esperas a alguien.</p>'}
-            <div class="fe-logos">${lista.map(s => `<article class="${url(s.equipo) ? '' : 'sin'}"><div class="fe-muestra">${logo(s.equipo, true)}</div><h3>${esc(s.equipo)}</h3><small data-pend-fondo="${esc(s.id)}">${url(s.equipo) ? 'Revisando fondo…' : 'Falta el logo'}</small>
+        const tarjeta = s => `<article class="${url(s.equipo) ? '' : 'sin'}"><div class="fe-muestra">${logo(s.equipo, true)}</div><h3>${esc(s.equipo)}</h3><small data-pend-fondo="${esc(s.id)}">${url(s.equipo) ? 'Revisando fondo…' : 'Falta el logo'}</small>
                 <ul><li>Letras <b>${s.letras === '*' ? 'Todas' : esc(s.letras || '—')}</b></li><li>${esc(s.pais || 'Sin país')}</li>${s.instagram ? `<li><a href="https://instagram.com/${esc(s.instagram)}" target="_blank" rel="noopener">@${esc(s.instagram)}</a></li>` : ''}<li>${esc(s.telefono)}</li></ul>
                 ${s.nota ? `<p class="fe-nota">⚠ ${esc(s.nota)}</p>` : ''}
                 <button type="button" class="fe-btn oro" data-pend="aprobar" data-id="${esc(s.id)}">Aprobar</button>
-                <button type="button" class="fe-btn rojo" data-pend="negar" data-id="${esc(s.id)}">Negar</button></article>`).join('')}</div><h2>Inscritos</h2>`;
+                <button type="button" class="fe-btn rojo" data-pend="negar" data-id="${esc(s.id)}">Negar</button></article>`;
+        const seccion = (titulo, l) => l.length ? `<h2>${titulo} · ${l.length}</h2><div class="fe-logos">${l.map(tarjeta).join('')}</div>` : '';
+        const vips = lista.filter(s => s.vip), resto = lista.filter(s => !s.vip);
+        caja.innerHTML = `${seccion('Registro VIP · por aprobar', vips)}${seccion('Por aprobar', resto)}${lista.length ? '' : '<p class="fe-nota">Nadie pendiente. Toca «Revisar equipos» si esperas a alguien.</p>'}<h2>Inscritos</h2>`;
+        idsVip = new Set(todas.filter(s => s.vip && s.registro).map(s => String(s.registro)));
         lista.filter(s => url(s.equipo)).forEach(async s => {
             const con = await window.FormatoLogo.tieneFondo(url(s.equipo)), x = caja.querySelector(`[data-pend-fondo="${s.id}"]`);
             if (x) { x.textContent = con === null ? 'No se pudo revisar el fondo' : con ? 'Tiene fondo' : 'Sin fondo'; x.className = con ? 'mal' : 'bien'; }
