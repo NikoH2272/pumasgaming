@@ -14,7 +14,9 @@
     const fecha = f => new Date(f).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'long' });
 
     const PAISES = ['Colombia', 'México', 'Argentina', 'Perú', 'Chile', 'Venezuela', 'Ecuador', 'Bolivia', 'Paraguay', 'Uruguay', 'Guatemala', 'Honduras', 'El Salvador', 'Nicaragua', 'Costa Rica', 'Panamá', 'República Dominicana', 'Estados Unidos', 'España', 'Brasil', 'Otro país'];
-    $('bpPais').innerHTML = '<option value="">Elige el país…</option>' + PAISES.map(p => `<option>${p}</option>`).join('');
+    // link sin escoger horario (&sin=1): el grupo se asigna solo
+    const sinHorario = new URLSearchParams(ancla.slice(1)).has('sin');
+    if ($('bpPais')) $('bpPais').innerHTML = '<option value="">Elige el país…</option>' + PAISES.map(p => `<option>${p}</option>`).join('');
 
     async function verPublico() {
         const d = await rpc('bloque_privado_ver', { p_codigo: codigo });
@@ -24,6 +26,12 @@
             const quedan = Math.max(0, 15 - (d.ocupados[g] || 0));
             return `<label><input type="radio" name="grupo" value="${g}" required ${quedan ? '' : 'disabled'} ${elegido === g && quedan ? 'checked' : ''}>Grupo ${g}<small>${h} · ${quedan ? quedan + ' libres' : 'lleno'}</small></label>`;
         }).join('');
+        if (sinHorario) {
+            $('bpHorarios').hidden = true;
+            $('bpInfo').textContent = `${d.titulo} · ${fecha(d.fecha)} · registra los datos de tu equipo.`;
+            const libres = [...document.querySelectorAll('[name=grupo]:not(:disabled)')];
+            if (elegido == null && libres.length) libres[Math.floor(Math.random() * libres.length)].checked = true;
+        }
         $('bpForm').hidden = !d.abierto;
         if (!d.abierto) aviso('El registro privado ya cerró.');
     }
@@ -43,7 +51,7 @@
                 try { await window.subirLogoBloque(P.db(), $('bpEquipo').value.trim(), $('bpTel').value.trim(), archivo); logo = ' Tu logo quedó guardado.'; }
                 catch (err) { logo = ` El logo no se guardó: ${err.message}`; }
             }
-            aviso({ aprobado: `Inscrito en el grupo ${r.grupo}, ${HORARIOS[r.grupo]}.`, pendiente: `Solicitud enviada (grupo ${r.grupo}, ${HORARIOS[r.grupo]}). El staff debe aprobarla; el horario no queda reservado hasta entonces.`, negado: 'Tu solicitud no fue aprobada. Escribe al staff.' }[r.estado] + logo);
+            aviso(sinHorario ? (r.estado === 'negado' ? 'Tu solicitud no fue aprobada. Escribe al staff.' : 'Registro enviado. El staff lo revisa.' + logo) : { aprobado: `Inscrito en el grupo ${r.grupo}, ${HORARIOS[r.grupo]}.`, pendiente: `Solicitud enviada (grupo ${r.grupo}, ${HORARIOS[r.grupo]}). El staff debe aprobarla; el horario no queda reservado hasta entonces.`, negado: 'Tu solicitud no fue aprobada. Escribe al staff.' }[r.estado] + logo);
         } catch (err) { aviso(err.message); }
         finally { boton.disabled = false; }
     });
@@ -58,6 +66,7 @@
         if (!l) return;
         $('bpActivo').textContent = l.activo ? 'Cerrar link' : 'Abrir link';
         $('bpLink').value = `${new URL('bloque-privado.html', location.href).href}#c=${l.codigo}`;
+        if ($('bpLinkSin')) $('bpLinkSin').value = $('bpLink').value + '&sin=1';
         // No pisa lo que el staff esté escribiendo al aprobar.
         if (accion === 'ver' || accion === 'lista') $('bpLista').value = (l.lista || []).join('\n');
         const s = datos.solicitudes, n = e => s.filter(x => x.estado === e).length;
@@ -93,6 +102,7 @@
                 await pintarTanda(); aviso('Tanda actualizada.');
             }
             else if (b.id === 'bpCopiar') { await navigator.clipboard.writeText($('bpLink').value); aviso('Link copiado.'); }
+            else if (b.id === 'bpCopiarSin') { await navigator.clipboard.writeText($('bpLinkSin').value); aviso('Link copiado.'); }
             else if (b.id === 'bpGuardar') { await admin('lista', { lista: $('bpLista').value.split('\n').map(x => x.trim()).filter(Boolean) }); aviso('Lista guardada.'); }
             else if (b.dataset.aprobar) await admin('aprobar', { id: b.dataset.aprobar });
             else if (b.dataset.negar && confirm('¿Negar o quitar este equipo?')) await admin('negar', { id: b.dataset.negar });
