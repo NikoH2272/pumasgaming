@@ -4,7 +4,7 @@
 (function () {
     'use strict';
     const P = window.PumasPortal, esc = P.escaparHtml, $ = id => document.getElementById(id);
-    const aviso = t => { $('f150Aviso').textContent = t || ''; };
+    const aviso = t => { const a = $('f150Aviso') || $('bpAviso'); if (a) a.textContent = t || ''; };
     const rpc = async (n, a) => { const r = await P.db().rpc(n, a); if (r.error) throw Error(r.error.message); return r.data; };
     const admin = !!$('bpStaff');
     let cupo = null, equipos = [], logos = {};
@@ -15,15 +15,12 @@
         document.body.dataset.tab = tab;
         document.querySelectorAll('[data-ir]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
         document.querySelectorAll('[data-panel]').forEach(x => { x.hidden = !x.dataset.panel.split(' ').includes(tab); });
+        // las vistas se dibujan al abrirlas; se avisa cuando ya cargaron todos los scripts
+        setTimeout(() => document.dispatchEvent(new CustomEvent('f150:pestana', { detail: tab })), 0);
     }
     document.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => { history.replaceState(null, '', '#' + b.dataset.ir); ir(b.dataset.ir); }));
     ir(location.hash.slice(1));
 
-    // logos.proyectn.com no deja leer el archivo desde otra web: se pide por la ruta de proyectn.com
-    const legible = url => {
-        const m = /^https:\/\/logos\.proyectn\.com\/((?:equipos|cupos)\/.+\.webp)$/.exec(url || '');
-        return m ? 'https://proyectn.com/api/logos-obs/archivo?k=' + encodeURIComponent(m[1]) : url;
-    };
     async function cargar() {
         const d = await rpc('bloque_especial_ver', { p_cupo: $('beEvento').value || null });
         cupo = d.cupo; equipos = d.equipos || [];
@@ -33,7 +30,7 @@
             const r = await P.db().rpc('salas_logos', { p_seccion: 'crazy', p_nombres: faltan });
             faltan.forEach(n => { logos[n] = r.data?.logos?.[n]?.url || ''; });
         }
-        $('f150Equipos').innerHTML = equipos.map((e, i) => `<li>${logos[e.nombre] ? `<img src="${esc(logos[e.nombre])}" alt="" loading="lazy">` : `<i>${esc(e.nombre.slice(0, 2).toUpperCase())}</i>`}<span>${i + 1}. ${esc(e.nombre)}</span>${admin ? `<button type="button" data-quitar="${esc(e.id)}">Quitar</button>` : ''}</li>`).join('') || '<li>Aún no hay equipos inscritos.</li>';
+        if ($('f150Equipos')) $('f150Equipos').innerHTML = equipos.map((e, i) => `<li>${logos[e.nombre] ? `<img src="${esc(logos[e.nombre])}" alt="" loading="lazy">` : `<i>${esc(e.nombre.slice(0, 2).toUpperCase())}</i>`}<span>${i + 1}. ${esc(e.nombre)}</span></li>`).join('') || '<li>Aún no hay equipos inscritos.</li>';
         if (admin && $('bpEvento').options.length && cupo && $('bpEvento').value !== String(cupo.id)) {
             $('bpEvento').value = cupo.id; $('bpEvento').dispatchEvent(new Event('change'));
         }
@@ -46,42 +43,7 @@
     if (!admin) return;
 
     new MutationObserver(refrescar).observe($('bpEvento'), { childList: true });
-    $('f150Agregar').addEventListener('submit', async e => {
-        e.preventDefault();
-        const nombres = $('f150Nombres').value.split('\n').map(x => x.trim()).filter(Boolean);
-        if (!cupo) return aviso('Primero crea el bloque en «Inscripciones y tandas».');
-        if (equipos.length + nombres.length > 150) return aviso(`Solo quedan ${150 - equipos.length} cupos.`);
-        const boton = e.target.querySelector('button'); boton.disabled = true;
-        const fallos = [];
-        for (const n of nombres) {
-            try { await rpc('ent_admin_agregar', { p_token: P.sesion()?.token, p_id: cupo.id, p_equipo: n }); }
-            catch (err) { fallos.push(`${n}: ${err.message}`); }
-        }
-        $('f150Nombres').value = fallos.map(f => f.split(':')[0]).join('\n');
-        await refrescar(); $('beRefrescar').click(); aviso(fallos.join(' · ') || 'Equipos anotados.');
-        boton.disabled = false;
-    });
-    $('f150Equipos').addEventListener('click', async e => {
-        const b = e.target.closest('[data-quitar]');
-        if (!b || !confirm('¿Quitar este equipo del bloque?')) return;
-        try { await rpc('ent_admin_quitar', { p_token: P.sesion()?.token, p_cupo: b.dataset.quitar }); await refrescar(); $('beRefrescar').click(); aviso('Equipo quitado.'); }
-        catch (err) { aviso(err.message); }
-    });
-    $('f150Zip').addEventListener('click', async e => {
-        e.target.disabled = true; aviso('Preparando logos…');
-        try {
-            const archivos = [];
-            for (const [i, q] of equipos.entries()) {
-                if (!logos[q.nombre]) continue;
-                const r = await fetch(legible(logos[q.nombre])).catch(() => null);
-                if (r?.ok) archivos.push({ nombre: `${String(i + 1).padStart(3, '0')}-${q.nombre.replace(/[\\/:*?"<>|]/g, '_')}.webp`, datos: new Uint8Array(await r.arrayBuffer()) });
-            }
-            if (!archivos.length) throw Error('Ningún equipo tiene logo todavía.');
-            window.FormatoZip.bajar(archivos, 'logos-formato-especial-150.zip');
-            aviso(`${archivos.length} de ${equipos.length} logos descargados.`);
-        } catch (err) { aviso(err.message); }
-        e.target.disabled = false;
-    });
+    $('f150Revisar').addEventListener('click', () => { history.replaceState(null, '', '#logos'); ir('logos'); });
     $('f150Crear').addEventListener('submit', async e => {
         e.preventDefault();
         const boton = e.target.querySelector('button'); boton.disabled = true;

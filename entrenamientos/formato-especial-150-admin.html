@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="style.css?v=20261111a">
     <link rel="stylesheet" href="../portal-kit/tema-c.css?v=20261111l">
     <link rel="stylesheet" href="formato-especial.css?v=26">
-    <link rel="stylesheet" href="formato-150.css?v=1">
+    <link rel="stylesheet" href="formato-150.css?v=2">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../portal-kit/portal.js?v=20261111c" data-portal="entrenamientos" data-modo="protegido" data-login="login.html" data-sin-sorteo></script>
 </head>
@@ -35,11 +35,11 @@
     <h1 id="f150H">Formato <em>Especial</em></h1>
     <p id="beResumen">150 equipos · seis fases</p>
     <div class="fe-barra" id="feBarra" aria-hidden="true"><i></i></div>
-    <div class="fe-links"><a href="formato-especial-150.html">Ver como el público</a><select id="beEvento" hidden aria-label="Elegir bloque"></select></div>
+    <div class="fe-links"><a href="formato-especial-150.html">Ver como el público</a><button type="button" class="fe-btn oro" id="f150Revisar">Revisar equipos</button><select id="beEvento" hidden aria-label="Elegir bloque"></select></div>
 </section>
 <main class="fe-wrap">
     <nav class="fe-nav" role="tablist" aria-label="Secciones">
-        <button type="button" role="tab" data-ir="grupos">Sorteo y grupos</button><button type="button" role="tab" data-ir="horarios">Horarios</button><button type="button" role="tab" data-ir="tablas">Tablas</button><button type="button" role="tab" data-ir="equipos">Equipos</button><button type="button" role="tab" data-ir="inscripciones">Inscripciones y tandas</button><button type="button" role="tab" data-ir="edits">Edits</button>
+        <button type="button" role="tab" data-ir="grupos">Sorteo y grupos</button><button type="button" role="tab" data-ir="horarios">Horarios</button><button type="button" role="tab" data-ir="tablas">Tablas</button><button type="button" role="tab" data-ir="destacados">MVP y escuadras</button><button type="button" role="tab" data-ir="historial">Historial</button><button type="button" role="tab" data-ir="edits">Edits</button><button type="button" role="tab" data-ir="logos">Logos y cupos</button><button type="button" role="tab" data-ir="obs">Logos OBS</button><button type="button" role="tab" data-ir="bienvenidas">Bienvenidas</button><button type="button" role="tab" data-ir="inscripciones">Inscripciones y tandas</button>
     </nav>
     <div data-panel="grupos tablas"><div class="be-wrap">
         <p id="beAviso" role="status" aria-live="polite"></p><p id="beActualizado"></p>
@@ -49,13 +49,8 @@
         <div id="beContenido"><p>Cargando grupos y tablas…</p></div>
         <section id="beStaff" hidden aria-label="Control de staff"><h2>Control de staff</h2><datalist id="beSesiones"></datalist><div id="beInicio"><button type="button" data-sortear>Sortear 150 equipos en A–J</button><p>Exige exactamente 150 inscritos con nombres distintos.</p></div><div id="beControles"></div></section>
     </div></div>
+    <div id="f150Vistas"><p id="f150Aviso2" role="status" aria-live="polite"></p><div data-panel="destacados" data-vista150="destacados" hidden></div><div data-panel="historial" data-vista150="historial" hidden></div><div data-panel="logos" data-vista150="logos" hidden></div><div data-panel="obs" data-vista150="obs" hidden></div><div data-panel="bienvenidas" data-vista150="bienvenidas" hidden></div></div>
     <div data-panel="horarios" hidden><div class="be-wrap"><p>Hora Colombia.</p><h3>Día 1 · Eliminatoria 1 (2 salas)</h3><div class="be-scroll"><table><tbody><tr><th scope="row">Grupo A</th><td>11:00 AM</td></tr><tr><th scope="row">Grupo B</th><td>11:40 AM</td></tr><tr><th scope="row">Grupo C</th><td>12:20 PM</td></tr><tr><th scope="row">Grupo D</th><td>1:00 PM</td></tr><tr><th scope="row">Grupo E</th><td>1:40 PM</td></tr><tr><th scope="row">Grupo F</th><td>2:20 PM</td></tr><tr><th scope="row">Grupo G</th><td>3:00 PM</td></tr><tr><th scope="row">Grupo H</th><td>3:40 PM</td></tr><tr><th scope="row">Grupo I</th><td>4:20 PM</td></tr><tr><th scope="row">Grupo J</th><td>5:00 PM</td></tr></tbody></table></div><h3>Día 1 · Eliminatoria especial (3 salas)</h3><div class="be-scroll"><table><tbody><tr><th scope="row">Grupo K</th><td>6:00 PM</td></tr><tr><th scope="row">Grupo L</th><td>7:00 PM</td></tr><tr><th scope="row">Grupo M</th><td>8:00 PM</td></tr><tr><th scope="row">Grupo N</th><td>9:00 PM</td></tr><tr><th scope="row">Grupo O</th><td>10:00 PM</td></tr></tbody></table></div><h3>Día 1 · Repechaje (4 salas)</h3><div class="be-scroll"><table><tbody><tr><th scope="row">Repechaje 1</th><td>11:20 PM</td></tr></tbody></table></div><h3>Día 2 · Cruces (3 salas)</h3><div class="be-scroll"><table><tbody><tr><th scope="row">A × B</th><td>11:35 AM</td></tr><tr><th scope="row">C × D</th><td>12:55 PM</td></tr><tr><th scope="row">A × C</th><td>2:15 PM</td></tr><tr><th scope="row">B × D</th><td>3:35 PM</td></tr><tr><th scope="row">A × D</th><td>4:55 PM</td></tr><tr><th scope="row">B × C</th><td>6:15 PM</td></tr></tbody></table></div><h3>Día 2 · Cierre</h3><div class="be-scroll"><table><tbody><tr><th scope="row">Repechaje final</th><td>8:00 PM</td></tr><tr><th scope="row">Gran final</th><td>10:00 PM</td></tr></tbody></table></div></div></div>
-    <div data-panel="equipos" hidden><div class="be-wrap">
-            <form id="f150Agregar"><label>Anotar equipos (uno por línea)<textarea id="f150Nombres" rows="4"></textarea></label><button type="submit">Anotar equipos</button></form>
-            <p><button type="button" id="f150Zip">Bajar logos (ZIP)</button></p>
-            <p id="f150Aviso" role="status" aria-live="polite"></p>
-            <ul class="f150-lista" id="f150Equipos"></ul>
-    </div></div>
     <div data-panel="inscripciones" hidden>
         <div class="be-wrap">
         <details id="f150Nuevo"><summary>Crear un bloque de 150</summary><form id="f150Crear">
@@ -95,10 +90,15 @@
         <h2>Promo y paquetes</h2><div class="bd-g" id="bdPromo"></div>
     </div></div>
 </main>
+<script src="formato-tablas.js?v=9"></script>
+<script src="formato-logo.js?v=2"></script>
+<script src="formato-video.js?v=7"></script>
+<script src="formato-edits.js?v=21"></script>
 <script src="bloque-tablas.js?v=1"></script>
 <script src="formato-zip.js?v=1"></script>
 <script src="bloque-privado.js?v=4"></script>
 <script src="bloque-edits.js?v=3"></script>
-<script src="formato-150.js?v=1"></script>
+<script src="formato-150-vistas.js?v=1"></script>
+<script src="formato-150.js?v=2"></script>
 </body>
 </html>
