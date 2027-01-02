@@ -1,0 +1,90 @@
+/*! © PROYECTN. Código propietario, no se permite copiarlo ni reproducirlo. */
+/* Registro privado del Bloque Especial. Con #c=CODIGO: formulario del equipo. Sin código: panel de staff.
+   El código va en el «#» para que no viaje al servidor ni quede en registros de visitas. */
+(function () {
+    'use strict';
+    const HORARIOS = { A: '11:00 AM', B: '11:40 AM', C: '12:20 PM', D: '1:00 PM', E: '1:40 PM', F: '2:20 PM', G: '3:00 PM', H: '3:40 PM', I: '4:20 PM', J: '5:00 PM' };
+    const P = window.PumasPortal, esc = P.escaparHtml, $ = id => document.getElementById(id);
+    const codigo = new URLSearchParams(location.hash.slice(1)).get('c');
+    const aviso = t => { $('bpAviso').textContent = t; };
+    const rpc = async (n, a) => { const r = await P.db().rpc(n, a); if (r.error) throw Error(r.error.message); return r.data; };
+    const fecha = f => new Date(f).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'long' });
+
+    async function verPublico() {
+        const d = await rpc('bloque_privado_ver', { p_codigo: codigo });
+        $('bpInfo').textContent = `${d.titulo} · ${fecha(d.fecha)} · escoge el horario de tu primera fase (hora Colombia).`;
+        const elegido = document.querySelector('[name=grupo]:checked')?.value;
+        $('bpHorarios').innerHTML = Object.entries(HORARIOS).map(([g, h]) => {
+            const quedan = Math.max(0, 15 - (d.ocupados[g] || 0));
+            return `<label><input type="radio" name="grupo" value="${g}" required ${quedan ? '' : 'disabled'} ${elegido === g && quedan ? 'checked' : ''}>Grupo ${g}<small>${h} · ${quedan ? quedan + ' libres' : 'lleno'}</small></label>`;
+        }).join('');
+        $('bpForm').hidden = !d.abierto;
+        if (!d.abierto) aviso('El registro privado ya cerró.');
+    }
+
+    $('bpForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const boton = e.target.querySelector('[type=submit]'); boton.disabled = true;
+        try {
+            const r = await rpc('bloque_privado_inscribir', { p_codigo: codigo, p_equipo: $('bpEquipo').value.trim(), p_telefono: $('bpTel').value.trim(), p_grupo: document.querySelector('[name=grupo]:checked')?.value });
+            await verPublico();
+            let logo = '';
+            const archivo = $('bpLogo').files[0];
+            if (archivo && r.estado !== 'negado') {
+                try { await window.subirLogoBloque(P.db(), $('bpEquipo').value.trim(), $('bpTel').value.trim(), archivo); logo = ' Tu logo quedó guardado.'; }
+                catch (err) { logo = ` El logo no se guardó: ${err.message}`; }
+            }
+            aviso({ aprobado: `Inscrito en el grupo ${r.grupo}, ${HORARIOS[r.grupo]}.`, pendiente: `Solicitud enviada (grupo ${r.grupo}, ${HORARIOS[r.grupo]}). El staff debe aprobarla; el horario no queda reservado hasta entonces.`, negado: 'Tu solicitud no fue aprobada. Escribe al staff.' }[r.estado] + logo);
+        } catch (err) { aviso(err.message); }
+        finally { boton.disabled = false; }
+    });
+
+    let datos = null;
+    async function admin(accion = 'ver', payload = {}) {
+        const cupo = $('bpEvento').value;
+        datos = await rpc('bloque_privado_admin', { p_token: P.sesion()?.token, p_cupo: cupo, p_accion: accion, p_payload: payload });
+        const l = datos.link;
+        $('bpCrear').textContent = l ? 'Cambiar link (anula el anterior)' : 'Crear link';
+        $('bpActivo').hidden = !l; $('bpPanel').hidden = !l;
+        if (!l) return;
+        $('bpActivo').textContent = l.activo ? 'Cerrar link' : 'Abrir link';
+        $('bpLink').value = `${location.origin}${location.pathname}#c=${l.codigo}`;
+        // No pisa lo que el staff esté escribiendo al aprobar.
+        if (accion === 'ver' || accion === 'lista') $('bpLista').value = (l.lista || []).join('\n');
+        const s = datos.solicitudes, n = e => s.filter(x => x.estado === e).length;
+        $('bpTotal').textContent = `${n('pendiente')} por revisar · ${n('aprobado')} aprobados · ${n('negado')} negados`;
+        $('bpSolicitudes').innerHTML = s.map(x => `<li><span><b>${esc(x.equipo)}</b> · ${esc(x.telefono)}<br>Grupo ${esc(x.grupo)} ${HORARIOS[x.grupo]} · ${esc(x.estado)}${x.nota ? ' · ⚠ ' + esc(x.nota) : ''}</span>${x.estado !== 'aprobado' ? `<button type="button" data-aprobar="${x.id}">Aprobar</button>` : ''}${x.estado !== 'negado' ? `<button type="button" data-negar="${x.id}">${x.estado === 'aprobado' ? 'Quitar' : 'Negar'}</button>` : ''}</li>`).join('') || '<li>Aún no hay registros.</li>';
+    }
+
+    async function accion(fn) {
+        try { aviso(''); await fn(); } catch (err) { aviso(err.message); }
+    }
+
+    $('bpStaff').addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return;
+        accion(async () => {
+            if (b.id === 'bpCrear') { if (!datos?.link || confirm('El link anterior dejará de funcionar. ¿Crear otro?')) await admin('link'); }
+            else if (b.id === 'bpActivo') await admin('activo', { activo: !datos.link.activo });
+            else if (b.id === 'bpVer') await admin();
+            else if (b.id === 'bpCopiar') { await navigator.clipboard.writeText($('bpLink').value); aviso('Link copiado.'); }
+            else if (b.id === 'bpGuardar') { await admin('lista', { lista: $('bpLista').value.split('\n').map(x => x.trim()).filter(Boolean) }); aviso('Lista guardada.'); }
+            else if (b.dataset.aprobar) await admin('aprobar', { id: b.dataset.aprobar });
+            else if (b.dataset.negar && confirm('¿Negar o quitar este equipo?')) await admin('negar', { id: b.dataset.negar });
+        });
+    });
+    $('bpEvento').addEventListener('change', () => accion(() => admin()));
+
+    (async () => {
+        if (codigo) return accion(verPublico);
+        const s = await P.validar().catch(() => null);
+        if (!s || !P.puede(s, 'entrenamientos')) { $('bpAviso').innerHTML = 'Necesitas el link completo. ¿Eres del staff? <a href="login.html">Inicia sesión</a>.'; return; }
+        $('bpStaff').hidden = false;
+        accion(async () => {
+            const d = await rpc('bloque_especial_ver', { p_cupo: null });
+            if (!d.cupos.length) throw Error('Primero crea el evento «Bloque Especial» con 150 cupos.');
+            // La lista viene por fecha, del más nuevo al más viejo: el primero es el que está en inscripción.
+            $('bpEvento').innerHTML = d.cupos.map(c => `<option value="${esc(c.id)}">${esc(c.titulo)} · ${esc(fecha(c.fecha))}${c.en_juego ? ' · en juego' : ''}</option>`).join('');
+            await admin();
+        });
+    })();
+})();

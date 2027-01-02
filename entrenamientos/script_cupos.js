@@ -1,9 +1,9 @@
-﻿const SUPABASE_URL = "https://ejgxcuveubgjbvdlnimr.supabase.co";
+/*! © PROYECTN. Código propietario, no se permite copiarlo ni reproducirlo. */
+const SUPABASE_URL = "https://ejgxcuveubgjbvdlnimr.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVqZ3hjdXZldWJnamJ2ZGxuaW1yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0OTI3NDYsImV4cCI6MjEwOTA2ODc0Nn0.aAYCjQxetfnJpoKMvg9IYtU6dpwIU-CkXCA5mc8Zhgo";
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const escH = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const normEquipo = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 window.addEventListener('DOMContentLoaded', cargarEntrenamientosActivos);
 
@@ -45,7 +45,8 @@ async function cargarEntrenamientosActivos() {
 
         // cupos.html muestra solo los PÚBLICOS; cupos-vip.html (oculta, con link) solo los VIP
         const soloVip = window.CUPOS_TIPO === 'VIP';
-        entrenamientos = (entrenamientos || []).filter(e => (e.tipo === 'VIP') === soloVip && (!e.cierra_en || new Date(e.cierra_en) > new Date()));
+        // El Formato Especial no va en los cupos por horario: se pide solo en su propia página
+        entrenamientos = (entrenamientos || []).filter(e => (e.tipo === 'VIP') === soloVip && (!e.cierra_en || new Date(e.cierra_en) > new Date()) && !/formato especial/i.test(e.titulo || ''));
 
         if (!entrenamientos || entrenamientos.length === 0) {
             contenedor.innerHTML = `<div class="c-cupos-vacio"><i class="fa-regular fa-calendar" aria-hidden="true"></i><p>${window.CUPOS_TIPO === 'VIP' ? 'No hay cupos VIP abiertos en este momento.' : 'No hay entrenamientos programados en este momento.'}</p><small>Los nuevos entrenos se publican en los grupos de la comunidad.</small></div>`;
@@ -53,7 +54,8 @@ async function cargarEntrenamientosActivos() {
         }
 
         // Consultar TODOS los equipos inscritos (públicos y de staff)
-        const { data: registros } = await supabaseClient.from('registro_cupos').select('*');
+        const { data: registros, error: errorRegistros } = await supabaseClient.rpc('ent_inscritos_publicos');
+        if (errorRegistros) throw errorRegistros;
         
         let equiposPorEntrenamiento = {};
         if (registros) {
@@ -78,7 +80,7 @@ async function cargarEntrenamientosActivos() {
             const lista = inscritos ? `<div class="c-cupo-lista">
                     <h4>Equipos confirmados <span>${inscritos} / ${ent.cupos_totales}</span></h4>
                     <div class="c-cupo-equipos">${listaEquipos.map(eq => {
-                        const staff = eq.telefono === 'REGISTRO STAFF';
+                        const staff = eq.staff;
                         return `<span class="c-eq${staff ? ' staff' : ''}">${escH(eq.nombre_jugador)}${staff ? ' <i class="fa-solid fa-shield-halved" title="Asegurado por el staff" aria-label="Asegurado por el staff"></i>' : ''}</span>`;
                     }).join('')}</div></div>` : '';
 
@@ -175,42 +177,11 @@ async function procesarInscripcion() {
     let telefonoCompleto = `${pais} ${telefonoNum}`;
 
     try {
-        // 1. VERIFICACIÓN ANTI-SOBRECUPO (Por si 2 personas se registran al mismo tiempo)
-        const { data: checkRegs } = await supabaseClient.from('registro_cupos').select('id, nombre_jugador').eq('entrenamiento_id', idEntreno);
-        const { data: checkEnt } = await supabaseClient.from('entrenamientos_programados').select('cupos_totales, estado, publicar_en').eq('id', idEntreno).single();
-        
-        if (checkEnt.estado === 'CERRADO' || (checkEnt.publicar_en && new Date(checkEnt.publicar_en) > new Date()) || (checkRegs && checkRegs.length >= checkEnt.cupos_totales)) {
-            alert("Lo sentimos, los cupos para este entrenamiento se acaban de agotar.");
-            cerrarModal();
-            cargarEntrenamientosActivos();
-            return;
-        }
-
-        // 1.5 EVITAR EQUIPOS REPETIDOS (ignora mayúsculas, tildes, espacios y símbolos)
-        if ((checkRegs || []).some(r => normEquipo(r.nombre_jugador) === normEquipo(nombre))) {
-            alert("Ese equipo ya está inscrito en este entrenamiento.");
-            return;
-        }
-
-        // 2. REGISTRAR AL EQUIPO EN LA BASE DE DATOS
-        const { error: insertError } = await supabaseClient
-            .from('registro_cupos')
-            .insert([{
-                entrenamiento_id: idEntreno,
-                nombre_jugador: nombre,
-                telefono: telefonoCompleto
-            }]);
-
+        // La base revisa cupo lleno, equipo repetido, vetos y baneos, y cierra el cupo al llenarse
+        const { error: insertError } = await supabaseClient.rpc('ent_inscribir', {
+            p_programado: Number(idEntreno), p_equipo: nombre, p_telefono: telefonoCompleto
+        });
         if (insertError) throw insertError;
-
-        // 3. AUTO-CIERRE SI SE LLENARON LOS CUPOS CON ESTE ÚLTIMO REGISTRO
-        let totalInscritos = (checkRegs ? checkRegs.length : 0) + 1;
-        if (totalInscritos >= checkEnt.cupos_totales) {
-            await supabaseClient
-                .from('entrenamientos_programados')
-                .update({ estado: 'CERRADO' })
-                .eq('id', idEntreno);
-        }
 
         const archivoLogo = logo ? logo.archivo() : null, letraExtra = logo ? logo.extra() : '';
         cerrarModal();
@@ -227,8 +198,9 @@ async function procesarInscripcion() {
         console.error("Error al registrar:", err);
         const m = (err && err.message) || '';
         alert(err && err.code === "23505" ? "Ese equipo ya está inscrito en este entrenamiento."
-            : /baneado|VIP/i.test(m) ? m   // la base no lo dejó: equipo o número baneado, o no es VIP
-            : "Ocurrió un error. Es posible que los cupos se hayan agotado.");
+            : err && err.code === 'P0001' ? m   // la base explica por qué no lo dejó
+            : "Ocurrió un error. Inténtalo de nuevo.");
+        cargarEntrenamientosActivos();
     }
 }
 

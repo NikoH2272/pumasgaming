@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-C79JND219Y"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-C79JND219Y');
+</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Bloque Especial · Registro gratis | Pumas Gaming</title>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,700;1,800&family=Barlow:wght@400;500;600;700&family=Michroma&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/8.0.1/normalize.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css?v=20261111a">
+    <link rel="stylesheet" href="../portal-kit/tema-c.css?v=20261111l">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../portal-kit/portal.js?v=20261111c" data-portal="entrenamientos" data-modo="publico"></script>
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Pumas Gaming">
+    <meta property="og:title" content="Bloque Especial · Registro gratis | Pumas Gaming">
+    <meta property="og:description" content="Bloque Especial de Free Fire: ingreso gratis, 150 equipos.">
+    <meta property="og:image" content="https://pumasgaming.com/imagenes/og-pumas.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Pumas Gaming, campeones de la FFLA Caribe 2026">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://pumasgaming.com/imagenes/og-pumas.jpg">
+<style>
+.be-lista{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.be-lista li{display:flex;gap:10px;min-width:0;padding:9px 12px;border:1px solid rgba(220,204,156,.25);border-radius:6px}
+.be-lista li b{color:var(--primary)}.be-lista li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+</head>
+<body class="c-tema">
+
+<header class="site-header">
+    <div class="logo-container">
+        <img src="imagenes/LOGO PUMAS WEB.png" alt="Logo Pumas Gaming" class="logo-img">
+        <div class="logo">PUMAS GAMING</div>
+    </div>
+    <button class="menu-toggle" aria-label="Abrir menú" aria-controls="mainNav" onclick="document.getElementById('mainNav').classList.toggle('is-active')">
+        <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+    </button>
+    <nav class="main-nav" id="mainNav">
+        <ul>
+            <li><a href="../"><i class="fa-solid fa-house"></i> Portal</a></li>
+            <li><a href="./"><i class="fa-solid fa-globe"></i> Historial</a></li>
+            <li><a href="estadisticas.html"><i class="fa-solid fa-chart-simple"></i> Estadísticas</a></li>
+            <li><a href="salas-en-vivo.html"><i class="fa-solid fa-tower-broadcast"></i> Salas en vivo</a></li>
+            <li><a href="formato-especial.html"><i class="fa-solid fa-table-list"></i> Formato Especial 28</a></li>
+            <li><a href="bloque.html" style="color: var(--primary);"><i class="fa-solid fa-ticket"></i> Especial 150 equipos</a></li>
+            <li><a href="bloque-tablas.html"><i class="fa-solid fa-ranking-star"></i> Grupos y tablas</a></li>
+        </ul>
+    </nav>
+</header>
+
+<section class="hero c-cab">
+    <div class="c-rayo" aria-hidden="true"></div><div class="c-rayo fino" aria-hidden="true"></div>
+    <h1>Formato <em>Especial</em></h1>
+    <p>Bloque Especial · ingreso gratis · 150 equipos · escuadras. Los grupos se publican después del sorteo.</p>
+</section>
+
+<main class="c-cupos" id="contenedorEntrenamientos" aria-live="polite">
+    <p class="c-cupos-estado">Buscando entrenamientos disponibles...</p>
+</main>
+
+<section style="max-width:520px;margin:0 auto 48px;padding:0 16px">
+    <details><summary style="cursor:pointer;min-height:44px">¿Ya te anotaste? Sube el logo de tu equipo</summary>
+    <form id="beLogo" style="display:grid;gap:10px">
+        <input name="equipo" maxlength="60" required placeholder="Nombre del equipo, igual que en tu registro" aria-label="Nombre del equipo" style="min-height:44px">
+        <input name="telefono" type="tel" maxlength="30" required placeholder="+57 3001234567" aria-label="Teléfono con el que te anotaste" style="min-height:44px">
+        <input name="logo" type="file" accept="image/png,image/jpeg,image/webp" required aria-label="Logo del equipo">
+        <button type="submit" class="btn-access">Guardar logo</button>
+        <p id="beLogoAviso" role="status"></p>
+    </form></details>
+</section>
+
+<!-- MODAL DE REGISTRO -->
+<div id="modalRegistro" class="c-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
+    <div class="c-modal-caja">
+        <button type="button" class="c-modal-x" onclick="cerrarModal()" aria-label="Cerrar"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        <h3 id="modalTitulo" class="c-disp">Inscripción</h3>
+
+        <input type="hidden" id="entrenamientoId">
+        <input type="hidden" id="linkGrupoSecreto">
+
+        <div class="c-campo">
+            <label for="regNombre">Nombre del equipo</label>
+            <input type="text" id="regNombre" placeholder="Ej: Pumas Squad" autocomplete="off">
+        </div>
+
+        <div class="c-campo">
+            <label for="regTelefono">Teléfono de contacto</label>
+            <div class="c-tel">
+                <select id="regPais" aria-label="Código del país">
+                    <option value="+57">CO +57</option>
+                    <option value="+52">MX +52</option>
+                    <option value="+54">AR +54</option>
+                    <option value="+55">BR +55</option>
+                    <option value="+56">CL +56</option>
+                    <option value="+51">PE +51</option>
+                    <option value="+593">EC +593</option>
+                    <option value="+58">VE +58</option>
+                    <option value="+591">BO +591</option>
+                    <option value="+595">PY +595</option>
+                    <option value="+598">UY +598</option>
+                    <option value="+592">GY +592</option>
+                    <option value="+502">GT +502</option>
+                    <option value="+504">HN +504</option>
+                    <option value="+503">SV +503</option>
+                    <option value="+505">NI +505</option>
+                    <option value="+506">CR +506</option>
+                    <option value="+507">PA +507</option>
+                    <option value="+501">BZ +501</option>
+                    <option value="+1">US +1 (USA)</option>
+                    <option value="+1">CA +1 (CA)</option>
+                    <option value="+1">DO +1 (RD)</option>
+                    <option value="+1">PR +1 (PR)</option>
+                    <option value="+1">JM +1 (JM)</option>
+                    <option value="+1">TT +1 (TT)</option>
+                    <option value="+53">CU +53</option>
+                    <option value="+509">HT +509</option>
+                    <option value="+">Otro país</option>
+                </select>
+                <input type="number" id="regTelefono" placeholder="Número (sin espacios)" inputmode="tel">
+            </div>
+        </div>
+
+        <div id="zonaLogoCupo"></div>
+
+        <button type="button" onclick="procesarInscripcion()" class="btn-access c-btn-cupo">Confirmar inscripción</button>
+    </div>
+</div>
+
+<script src="../portal-kit/logo-cupo.js?v=20261220-letras"></script>
+<script src="script_cupos.js?v=20261229-sinhora"></script>
+<script src="bloque-logo.js?v=1"></script>
+<script src="bloque.js?v=2"></script>
+</body>
+</html>

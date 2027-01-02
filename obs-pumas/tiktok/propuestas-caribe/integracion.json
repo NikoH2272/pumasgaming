@@ -1,0 +1,201 @@
+{
+  "canvas": {
+    "width": 1080,
+    "height": 1920
+  },
+  "palette": {
+    "background": "#101111",
+    "gold": "#DCCC9C"
+  },
+  "sponsors": "Recuadros vacíos; no se inventaron marcas",
+  "variants": [
+    {
+      "name": "01-MONUMENTO-CARIBE",
+      "game": {
+        "x": 24,
+        "y": 660,
+        "width": 936,
+        "height": 526.5,
+        "source": "Juego limpio 1920 × 1080, ajuste proporcional al 48,75 %"
+      },
+      "sponsors": [
+        {
+          "id": "sponsor-0",
+          "x": 44,
+          "y": 1454,
+          "width": 256,
+          "height": 86
+        },
+        {
+          "id": "sponsor-1",
+          "x": 364,
+          "y": 1454,
+          "width": 256,
+          "height": 86
+        },
+        {
+          "id": "sponsor-2",
+          "x": 684,
+          "y": 1454,
+          "width": 256,
+          "height": 86
+        }
+      ],
+      "fields": {
+        "sala": "sala",
+        "mapa": "mapa",
+        "web": "web",
+        "subtitulo": "logro",
+        "poweredBy": "impulsado-proyectn",
+        "titulos": [
+          "titular-0",
+          "titular-1",
+          "titular-2"
+        ]
+      },
+      "headline": [
+        [
+          24,
+          300,
+          "SOMOS",
+          74,
+          "#F5F0E1"
+        ],
+        [
+          24,
+          420,
+          "CAMPEONES",
+          116,
+          "#E4D0A3"
+        ],
+        [
+          24,
+          522,
+          "DEL CARIBE",
+          100,
+          "#F5F0E1"
+        ]
+      ]
+    },
+    {
+      "name": "02-ARENA-CARIBE",
+      "game": {
+        "x": 24,
+        "y": 350,
+        "width": 936,
+        "height": 526.5,
+        "source": "Juego limpio 1920 × 1080, ajuste proporcional al 48,75 %"
+      },
+      "sponsors": [
+        {
+          "id": "sponsor-0",
+          "x": 44,
+          "y": 1454,
+          "width": 256,
+          "height": 86
+        },
+        {
+          "id": "sponsor-1",
+          "x": 364,
+          "y": 1454,
+          "width": 256,
+          "height": 86
+        },
+        {
+          "id": "sponsor-2",
+          "x": 684,
+          "y": 1454,
+          "width": 256,
+          "height": 86
+        }
+      ],
+      "fields": {
+        "sala": "sala",
+        "mapa": "mapa",
+        "web": "web",
+        "subtitulo": "logro",
+        "poweredBy": "impulsado-proyectn",
+        "titulos": [
+          "titular-0",
+          "titular-1"
+        ]
+      },
+      "headline": [
+        [
+          24,
+          1060,
+          "ORGULLO",
+          134,
+          "#E4D0A3"
+        ],
+        [
+          24,
+          1180,
+          "DEL CARIBE",
+          117,
+          "#F5F0E1"
+        ]
+      ]
+    },
+    {
+      "name": "03-LEGADO-PUMAS",
+      "game": {
+        "x": 24,
+        "y": 764,
+        "width": 936,
+        "height": 526.5,
+        "source": "Juego limpio 1920 × 1080, ajuste proporcional al 48,75 %"
+      },
+      "sponsors": [
+        {
+          "id": "sponsor-0",
+          "x": 44,
+          "y": 1454,
+          "width": 256,
+          "height": 86
+        },
+        {
+          "id": "sponsor-1",
+          "x": 364,
+          "y": 1454,
+          "width": 256,
+          "height": 86
+        },
+        {
+          "id": "sponsor-2",
+          "x": 684,
+          "y": 1454,
+          "width": 256,
+          "height": 86
+        }
+      ],
+      "fields": {
+        "sala": "sala",
+        "mapa": "mapa",
+        "web": "web",
+        "subtitulo": "logro",
+        "poweredBy": "impulsado-proyectn",
+        "titulos": [
+          "titular-0",
+          "titular-1"
+        ]
+      },
+      "headline": [
+        [
+          24,
+          376,
+          "PUMAS",
+          190,
+          "#E4D0A3"
+        ],
+        [
+          24,
+          540,
+          "GAMING",
+          168,
+          "#F5F0E1"
+        ]
+      ]
+    }
+  ]
+}

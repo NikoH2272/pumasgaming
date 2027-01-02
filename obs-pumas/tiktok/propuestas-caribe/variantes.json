@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "designs": {
+    "01-MONUMENTO-CARIBE": {
+      "caribe": [
+        "SOMOS",
+        "CAMPEONES",
+        "DEL CARIBE"
+      ],
+      "iniciamos": [
+        "EN BREVE",
+        "INICIAMOS",
+        "PUMAS GAMING"
+      ],
+      "en-directo": [
+        "PUMAS",
+        "EN DIRECTO",
+        "FREE FIRE"
+      ],
+      "pausa": [
+        "VOLVEMOS",
+        "EN SEGUIDA",
+        "PUMAS GAMING"
+      ],
+      "finalizamos": [
+        "GRACIAS",
+        "FINALIZAMOS",
+        "PUMAS GAMING"
+      ]
+    },
+    "02-ARENA-CARIBE": {
+      "caribe": [
+        "ORGULLO",
+        "DEL CARIBE"
+      ],
+      "iniciamos": [
+        "INICIAMOS",
+        "EN BREVE"
+      ],
+      "en-directo": [
+        "PUMAS",
+        "EN DIRECTO"
+      ],
+      "pausa": [
+        "YA",
+        "VOLVEMOS"
+      ],
+      "finalizamos": [
+        "FINALIZAMOS",
+        "GRACIAS POR VER"
+      ]
+    },
+    "03-LEGADO-PUMAS": {
+      "caribe": [
+        "PUMAS",
+        "GAMING"
+      ],
+      "iniciamos": [
+        "INICIAMOS",
+        "EN BREVE"
+      ],
+      "en-directo": [
+        "PUMAS",
+        "EN DIRECTO"
+      ],
+      "pausa": [
+        "YA",
+        "VOLVEMOS"
+      ],
+      "finalizamos": [
+        "FINALIZAMOS",
+        "NOS VEMOS"
+      ]
+    }
+  },
+  "exports": [
+    "01-MONUMENTO-CARIBE--caribe",
+    "01-MONUMENTO-CARIBE--iniciamos",
+    "01-MONUMENTO-CARIBE--en-directo",
+    "01-MONUMENTO-CARIBE--pausa",
+    "01-MONUMENTO-CARIBE--finalizamos",
+    "02-ARENA-CARIBE--caribe",
+    "02-ARENA-CARIBE--iniciamos",
+    "02-ARENA-CARIBE--en-directo",
+    "02-ARENA-CARIBE--pausa",
+    "02-ARENA-CARIBE--finalizamos",
+    "03-LEGADO-PUMAS--caribe",
+    "03-LEGADO-PUMAS--iniciamos",
+    "03-LEGADO-PUMAS--en-directo",
+    "03-LEGADO-PUMAS--pausa",
+    "03-LEGADO-PUMAS--finalizamos"
+  ]
+}

@@ -1,0 +1,2376 @@
+{
+  "canvas": {
+    "width": 1080,
+    "height": 1920
+  },
+  "horizontal": {
+    "width": 1920,
+    "height": 1080
+  },
+  "palette": {
+    "background": "#101111",
+    "gold": "#DCCC9C",
+    "white": "#F8F7F2"
+  },
+  "reservaUI": {
+    "superior": 140,
+    "derecha": 120,
+    "inferiorDesde": 1720,
+    "nota": "Márgenes de trabajo aproximados, no una garantía del interfaz de TikTok. Validar en un teléfono."
+  },
+  "assets": {
+    "02-PARTIDA-SIN-CAMARA": {
+      "svg": "SVG/02-PARTIDA-SIN-CAMARA.svg",
+      "png": "PNG/02-PARTIDA-SIN-CAMARA.png",
+      "fields": [
+        {
+          "id": "sala",
+          "type": "text",
+          "x": 112,
+          "baseline": 365,
+          "maxWidth": 220,
+          "fontSize": 30
+        },
+        {
+          "id": "mapa",
+          "type": "text",
+          "x": 928,
+          "baseline": 365,
+          "maxWidth": 460,
+          "fontSize": 35
+        },
+        {
+          "id": "detalle-label",
+          "type": "text",
+          "x": 44,
+          "baseline": 1614,
+          "maxWidth": 890,
+          "fontSize": 29
+        }
+      ],
+      "videoSlots": [
+        {
+          "id": "juego-completo",
+          "x": 24,
+          "y": 404,
+          "width": 936,
+          "height": 526.5,
+          "source": "JUEGO_LIMPIO",
+          "sourceSize": [
+            1920,
+            1080
+          ],
+          "crop": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "scale": 0.4875
+        },
+        {
+          "id": "juego-detalle",
+          "x": 24,
+          "y": 1050,
+          "width": 936,
+          "height": 526.5,
+          "source": "JUEGO_LIMPIO",
+          "sourceSize": [
+            1920,
+            1080
+          ],
+          "crop": [
+            480,
+            270,
+            480,
+            270
+          ],
+          "scale": 0.975
+        }
+      ]
+    },
+    "03-PARTIDA-CON-CAMARA": {
+      "svg": "SVG/03-PARTIDA-CON-CAMARA.svg",
+      "png": "PNG/03-PARTIDA-CON-CAMARA.png",
+      "fields": [
+        {
+          "id": "sala",
+          "type": "text",
+          "x": 112,
+          "baseline": 365,
+          "maxWidth": 220,
+          "fontSize": 30
+        },
+        {
+          "id": "mapa",
+          "type": "text",
+          "x": 928,
+          "baseline": 365,
+          "maxWidth": 460,
+          "fontSize": 35
+        },
+        {
+          "id": "nombre-caster",
+          "type": "text",
+          "x": 44,
+          "baseline": 1614,
+          "maxWidth": 890,
+          "fontSize": 29
+        }
+      ],
+      "videoSlots": [
+        {
+          "id": "juego-completo",
+          "x": 24,
+          "y": 404,
+          "width": 936,
+          "height": 526.5,
+          "source": "JUEGO_LIMPIO",
+          "sourceSize": [
+            1920,
+            1080
+          ],
+          "crop": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "scale": 0.4875
+        },
+        {
+          "id": "camara",
+          "x": 24,
+          "y": 1050,
+          "width": 936,
+          "height": 526.5,
+          "source": "CAMARA",
+          "sourceSize": [
+            1920,
+            1080
+          ],
+          "crop": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "scale": 0.4875
+        }
+      ]
+    },
+    "01-INICIAMOS": {
+      "svg": "SVG/01-INICIAMOS.svg",
+      "png": "PNG/01-INICIAMOS.png",
+      "fields": [
+        {
+          "id": "evento",
+          "type": "text",
+          "x": 24,
+          "baseline": 1560,
+          "maxWidth": 936,
+          "fontSize": 38
+        }
+      ],
+      "videoSlots": []
+    },
+    "08-PAUSA": {
+      "svg": "SVG/08-PAUSA.svg",
+      "png": "PNG/08-PAUSA.png",
+      "fields": [
+        {
+          "id": "evento",
+          "type": "text",
+          "x": 24,
+          "baseline": 1560,
+          "maxWidth": 936,
+          "fontSize": 38
+        }
+      ],
+      "videoSlots": []
+    },
+    "09-FINALIZAMOS": {
+      "svg": "SVG/09-FINALIZAMOS.svg",
+      "png": "PNG/09-FINALIZAMOS.png",
+      "fields": [
+        {
+          "id": "evento",
+          "type": "text",
+          "x": 24,
+          "baseline": 1560,
+          "maxWidth": 936,
+          "fontSize": 38
+        }
+      ],
+      "videoSlots": []
+    },
+    "04-EQUIPOS-12": {
+      "svg": "SVG/04-EQUIPOS-12.svg",
+      "png": "PNG/04-EQUIPOS-12.png",
+      "fields": [
+        {
+          "id": "logo-0",
+          "type": "image",
+          "x": 116.0,
+          "y": 450,
+          "width": 112,
+          "height": 112,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-0",
+          "type": "text",
+          "x": 172.0,
+          "baseline": 630,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-1",
+          "type": "image",
+          "x": 436.0,
+          "y": 450,
+          "width": 112,
+          "height": 112,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-1",
+          "type": "text",
+          "x": 492.0,
+          "baseline": 630,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-2",
+          "type": "image",
+          "x": 756.0,
+          "y": 450,
+          "width": 112,
+          "height": 112,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-2",
+          "type": "text",
+          "x": 812.0,
+          "baseline": 630,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-3",
+          "type": "image",
+          "x": 116.0,
+          "y": 708,
+          "width": 112,
+          "height": 112,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-3",
+          "type": "text",
+          "x": 172.0,
+          "baseline": 888,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-4",
+          "type": "image",
+          "x": 436.0,
+          "y": 708,
+          "width": 112,
+          "height": 112,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-4",
+          "type": "text",
+          "x": 492.0,
+          "baseline": 888,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-5",
+          "type": "image",
+          "x": 756.0,
+          "y": 708,
+          "width": 112,
+          "height": 112,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-5",
+          "type": "text",
+          "x": 812.0,
+          "baseline": 888,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-6",
+          "type": "image",
+          "x": 116.0,
+          "y": 966,
+          "width": 112,
+          "height": 112,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-6",
+          "type": "text",
+          "x": 172.0,
+          "baseline": 1146,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-7",
+          "type": "image",
+          "x": 436.0,
+          "y": 966,
+          "width": 112,
+          "height": 112,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-7",
+          "type": "text",
+          "x": 492.0,
+          "baseline": 1146,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-8",
+          "type": "image",
+          "x": 756.0,
+          "y": 966,
+          "width": 112,
+          "height": 112,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-8",
+          "type": "text",
+          "x": 812.0,
+          "baseline": 1146,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-9",
+          "type": "image",
+          "x": 116.0,
+          "y": 1224,
+          "width": 112,
+          "height": 112,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-9",
+          "type": "text",
+          "x": 172.0,
+          "baseline": 1404,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-10",
+          "type": "image",
+          "x": 436.0,
+          "y": 1224,
+          "width": 112,
+          "height": 112,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-10",
+          "type": "text",
+          "x": 492.0,
+          "baseline": 1404,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-11",
+          "type": "image",
+          "x": 756.0,
+          "y": 1224,
+          "width": 112,
+          "height": 112,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-11",
+          "type": "text",
+          "x": 812.0,
+          "baseline": 1404,
+          "maxWidth": 260,
+          "fontSize": 28
+        }
+      ],
+      "videoSlots": []
+    },
+    "04-EQUIPOS-15": {
+      "svg": "SVG/04-EQUIPOS-15.svg",
+      "png": "PNG/04-EQUIPOS-15.png",
+      "fields": [
+        {
+          "id": "logo-0",
+          "type": "image",
+          "x": 127.0,
+          "y": 450,
+          "width": 90,
+          "height": 90,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-0",
+          "type": "text",
+          "x": 172.0,
+          "baseline": 584,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-1",
+          "type": "image",
+          "x": 447.0,
+          "y": 450,
+          "width": 90,
+          "height": 90,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-1",
+          "type": "text",
+          "x": 492.0,
+          "baseline": 584,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-2",
+          "type": "image",
+          "x": 767.0,
+          "y": 450,
+          "width": 90,
+          "height": 90,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-2",
+          "type": "text",
+          "x": 812.0,
+          "baseline": 584,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-3",
+          "type": "image",
+          "x": 127.0,
+          "y": 662,
+          "width": 90,
+          "height": 90,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-3",
+          "type": "text",
+          "x": 172.0,
+          "baseline": 796,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-4",
+          "type": "image",
+          "x": 447.0,
+          "y": 662,
+          "width": 90,
+          "height": 90,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-4",
+          "type": "text",
+          "x": 492.0,
+          "baseline": 796,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-5",
+          "type": "image",
+          "x": 767.0,
+          "y": 662,
+          "width": 90,
+          "height": 90,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-5",
+          "type": "text",
+          "x": 812.0,
+          "baseline": 796,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-6",
+          "type": "image",
+          "x": 127.0,
+          "y": 874,
+          "width": 90,
+          "height": 90,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-6",
+          "type": "text",
+          "x": 172.0,
+          "baseline": 1008,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-7",
+          "type": "image",
+          "x": 447.0,
+          "y": 874,
+          "width": 90,
+          "height": 90,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-7",
+          "type": "text",
+          "x": 492.0,
+          "baseline": 1008,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-8",
+          "type": "image",
+          "x": 767.0,
+          "y": 874,
+          "width": 90,
+          "height": 90,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-8",
+          "type": "text",
+          "x": 812.0,
+          "baseline": 1008,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-9",
+          "type": "image",
+          "x": 127.0,
+          "y": 1086,
+          "width": 90,
+          "height": 90,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-9",
+          "type": "text",
+          "x": 172.0,
+          "baseline": 1220,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-10",
+          "type": "image",
+          "x": 447.0,
+          "y": 1086,
+          "width": 90,
+          "height": 90,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-10",
+          "type": "text",
+          "x": 492.0,
+          "baseline": 1220,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-11",
+          "type": "image",
+          "x": 767.0,
+          "y": 1086,
+          "width": 90,
+          "height": 90,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-11",
+          "type": "text",
+          "x": 812.0,
+          "baseline": 1220,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-12",
+          "type": "image",
+          "x": 127.0,
+          "y": 1298,
+          "width": 90,
+          "height": 90,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-12",
+          "type": "text",
+          "x": 172.0,
+          "baseline": 1432,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-13",
+          "type": "image",
+          "x": 447.0,
+          "y": 1298,
+          "width": 90,
+          "height": 90,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-13",
+          "type": "text",
+          "x": 492.0,
+          "baseline": 1432,
+          "maxWidth": 260,
+          "fontSize": 28
+        },
+        {
+          "id": "logo-14",
+          "type": "image",
+          "x": 767.0,
+          "y": 1298,
+          "width": 90,
+          "height": 90,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-14",
+          "type": "text",
+          "x": 812.0,
+          "baseline": 1432,
+          "maxWidth": 260,
+          "fontSize": 28
+        }
+      ],
+      "videoSlots": []
+    },
+    "05-TABLA-12": {
+      "svg": "SVG/05-TABLA-12.svg",
+      "png": "PNG/05-TABLA-12.png",
+      "fields": [
+        {
+          "id": "personaje-0-0",
+          "type": "image",
+          "x": 44,
+          "y": 389,
+          "width": 124,
+          "height": 138,
+          "fit": "contain"
+        },
+        {
+          "id": "personaje-0-1",
+          "type": "image",
+          "x": 186,
+          "y": 389,
+          "width": 124,
+          "height": 138,
+          "fit": "contain"
+        },
+        {
+          "id": "personaje-0-2",
+          "type": "image",
+          "x": 328,
+          "y": 389,
+          "width": 124,
+          "height": 138,
+          "fit": "contain"
+        },
+        {
+          "id": "personaje-0-3",
+          "type": "image",
+          "x": 470,
+          "y": 389,
+          "width": 124,
+          "height": 138,
+          "fit": "contain"
+        },
+        {
+          "id": "logo-0",
+          "type": "image",
+          "x": 738,
+          "y": 382,
+          "width": 174,
+          "height": 145,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-0",
+          "type": "text",
+          "x": 44,
+          "baseline": 578,
+          "maxWidth": 530,
+          "fontSize": 34
+        },
+        {
+          "id": "booyah-0",
+          "type": "text",
+          "x": 650,
+          "baseline": 578,
+          "maxWidth": 100,
+          "fontSize": 34
+        },
+        {
+          "id": "elims-0",
+          "type": "text",
+          "x": 786,
+          "baseline": 578,
+          "maxWidth": 100,
+          "fontSize": 34
+        },
+        {
+          "id": "puntos-0",
+          "type": "text",
+          "x": 930,
+          "baseline": 578,
+          "maxWidth": 100,
+          "fontSize": 34
+        },
+        {
+          "id": "logo-1",
+          "type": "image",
+          "x": 92,
+          "y": 703,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-1",
+          "type": "text",
+          "x": 154,
+          "baseline": 737,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-1",
+          "type": "text",
+          "x": 130,
+          "baseline": 779,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-1",
+          "type": "text",
+          "x": 308,
+          "baseline": 779,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-1",
+          "type": "text",
+          "x": 459,
+          "baseline": 779,
+          "maxWidth": 100,
+          "fontSize": 35
+        },
+        {
+          "id": "logo-2",
+          "type": "image",
+          "x": 92,
+          "y": 828,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-2",
+          "type": "text",
+          "x": 154,
+          "baseline": 862,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-2",
+          "type": "text",
+          "x": 130,
+          "baseline": 904,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-2",
+          "type": "text",
+          "x": 308,
+          "baseline": 904,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-2",
+          "type": "text",
+          "x": 459,
+          "baseline": 904,
+          "maxWidth": 100,
+          "fontSize": 35
+        },
+        {
+          "id": "logo-3",
+          "type": "image",
+          "x": 92,
+          "y": 953,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-3",
+          "type": "text",
+          "x": 154,
+          "baseline": 987,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-3",
+          "type": "text",
+          "x": 130,
+          "baseline": 1029,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-3",
+          "type": "text",
+          "x": 308,
+          "baseline": 1029,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-3",
+          "type": "text",
+          "x": 459,
+          "baseline": 1029,
+          "maxWidth": 100,
+          "fontSize": 35
+        },
+        {
+          "id": "logo-4",
+          "type": "image",
+          "x": 92,
+          "y": 1078,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-4",
+          "type": "text",
+          "x": 154,
+          "baseline": 1112,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-4",
+          "type": "text",
+          "x": 130,
+          "baseline": 1154,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-4",
+          "type": "text",
+          "x": 308,
+          "baseline": 1154,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-4",
+          "type": "text",
+          "x": 459,
+          "baseline": 1154,
+          "maxWidth": 100,
+          "fontSize": 35
+        },
+        {
+          "id": "logo-5",
+          "type": "image",
+          "x": 92,
+          "y": 1203,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-5",
+          "type": "text",
+          "x": 154,
+          "baseline": 1237,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-5",
+          "type": "text",
+          "x": 130,
+          "baseline": 1279,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-5",
+          "type": "text",
+          "x": 308,
+          "baseline": 1279,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-5",
+          "type": "text",
+          "x": 459,
+          "baseline": 1279,
+          "maxWidth": 100,
+          "fontSize": 35
+        },
+        {
+          "id": "logo-6",
+          "type": "image",
+          "x": 572,
+          "y": 703,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-6",
+          "type": "text",
+          "x": 634,
+          "baseline": 737,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-6",
+          "type": "text",
+          "x": 610,
+          "baseline": 779,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-6",
+          "type": "text",
+          "x": 788,
+          "baseline": 779,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-6",
+          "type": "text",
+          "x": 939,
+          "baseline": 779,
+          "maxWidth": 100,
+          "fontSize": 35
+        },
+        {
+          "id": "logo-7",
+          "type": "image",
+          "x": 572,
+          "y": 828,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-7",
+          "type": "text",
+          "x": 634,
+          "baseline": 862,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-7",
+          "type": "text",
+          "x": 610,
+          "baseline": 904,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-7",
+          "type": "text",
+          "x": 788,
+          "baseline": 904,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-7",
+          "type": "text",
+          "x": 939,
+          "baseline": 904,
+          "maxWidth": 100,
+          "fontSize": 35
+        },
+        {
+          "id": "logo-8",
+          "type": "image",
+          "x": 572,
+          "y": 953,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-8",
+          "type": "text",
+          "x": 634,
+          "baseline": 987,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-8",
+          "type": "text",
+          "x": 610,
+          "baseline": 1029,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-8",
+          "type": "text",
+          "x": 788,
+          "baseline": 1029,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-8",
+          "type": "text",
+          "x": 939,
+          "baseline": 1029,
+          "maxWidth": 100,
+          "fontSize": 35
+        },
+        {
+          "id": "logo-9",
+          "type": "image",
+          "x": 572,
+          "y": 1078,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-9",
+          "type": "text",
+          "x": 634,
+          "baseline": 1112,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-9",
+          "type": "text",
+          "x": 610,
+          "baseline": 1154,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-9",
+          "type": "text",
+          "x": 788,
+          "baseline": 1154,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-9",
+          "type": "text",
+          "x": 939,
+          "baseline": 1154,
+          "maxWidth": 100,
+          "fontSize": 35
+        },
+        {
+          "id": "logo-10",
+          "type": "image",
+          "x": 572,
+          "y": 1203,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-10",
+          "type": "text",
+          "x": 634,
+          "baseline": 1237,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-10",
+          "type": "text",
+          "x": 610,
+          "baseline": 1279,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-10",
+          "type": "text",
+          "x": 788,
+          "baseline": 1279,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-10",
+          "type": "text",
+          "x": 939,
+          "baseline": 1279,
+          "maxWidth": 100,
+          "fontSize": 35
+        },
+        {
+          "id": "logo-11",
+          "type": "image",
+          "x": 572,
+          "y": 1328,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-11",
+          "type": "text",
+          "x": 634,
+          "baseline": 1362,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-11",
+          "type": "text",
+          "x": 610,
+          "baseline": 1404,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-11",
+          "type": "text",
+          "x": 788,
+          "baseline": 1404,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-11",
+          "type": "text",
+          "x": 939,
+          "baseline": 1404,
+          "maxWidth": 100,
+          "fontSize": 35
+        }
+      ],
+      "videoSlots": []
+    },
+    "05-TABLA-15": {
+      "svg": "SVG/05-TABLA-15.svg",
+      "png": "PNG/05-TABLA-15.png",
+      "fields": [
+        {
+          "id": "personaje-0-0",
+          "type": "image",
+          "x": 44,
+          "y": 389,
+          "width": 124,
+          "height": 138,
+          "fit": "contain"
+        },
+        {
+          "id": "personaje-0-1",
+          "type": "image",
+          "x": 186,
+          "y": 389,
+          "width": 124,
+          "height": 138,
+          "fit": "contain"
+        },
+        {
+          "id": "personaje-0-2",
+          "type": "image",
+          "x": 328,
+          "y": 389,
+          "width": 124,
+          "height": 138,
+          "fit": "contain"
+        },
+        {
+          "id": "personaje-0-3",
+          "type": "image",
+          "x": 470,
+          "y": 389,
+          "width": 124,
+          "height": 138,
+          "fit": "contain"
+        },
+        {
+          "id": "logo-0",
+          "type": "image",
+          "x": 738,
+          "y": 382,
+          "width": 174,
+          "height": 145,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-0",
+          "type": "text",
+          "x": 44,
+          "baseline": 578,
+          "maxWidth": 530,
+          "fontSize": 34
+        },
+        {
+          "id": "booyah-0",
+          "type": "text",
+          "x": 650,
+          "baseline": 578,
+          "maxWidth": 100,
+          "fontSize": 34
+        },
+        {
+          "id": "elims-0",
+          "type": "text",
+          "x": 786,
+          "baseline": 578,
+          "maxWidth": 100,
+          "fontSize": 34
+        },
+        {
+          "id": "puntos-0",
+          "type": "text",
+          "x": 930,
+          "baseline": 578,
+          "maxWidth": 100,
+          "fontSize": 34
+        },
+        {
+          "id": "logo-1",
+          "type": "image",
+          "x": 92,
+          "y": 703,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-1",
+          "type": "text",
+          "x": 154,
+          "baseline": 737,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-1",
+          "type": "text",
+          "x": 130,
+          "baseline": 779,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-1",
+          "type": "text",
+          "x": 308,
+          "baseline": 779,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-1",
+          "type": "text",
+          "x": 459,
+          "baseline": 779,
+          "maxWidth": 100,
+          "fontSize": 35
+        },
+        {
+          "id": "logo-2",
+          "type": "image",
+          "x": 92,
+          "y": 828,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-2",
+          "type": "text",
+          "x": 154,
+          "baseline": 862,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-2",
+          "type": "text",
+          "x": 130,
+          "baseline": 904,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-2",
+          "type": "text",
+          "x": 308,
+          "baseline": 904,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-2",
+          "type": "text",
+          "x": 459,
+          "baseline": 904,
+          "maxWidth": 100,
+          "fontSize": 35
+        },
+        {
+          "id": "logo-3",
+          "type": "image",
+          "x": 92,
+          "y": 953,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-3",
+          "type": "text",
+          "x": 154,
+          "baseline": 987,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-3",
+          "type": "text",
+          "x": 130,
+          "baseline": 1029,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-3",
+          "type": "text",
+          "x": 308,
+          "baseline": 1029,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-3",
+          "type": "text",
+          "x": 459,
+          "baseline": 1029,
+          "maxWidth": 100,
+          "fontSize": 35
+        },
+        {
+          "id": "logo-4",
+          "type": "image",
+          "x": 92,
+          "y": 1078,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-4",
+          "type": "text",
+          "x": 154,
+          "baseline": 1112,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-4",
+          "type": "text",
+          "x": 130,
+          "baseline": 1154,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-4",
+          "type": "text",
+          "x": 308,
+          "baseline": 1154,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-4",
+          "type": "text",
+          "x": 459,
+          "baseline": 1154,
+          "maxWidth": 100,
+          "fontSize": 35
+        },
+        {
+          "id": "logo-5",
+          "type": "image",
+          "x": 92,
+          "y": 1203,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-5",
+          "type": "text",
+          "x": 154,
+          "baseline": 1237,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-5",
+          "type": "text",
+          "x": 130,
+          "baseline": 1279,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-5",
+          "type": "text",
+          "x": 308,
+          "baseline": 1279,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-5",
+          "type": "text",
+          "x": 459,
+          "baseline": 1279,
+          "maxWidth": 100,
+          "fontSize": 35
+        },
+        {
+          "id": "logo-6",
+          "type": "image",
+          "x": 92,
+          "y": 1328,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-6",
+          "type": "text",
+          "x": 154,
+          "baseline": 1362,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-6",
+          "type": "text",
+          "x": 130,
+          "baseline": 1404,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-6",
+          "type": "text",
+          "x": 308,
+          "baseline": 1404,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-6",
+          "type": "text",
+          "x": 459,
+          "baseline": 1404,
+          "maxWidth": 100,
+          "fontSize": 35
+        },
+        {
+          "id": "logo-7",
+          "type": "image",
+          "x": 92,
+          "y": 1453,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-7",
+          "type": "text",
+          "x": 154,
+          "baseline": 1487,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-7",
+          "type": "text",
+          "x": 130,
+          "baseline": 1529,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-7",
+          "type": "text",
+          "x": 308,
+          "baseline": 1529,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-7",
+          "type": "text",
+          "x": 459,
+          "baseline": 1529,
+          "maxWidth": 100,
+          "fontSize": 35
+        },
+        {
+          "id": "logo-8",
+          "type": "image",
+          "x": 572,
+          "y": 703,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-8",
+          "type": "text",
+          "x": 634,
+          "baseline": 737,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-8",
+          "type": "text",
+          "x": 610,
+          "baseline": 779,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-8",
+          "type": "text",
+          "x": 788,
+          "baseline": 779,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-8",
+          "type": "text",
+          "x": 939,
+          "baseline": 779,
+          "maxWidth": 100,
+          "fontSize": 35
+        },
+        {
+          "id": "logo-9",
+          "type": "image",
+          "x": 572,
+          "y": 828,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-9",
+          "type": "text",
+          "x": 634,
+          "baseline": 862,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-9",
+          "type": "text",
+          "x": 610,
+          "baseline": 904,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-9",
+          "type": "text",
+          "x": 788,
+          "baseline": 904,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-9",
+          "type": "text",
+          "x": 939,
+          "baseline": 904,
+          "maxWidth": 100,
+          "fontSize": 35
+        },
+        {
+          "id": "logo-10",
+          "type": "image",
+          "x": 572,
+          "y": 953,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-10",
+          "type": "text",
+          "x": 634,
+          "baseline": 987,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-10",
+          "type": "text",
+          "x": 610,
+          "baseline": 1029,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-10",
+          "type": "text",
+          "x": 788,
+          "baseline": 1029,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-10",
+          "type": "text",
+          "x": 939,
+          "baseline": 1029,
+          "maxWidth": 100,
+          "fontSize": 35
+        },
+        {
+          "id": "logo-11",
+          "type": "image",
+          "x": 572,
+          "y": 1078,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-11",
+          "type": "text",
+          "x": 634,
+          "baseline": 1112,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-11",
+          "type": "text",
+          "x": 610,
+          "baseline": 1154,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-11",
+          "type": "text",
+          "x": 788,
+          "baseline": 1154,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-11",
+          "type": "text",
+          "x": 939,
+          "baseline": 1154,
+          "maxWidth": 100,
+          "fontSize": 35
+        },
+        {
+          "id": "logo-12",
+          "type": "image",
+          "x": 572,
+          "y": 1203,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-12",
+          "type": "text",
+          "x": 634,
+          "baseline": 1237,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-12",
+          "type": "text",
+          "x": 610,
+          "baseline": 1279,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-12",
+          "type": "text",
+          "x": 788,
+          "baseline": 1279,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-12",
+          "type": "text",
+          "x": 939,
+          "baseline": 1279,
+          "maxWidth": 100,
+          "fontSize": 35
+        },
+        {
+          "id": "logo-13",
+          "type": "image",
+          "x": 572,
+          "y": 1328,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-13",
+          "type": "text",
+          "x": 634,
+          "baseline": 1362,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-13",
+          "type": "text",
+          "x": 610,
+          "baseline": 1404,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-13",
+          "type": "text",
+          "x": 788,
+          "baseline": 1404,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-13",
+          "type": "text",
+          "x": 939,
+          "baseline": 1404,
+          "maxWidth": 100,
+          "fontSize": 35
+        },
+        {
+          "id": "logo-14",
+          "type": "image",
+          "x": 572,
+          "y": 1453,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "equipo-14",
+          "type": "text",
+          "x": 634,
+          "baseline": 1487,
+          "maxWidth": 300,
+          "fontSize": 27
+        },
+        {
+          "id": "elims-14",
+          "type": "text",
+          "x": 610,
+          "baseline": 1529,
+          "maxWidth": 65,
+          "fontSize": 25
+        },
+        {
+          "id": "booyah-14",
+          "type": "text",
+          "x": 788,
+          "baseline": 1529,
+          "maxWidth": 60,
+          "fontSize": 25
+        },
+        {
+          "id": "puntos-14",
+          "type": "text",
+          "x": 939,
+          "baseline": 1529,
+          "maxWidth": 100,
+          "fontSize": 35
+        }
+      ],
+      "videoSlots": []
+    },
+    "06-TOP-15-KILLERS": {
+      "svg": "SVG/06-TOP-15-KILLERS.svg",
+      "png": "PNG/06-TOP-15-KILLERS.png",
+      "fields": [
+        {
+          "id": "logo-0",
+          "type": "image",
+          "x": 103,
+          "y": 409,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "jugador-0",
+          "type": "text",
+          "x": 170,
+          "baseline": 428,
+          "maxWidth": 620,
+          "fontSize": 28
+        },
+        {
+          "id": "equipo-0",
+          "type": "text",
+          "x": 170,
+          "baseline": 456,
+          "maxWidth": 620,
+          "fontSize": 20
+        },
+        {
+          "id": "kills-0",
+          "type": "text",
+          "x": 930,
+          "baseline": 446,
+          "maxWidth": 120,
+          "fontSize": 40
+        },
+        {
+          "id": "logo-1",
+          "type": "image",
+          "x": 103,
+          "y": 488,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "jugador-1",
+          "type": "text",
+          "x": 170,
+          "baseline": 507,
+          "maxWidth": 620,
+          "fontSize": 28
+        },
+        {
+          "id": "equipo-1",
+          "type": "text",
+          "x": 170,
+          "baseline": 535,
+          "maxWidth": 620,
+          "fontSize": 20
+        },
+        {
+          "id": "kills-1",
+          "type": "text",
+          "x": 930,
+          "baseline": 525,
+          "maxWidth": 120,
+          "fontSize": 40
+        },
+        {
+          "id": "logo-2",
+          "type": "image",
+          "x": 103,
+          "y": 567,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "jugador-2",
+          "type": "text",
+          "x": 170,
+          "baseline": 586,
+          "maxWidth": 620,
+          "fontSize": 28
+        },
+        {
+          "id": "equipo-2",
+          "type": "text",
+          "x": 170,
+          "baseline": 614,
+          "maxWidth": 620,
+          "fontSize": 20
+        },
+        {
+          "id": "kills-2",
+          "type": "text",
+          "x": 930,
+          "baseline": 604,
+          "maxWidth": 120,
+          "fontSize": 40
+        },
+        {
+          "id": "logo-3",
+          "type": "image",
+          "x": 103,
+          "y": 646,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "jugador-3",
+          "type": "text",
+          "x": 170,
+          "baseline": 665,
+          "maxWidth": 620,
+          "fontSize": 28
+        },
+        {
+          "id": "equipo-3",
+          "type": "text",
+          "x": 170,
+          "baseline": 693,
+          "maxWidth": 620,
+          "fontSize": 20
+        },
+        {
+          "id": "kills-3",
+          "type": "text",
+          "x": 930,
+          "baseline": 683,
+          "maxWidth": 120,
+          "fontSize": 40
+        },
+        {
+          "id": "logo-4",
+          "type": "image",
+          "x": 103,
+          "y": 725,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "jugador-4",
+          "type": "text",
+          "x": 170,
+          "baseline": 744,
+          "maxWidth": 620,
+          "fontSize": 28
+        },
+        {
+          "id": "equipo-4",
+          "type": "text",
+          "x": 170,
+          "baseline": 772,
+          "maxWidth": 620,
+          "fontSize": 20
+        },
+        {
+          "id": "kills-4",
+          "type": "text",
+          "x": 930,
+          "baseline": 762,
+          "maxWidth": 120,
+          "fontSize": 40
+        },
+        {
+          "id": "logo-5",
+          "type": "image",
+          "x": 103,
+          "y": 804,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "jugador-5",
+          "type": "text",
+          "x": 170,
+          "baseline": 823,
+          "maxWidth": 620,
+          "fontSize": 28
+        },
+        {
+          "id": "equipo-5",
+          "type": "text",
+          "x": 170,
+          "baseline": 851,
+          "maxWidth": 620,
+          "fontSize": 20
+        },
+        {
+          "id": "kills-5",
+          "type": "text",
+          "x": 930,
+          "baseline": 841,
+          "maxWidth": 120,
+          "fontSize": 40
+        },
+        {
+          "id": "logo-6",
+          "type": "image",
+          "x": 103,
+          "y": 883,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "jugador-6",
+          "type": "text",
+          "x": 170,
+          "baseline": 902,
+          "maxWidth": 620,
+          "fontSize": 28
+        },
+        {
+          "id": "equipo-6",
+          "type": "text",
+          "x": 170,
+          "baseline": 930,
+          "maxWidth": 620,
+          "fontSize": 20
+        },
+        {
+          "id": "kills-6",
+          "type": "text",
+          "x": 930,
+          "baseline": 920,
+          "maxWidth": 120,
+          "fontSize": 40
+        },
+        {
+          "id": "logo-7",
+          "type": "image",
+          "x": 103,
+          "y": 962,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "jugador-7",
+          "type": "text",
+          "x": 170,
+          "baseline": 981,
+          "maxWidth": 620,
+          "fontSize": 28
+        },
+        {
+          "id": "equipo-7",
+          "type": "text",
+          "x": 170,
+          "baseline": 1009,
+          "maxWidth": 620,
+          "fontSize": 20
+        },
+        {
+          "id": "kills-7",
+          "type": "text",
+          "x": 930,
+          "baseline": 999,
+          "maxWidth": 120,
+          "fontSize": 40
+        },
+        {
+          "id": "logo-8",
+          "type": "image",
+          "x": 103,
+          "y": 1041,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "jugador-8",
+          "type": "text",
+          "x": 170,
+          "baseline": 1060,
+          "maxWidth": 620,
+          "fontSize": 28
+        },
+        {
+          "id": "equipo-8",
+          "type": "text",
+          "x": 170,
+          "baseline": 1088,
+          "maxWidth": 620,
+          "fontSize": 20
+        },
+        {
+          "id": "kills-8",
+          "type": "text",
+          "x": 930,
+          "baseline": 1078,
+          "maxWidth": 120,
+          "fontSize": 40
+        },
+        {
+          "id": "logo-9",
+          "type": "image",
+          "x": 103,
+          "y": 1120,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "jugador-9",
+          "type": "text",
+          "x": 170,
+          "baseline": 1139,
+          "maxWidth": 620,
+          "fontSize": 28
+        },
+        {
+          "id": "equipo-9",
+          "type": "text",
+          "x": 170,
+          "baseline": 1167,
+          "maxWidth": 620,
+          "fontSize": 20
+        },
+        {
+          "id": "kills-9",
+          "type": "text",
+          "x": 930,
+          "baseline": 1157,
+          "maxWidth": 120,
+          "fontSize": 40
+        },
+        {
+          "id": "logo-10",
+          "type": "image",
+          "x": 103,
+          "y": 1199,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "jugador-10",
+          "type": "text",
+          "x": 170,
+          "baseline": 1218,
+          "maxWidth": 620,
+          "fontSize": 28
+        },
+        {
+          "id": "equipo-10",
+          "type": "text",
+          "x": 170,
+          "baseline": 1246,
+          "maxWidth": 620,
+          "fontSize": 20
+        },
+        {
+          "id": "kills-10",
+          "type": "text",
+          "x": 930,
+          "baseline": 1236,
+          "maxWidth": 120,
+          "fontSize": 40
+        },
+        {
+          "id": "logo-11",
+          "type": "image",
+          "x": 103,
+          "y": 1278,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "jugador-11",
+          "type": "text",
+          "x": 170,
+          "baseline": 1297,
+          "maxWidth": 620,
+          "fontSize": 28
+        },
+        {
+          "id": "equipo-11",
+          "type": "text",
+          "x": 170,
+          "baseline": 1325,
+          "maxWidth": 620,
+          "fontSize": 20
+        },
+        {
+          "id": "kills-11",
+          "type": "text",
+          "x": 930,
+          "baseline": 1315,
+          "maxWidth": 120,
+          "fontSize": 40
+        },
+        {
+          "id": "logo-12",
+          "type": "image",
+          "x": 103,
+          "y": 1357,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "jugador-12",
+          "type": "text",
+          "x": 170,
+          "baseline": 1376,
+          "maxWidth": 620,
+          "fontSize": 28
+        },
+        {
+          "id": "equipo-12",
+          "type": "text",
+          "x": 170,
+          "baseline": 1404,
+          "maxWidth": 620,
+          "fontSize": 20
+        },
+        {
+          "id": "kills-12",
+          "type": "text",
+          "x": 930,
+          "baseline": 1394,
+          "maxWidth": 120,
+          "fontSize": 40
+        },
+        {
+          "id": "logo-13",
+          "type": "image",
+          "x": 103,
+          "y": 1436,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "jugador-13",
+          "type": "text",
+          "x": 170,
+          "baseline": 1455,
+          "maxWidth": 620,
+          "fontSize": 28
+        },
+        {
+          "id": "equipo-13",
+          "type": "text",
+          "x": 170,
+          "baseline": 1483,
+          "maxWidth": 620,
+          "fontSize": 20
+        },
+        {
+          "id": "kills-13",
+          "type": "text",
+          "x": 930,
+          "baseline": 1473,
+          "maxWidth": 120,
+          "fontSize": 40
+        },
+        {
+          "id": "logo-14",
+          "type": "image",
+          "x": 103,
+          "y": 1515,
+          "width": 48,
+          "height": 48,
+          "fit": "contain"
+        },
+        {
+          "id": "jugador-14",
+          "type": "text",
+          "x": 170,
+          "baseline": 1534,
+          "maxWidth": 620,
+          "fontSize": 28
+        },
+        {
+          "id": "equipo-14",
+          "type": "text",
+          "x": 170,
+          "baseline": 1562,
+          "maxWidth": 620,
+          "fontSize": 20
+        },
+        {
+          "id": "kills-14",
+          "type": "text",
+          "x": 930,
+          "baseline": 1552,
+          "maxWidth": 120,
+          "fontSize": 40
+        }
+      ],
+      "videoSlots": []
+    }
+  }
+}

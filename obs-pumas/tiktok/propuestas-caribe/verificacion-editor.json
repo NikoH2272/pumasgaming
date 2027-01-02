@@ -1,0 +1,13 @@
+{
+  "tituloEditable": true,
+  "sponsorInsertado": true,
+  "logoProyectn": true,
+  "png": {
+    "width": 1080,
+    "height": 1920,
+    "bytes": 2483903,
+    "alphaJuego": 0,
+    "alphaFondoCerrado": 255
+  },
+  "configJSON": true
+}

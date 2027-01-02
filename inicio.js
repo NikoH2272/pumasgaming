@@ -3,7 +3,7 @@
 (() => {
     const cartel = document.getElementById('cartelDiaHombre');
     if (cartel && typeof cartel.showModal === 'function') {
-        const clave = 'pumas:cartel:dia-hombre-2026-v5:cerrado';
+        const clave = 'pumas:cartel:ano-nuevo-2027:cerrado';
         const acceso = document.querySelector('[data-abrir-cartel]');
         const imagen = cartel.querySelector('[data-src]');
         let volverA = acceso;
@@ -26,10 +26,20 @@
             try { sessionStorage.setItem(clave, '1'); } catch (_) { /* almacenamiento opcional */ }
             volverA?.focus({ preventScroll: true });
         });
-        const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-        let cerrado = false;
-        try { cerrado = sessionStorage.getItem(clave) === '1'; } catch (_) { /* mostrar igualmente */ }
-        if (!cerrado && hoy >= cartel.dataset.desde && hoy <= cartel.dataset.hasta) abrir();
+        // Fuera de sus fechas (hora de Colombia) no se ve ni el cartel ni su enlace.
+        // Revisa cada 30 s: una pestaña abierta lo muestra a medianoche.
+        const dia = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit' });
+        let mostrado = false;
+        try { mostrado = sessionStorage.getItem(clave) === '1'; } catch (_) { /* mostrar igualmente */ }
+        const revisar = () => {
+            const hoy = dia.format(new Date());
+            const vigente = hoy >= cartel.dataset.desde && hoy <= cartel.dataset.hasta;
+            if (acceso) acceso.style.display = vigente ? '' : 'none';
+            if (vigente && !mostrado) { mostrado = true; abrir(); }
+            else if (!vigente && cartel.open) cartel.close();
+        };
+        revisar();
+        setInterval(revisar, 30000);
     }
 
     // Descargar servicios después de dibujar la portada. async=false conserva

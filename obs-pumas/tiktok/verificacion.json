@@ -1,0 +1,55 @@
+{
+  "renders": [
+    {
+      "name": "02-PARTIDA-SIN-CAMARA",
+      "width": 1080,
+      "height": 1920
+    },
+    {
+      "name": "03-PARTIDA-CON-CAMARA",
+      "width": 1080,
+      "height": 1920
+    },
+    {
+      "name": "01-INICIAMOS",
+      "width": 1080,
+      "height": 1920
+    },
+    {
+      "name": "08-PAUSA",
+      "width": 1080,
+      "height": 1920
+    },
+    {
+      "name": "09-FINALIZAMOS",
+      "width": 1080,
+      "height": 1920
+    },
+    {
+      "name": "04-EQUIPOS-12",
+      "width": 1080,
+      "height": 1920
+    },
+    {
+      "name": "04-EQUIPOS-15",
+      "width": 1080,
+      "height": 1920
+    },
+    {
+      "name": "05-TABLA-12",
+      "width": 1080,
+      "height": 1920
+    },
+    {
+      "name": "05-TABLA-15",
+      "width": 1080,
+      "height": 1920
+    },
+    {
+      "name": "06-TOP-15-KILLERS",
+      "width": 1080,
+      "height": 1920
+    }
+  ],
+  "erroresJS": []
+}

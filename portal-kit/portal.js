@@ -1,4 +1,5 @@
-﻿/* =====================================================================
+/*! © PROYECTN. Código propietario, no se permite copiarlo ni reproducirlo. */
+/* =====================================================================
    PUMAS GAMING · Kit compartido de portales
    - Sesión de admin (login por usuario, sin @)
    - Protección de páginas por portal
@@ -535,7 +536,7 @@
         borrar: id => rpcAdmin('admin_vip_borrar', { p_id: id })
     };
     const baneados = {
-        listar: portal => leerTabla(db().from('asc_baneados').select('*').eq('portal', portal).order('equipo')),
+        listar: portal => leerTabla(db().from('asc_baneados').select('id,portal,equipo,tag,motivo,hasta,evento').eq('portal', portal).order('equipo')),
         guardar: (portal, b) => rpcAdmin('asc_baneado_guardar', {
             p_portal: portal, p_equipo: b.equipo, p_tag: b.tag || null, p_motivo: b.motivo || null, p_hasta: b.hasta || null
         }),
@@ -944,7 +945,7 @@ html.pg-verificando body{visibility:hidden}
 
     // Créditos del creador en el pie de página (todas las páginas; las que no tienen pie, menos el login, reciben uno)
     // Página hecha por PROYECTN (logo en imagenes/proyectn.png, blanco sobre transparente)
-    const CREADOR = { marca: 'PROYECTN', logo: KIT + '../imagenes/proyectn.png', usuario: '@coach_nikoh', url: 'https://www.instagram.com/coach_nikoh/' };
+    const CREADOR = { marca: 'PROYECTN', logo: KIT + '../imagenes/proyectn.png', usuario: '@coach.nikoh', url: 'https://www.instagram.com/coach.nikoh/' };
     function montarCreditos() {
         if (document.querySelector('.pg-creditos')) return;
         let pie = document.querySelector('footer');

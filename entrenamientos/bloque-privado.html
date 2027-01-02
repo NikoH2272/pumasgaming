@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Registro privado · Bloque Especial | Pumas Gaming</title>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,700;1,800&family=Barlow:wght@400;500;600;700&family=Michroma&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/8.0.1/normalize.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css?v=20261111a">
+    <link rel="stylesheet" href="../portal-kit/tema-c.css?v=20261111l">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../portal-kit/portal.js?v=20261111c" data-portal="entrenamientos" data-modo="publico"></script>
+<style>
+.bp{max-width:860px;margin:auto;padding:24px 16px 72px}.bp [hidden]{display:none!important}
+.bp label{display:grid;gap:6px;margin:12px 0}.bp input,.bp select,.bp textarea{width:100%;box-sizing:border-box;min-height:44px;padding:9px;background:#0A0A0A;color:#F4EEDC;border:1px solid rgba(216,195,149,.25);border-radius:6px;font:inherit}
+.bp-h{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;border:0;padding:0;margin:16px 0}
+.bp-h label{margin:0;display:block;padding:12px;border:1px solid rgba(216,195,149,.25);border-radius:6px;cursor:pointer}.bp-h input{width:auto;min-height:0;margin-right:6px}
+.bp-h label:has(:checked){border-color:var(--primary);background:#1F1F1F}.bp-h label:has(:disabled){opacity:.45;cursor:default}.bp-h small{display:block;color:#B9B2A4}
+.bp button{min-height:44px;padding:10px 18px;border:1px solid rgba(216,195,149,.4);border-radius:6px;background:#1F1F1F;color:#F4EEDC;font:inherit;cursor:pointer}
+.bp li{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(216,195,149,.15)}.bp li span{flex:1 1 220px;overflow-wrap:anywhere}.bp ul{list-style:none;padding:0}
+#bpAviso{min-height:24px;color:var(--primary)}
+</style>
+</head>
+<body class="c-tema">
+<header class="site-header">
+    <div class="logo-container"><img src="imagenes/LOGO PUMAS WEB.png" alt="Logo Pumas Gaming" class="logo-img"><div class="logo">PUMAS GAMING</div></div>
+</header>
+<section class="hero c-cab"><h1>Registro <em>privado</em></h1><p id="bpInfo">Bloque Especial · escoge el horario de tu primera fase.</p></section>
+<main class="bp">
+    <p id="bpAviso" role="status" aria-live="polite"></p>
+    <form id="bpForm" hidden>
+        <label>Nombre del equipo<input id="bpEquipo" maxlength="60" required autocomplete="off"></label>
+        <label>Teléfono con código del país<input id="bpTel" type="tel" maxlength="30" required value="+57 "></label>
+        <fieldset class="bp-h" id="bpHorarios" aria-label="Horario de primera fase"></fieldset>
+        <label>Logo del equipo (opcional, mejor sin fondo)<input id="bpLogo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+        <button type="submit">Enviar registro</button>
+        <p>Para consultar tu estado, envía otra vez el mismo nombre y número.</p>
+    </form>
+    <section id="bpStaff" hidden>
+        <h2>Aprobar registros</h2>
+        <label>Evento<select id="bpEvento"></select></label>
+        <p><button type="button" id="bpCrear">Crear link nuevo</button> <button type="button" id="bpActivo" hidden></button> <button type="button" id="bpVer">Actualizar</button></p>
+        <div id="bpPanel" hidden>
+            <label>Link privado<input id="bpLink" readonly></label>
+            <button type="button" id="bpCopiar">Copiar link</button>
+            <label>Lista manual: un equipo por línea. Quien escriba uno de estos nombres entra sin aprobación.<textarea id="bpLista" rows="6"></textarea></label>
+            <button type="button" id="bpGuardar">Guardar lista</button>
+            <h3 id="bpTotal"></h3><ul id="bpSolicitudes"></ul>
+        </div>
+    </section>
+</main>
+<script src="bloque-logo.js?v=1"></script>
+<script src="bloque-privado.js?v=2"></script>
+</body>
+</html>

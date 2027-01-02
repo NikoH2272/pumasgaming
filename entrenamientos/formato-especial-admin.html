@@ -5,19 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Admin del Formato Especial | Pumas Gaming</title>
     <meta name="robots" content="noindex">
-    <link rel="icon" type="image/png" href="imagenes/LOGO%20PUMAS%20WEB.png">
+    <link rel="icon" type="image/png" href="../imagenes/logo-pumas-80.webp">
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,700;1,800&family=Barlow:wght@400;500;600;700&family=Michroma&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/8.0.1/normalize.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="style.css?v=20261111a">
     <link rel="stylesheet" href="../portal-kit/tema-c.css?v=20261111l">
-    <link rel="stylesheet" href="formato-especial.css?v=1">
+    <link rel="stylesheet" href="formato-especial.css?v=26">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="../portal-kit/portal.js?v=20261111c" data-portal="entrenamientos" data-modo="publico" data-sin-sorteo></script>
+    <script src="../portal-kit/portal.js?v=20261111c" data-portal="entrenamientos" data-modo="protegido" data-login="login.html" data-sin-sorteo></script>
 </head>
-<body class="c-tema" data-admin>
+<body class="c-tema fe-pagina" data-admin>
 <header class="site-header">
-    <div class="logo-container"><img src="imagenes/LOGO PUMAS WEB.png" alt="Logo Pumas Gaming" class="logo-img"><div class="logo">PUMAS GAMING</div></div>
+    <div class="logo-container"><img src="../imagenes/logo-pumas-80.webp" alt="Logo Pumas Gaming" class="logo-img" width="40" height="40"><div class="logo">PUMAS GAMING</div></div>
     <button class="menu-toggle" aria-label="Abrir menú" aria-controls="mainNav" onclick="document.getElementById('mainNav').classList.toggle('is-active')"><span class="bar"></span><span class="bar"></span><span class="bar"></span></button>
     <nav class="main-nav" id="mainNav">
         <ul>
@@ -29,11 +29,14 @@
         </ul>
     </nav>
 </header>
-<section class="hero c-cab fe-cab">
-    <div class="c-rayo" aria-hidden="true"></div><div class="c-rayo fino" aria-hidden="true"></div>
+<section class="fe-hero">
+    <p class="fe-ceja">Staff · bloque especial</p>
     <h1 id="feTitulo">Formato <em>Especial</em></h1>
     <p id="feSub">A × B × C</p>
-    <div class="fe-links"><a href="formato-especial.html">Ver como el público</a><select id="feCupo" aria-label="Elegir cupo" hidden></select></div>
+    <div class="fe-barra" id="feBarra" aria-hidden="true"><i></i></div>
+    <div class="fe-duelos" aria-label="Cruces"><span>A <b>vs</b> B</span><span>B <b>vs</b> C</span><span>C <b>vs</b> A</span></div>
+    <div class="fe-links"><a class="fe-btn" href="formato-especial.html">Ver como el público</a>
+            <button type="button" class="fe-btn oro" data-vista="logos">Revisar equipos</button><select id="feCupo" aria-label="Elegir bloque" hidden></select></div>
 </section>
 <main class="fe-wrap">
     <nav class="fe-nav" role="tablist" aria-label="Secciones">
@@ -41,13 +44,22 @@
         <button type="button" role="tab" data-vista="horarios">Horarios</button>
         <button type="button" role="tab" data-vista="tablas">Tablas</button>
         <button type="button" role="tab" data-vista="destacados">MVP y escuadras</button>
+        <button type="button" role="tab" data-vista="historial">Historial</button>
+        <button type="button" role="tab" data-vista="edits">Edits</button>
         <button type="button" role="tab" data-vista="logos" data-solo-admin hidden>Logos y cupos</button>
+        <button type="button" role="tab" data-vista="obs" data-solo-admin hidden>Logos OBS</button>
+        <button type="button" role="tab" data-vista="bienvenidas" data-solo-admin hidden>Bienvenidas</button>
     </nav>
+    <section id="feVipCaja" class="fe-vips" hidden></section>
+    <div class="fe-acciones"><button type="button" class="fe-btn rojo" data-borrar-bloque>Borrar bloque</button></div>
     <p id="feAviso" role="status" aria-live="polite"></p>
     <div id="feCaja"><p class="fe-vacio">Cargando…</p></div>
 </main>
-<script src="formato-tablas.js?v=1"></script>
-<script src="formato-video.js?v=1"></script>
-<script src="formato-especial.js?v=1"></script>
+<script src="formato-tablas.js?v=7"></script>
+<script src="formato-video.js?v=7"></script>
+<script src="formato-logo.js?v=2"></script>
+<script src="formato-zip.js?v=1"></script>
+<script src="formato-edits.js?v=19"></script>
+<script src="formato-especial.js?v=45"></script>
 </body>
 </html>

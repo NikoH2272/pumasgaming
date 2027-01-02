@@ -1,0 +1,77 @@
+{
+  "capturas": [
+    {
+      "name": "inicio",
+      "ready": true,
+      "broken": [],
+      "overflow": []
+    },
+    {
+      "name": "equipos",
+      "ready": true,
+      "broken": [],
+      "overflow": []
+    },
+    {
+      "name": "resultados",
+      "ready": true,
+      "broken": [],
+      "overflow": []
+    },
+    {
+      "name": "general",
+      "ready": true,
+      "broken": [],
+      "overflow": []
+    },
+    {
+      "name": "tabla-posiciones",
+      "ready": true,
+      "broken": [],
+      "overflow": []
+    },
+    {
+      "name": "tabla-posiciones-ARTE-SIN-DATOS",
+      "ready": true,
+      "broken": [],
+      "overflow": []
+    },
+    {
+      "name": "tabla-posiciones-12-ARTE-SIN-DATOS",
+      "ready": true,
+      "broken": [],
+      "overflow": []
+    },
+    {
+      "name": "equipos-12-ARTE-SIN-DATOS",
+      "ready": true,
+      "broken": [],
+      "overflow": []
+    },
+    {
+      "name": "matchday-12-ARTE-SIN-DATOS",
+      "ready": true,
+      "broken": [],
+      "overflow": []
+    },
+    {
+      "name": "tabla-posiciones-15-ARTE-SIN-DATOS",
+      "ready": true,
+      "broken": [],
+      "overflow": []
+    },
+    {
+      "name": "equipos-15-ARTE-SIN-DATOS",
+      "ready": true,
+      "broken": [],
+      "overflow": []
+    },
+    {
+      "name": "matchday-15-ARTE-SIN-DATOS",
+      "ready": true,
+      "broken": [],
+      "overflow": []
+    }
+  ],
+  "erroresJS": []
+}
